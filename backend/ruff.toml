@@ -1,0 +1,7 @@
+line-length = 120
+target-version = "py313"
+extend-exclude = [".venv", "*/migrations/*"]
+
+[lint]
+# Atributos de classe do Django (list_display, Meta.ordering…) são listas por convenção.
+ignore = ["RUF012"]

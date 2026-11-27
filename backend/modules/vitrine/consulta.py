@@ -1,0 +1,110 @@
+"""Consulta aberta do portfólio: o que qualquer pessoa vê, sem login.
+
+Só itens publicados e ainda presentes na origem. Só os campos de vitrine: nada de quem revisou, de "vendido nos
+últimos 12 meses" (é informação comercial) nem da situação interna do datasheet.
+"""
+
+from django.db.models import Count, Min, Q
+
+from .models import EmpresaDoGrupo, ItemVitrine, compactar_codigo, normalizar_busca
+
+POR_PAGINA = 30
+MAX_TERMOS = 8
+
+
+def visiveis():
+    return ItemVitrine.objects.filter(publicado=True, fora_da_origem=False)
+
+
+def resumo_do_item(item):
+    return {
+        "id": item.id,
+        "empresa": item.empresa,
+        "empresa_nome": item.get_empresa_display(),
+        "tipo": item.tipo,
+        "codigo": item.codigo,
+        "nome": item.nome,
+        "marca": item.marca,
+        "area": item.area,
+        "etiqueta": item.etiqueta,
+        "imagem": item.imagens[0] if item.imagens else "",
+        "tem_ficha": bool(item.ficha_url or item.datasheet_url),
+        "tem_video": bool(item.videos),
+    }
+
+
+def detalhe_do_item(item):
+    return {
+        **resumo_do_item(item),
+        "familia": item.familia,
+        "grupo": item.grupo,
+        "descricao": item.descricao,
+        "destaques": item.destaques,
+        "especificacoes": item.especificacoes,
+        "beneficios": item.beneficios,
+        "imagens": item.imagens,
+        "videos": item.videos,
+        "ficha_url": item.ficha_url,
+        "datasheet_url": item.datasheet_url,
+        "datasheet_e_busca": item.datasheet_situacao == ItemVitrine.Datasheet.BUSCA,
+    }
+
+
+def _termos(texto):
+    return [t for t in normalizar_busca(texto).split() if t][:MAX_TERMOS]
+
+
+def buscar(texto="", empresa="", marca="", area="", pagina=1):
+    """Cada palavra digitada precisa aparecer no item (no texto normal ou no código sem hífens e espaços)."""
+    itens = visiveis()
+    if empresa:
+        itens = itens.filter(empresa=empresa)
+    if marca:
+        itens = itens.filter(marca__iexact=marca)
+    if area:
+        itens = itens.filter(area__iexact=area)
+    for termo in _termos(texto):
+        compacto = compactar_codigo(termo)
+        if compacto and compacto != termo:
+            itens = itens.filter(Q(texto_busca__contains=termo) | Q(texto_busca__contains=compacto))
+        else:
+            itens = itens.filter(texto_busca__contains=termo)
+    total = itens.count()
+    pagina = max(1, int(pagina or 1))
+    inicio = (pagina - 1) * POR_PAGINA
+    return {
+        "total": total,
+        "pagina": pagina,
+        "paginas": max(1, -(-total // POR_PAGINA)),
+        "itens": [resumo_do_item(i) for i in itens[inicio : inicio + POR_PAGINA]],
+    }
+
+
+def inicio():
+    """O que a tela de abertura precisa: empresas, áreas e marcas com a quantidade de itens, e os catálogos."""
+    base = visiveis()
+    # .order_by() vazio antes de agrupar: a ordem padrão do modelo entraria no agrupamento e quebraria as contagens.
+    por_empresa = {r["empresa"]: r["n"] for r in base.order_by().values("empresa").annotate(n=Count("id"))}
+    areas = {}
+    linhas_area = (
+        base.exclude(area="")
+        .exclude(tipo=ItemVitrine.Tipo.MATERIAL)  # catálogos têm lista própria
+        .order_by()
+        .values("empresa", "area")
+        .annotate(n=Count("id"), primeira=Min("ordem"))
+    )
+    for r in sorted(linhas_area, key=lambda r: (r["primeira"], r["area"])):
+        areas.setdefault(r["empresa"], []).append({"area": r["area"], "itens": r["n"]})
+    marcas = [
+        {"marca": r["marca"], "itens": r["n"]}
+        for r in base.exclude(marca="").order_by().values("marca").annotate(n=Count("id")).order_by("-n", "marca")
+    ]
+    materiais = [resumo_do_item(i) for i in base.filter(tipo=ItemVitrine.Tipo.MATERIAL)]
+    return {
+        "empresas": [
+            {"empresa": valor, "nome": nome, "itens": por_empresa.get(valor, 0), "areas": areas.get(valor, [])}
+            for valor, nome in EmpresaDoGrupo.choices
+        ],
+        "marcas": marcas,
+        "materiais": materiais,
+    }

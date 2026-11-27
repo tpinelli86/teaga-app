@@ -1,0 +1,57 @@
+"""API aberta do portfólio do grupo: sem login, só leitura, com limite de consultas por endereço."""
+
+from django.shortcuts import get_object_or_404
+from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
+
+from . import consulta
+from .models import EmpresaDoGrupo
+
+
+class ConsultaAberta(AnonRateThrottle):
+    scope = "vitrine"
+    rate = "120/min"
+
+
+def _aberta(view):
+    view = throttle_classes([ConsultaAberta])(view)
+    view = permission_classes([AllowAny])(view)
+    view = authentication_classes([])(view)
+    return api_view(["GET"])(view)
+
+
+def _cache(resposta, segundos=300):
+    resposta["Cache-Control"] = f"public, max-age={segundos}"
+    return resposta
+
+
+@_aberta
+def inicio(request):
+    return _cache(Response(consulta.inicio()))
+
+
+@_aberta
+def busca(request):
+    empresa = request.query_params.get("empresa", "")
+    if empresa and empresa not in EmpresaDoGrupo.values:
+        return Response({"detail": "Empresa desconhecida."}, status=400)
+    try:
+        pagina = int(request.query_params.get("pagina") or 1)
+    except ValueError:
+        return Response({"detail": "Página inválida."}, status=400)
+    q = (request.query_params.get("q") or "")[:120]
+    dados = consulta.buscar(
+        q,
+        empresa,
+        (request.query_params.get("marca") or "")[:80],
+        (request.query_params.get("area") or "")[:120],
+        pagina,
+    )
+    return _cache(Response(dados), 120)
+
+
+@_aberta
+def item(request, pk):
+    return _cache(Response(consulta.detalhe_do_item(get_object_or_404(consulta.visiveis(), pk=pk))))

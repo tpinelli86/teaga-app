@@ -1,0 +1,25 @@
+# Blueprint do Render do App do Grupo Teagá. Os segredos são pedidos na criação (sync: false) e nunca ficam aqui.
+# Antes: crie o banco (New → Postgres) e copie a "Internal Database URL" para DATABASE_URL.
+services:
+  - type: web
+    name: teaga-app
+    runtime: docker
+    plan: starter # pago: o plano gratuito dorme e atrasa a primeira resposta (ruim na frente do cliente)
+    region: virginia
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/saude/
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL # Internal Database URL do Postgres do app (não é o banco do financeiro)
+        sync: false
+      - key: DB_SSLMODE # conexão interna do Render; com banco externo (Supabase), use require
+        value: prefer
+      - key: ADMIN_EMAIL # quem revisa o portfólio no /admin/
+        sync: false
+      - key: ADMIN_SENHA # mín. 12 caracteres; só cria se o e-mail ainda não existir
+        sync: false
+      - key: FINANCEIRO_URL # endereço do financeiro, com https:// (importação da Autho)
+        sync: false
+      - key: FINANCEIRO_CHAVE_APP # chave de serviço que o financeiro deu a este app (só leitura)
+        sync: false

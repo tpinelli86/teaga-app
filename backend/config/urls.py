@@ -1,0 +1,18 @@
+from django.contrib import admin
+from django.urls import path
+
+from modules.core.views import saude
+from modules.vitrine import views as vitrine
+
+admin.site.site_header = "App do Grupo Teagá"
+admin.site.site_title = "App Teagá"
+admin.site.index_title = "Portfólio e cadastros"
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("api/saude/", saude, name="saude"),
+    # Portfólio do grupo, aberto (sem login): só leitura, só itens publicados.
+    path("api/vitrine/", vitrine.inicio, name="vitrine-inicio"),
+    path("api/vitrine/busca/", vitrine.busca, name="vitrine-busca"),
+    path("api/vitrine/itens/<int:pk>/", vitrine.item, name="vitrine-item"),
+]

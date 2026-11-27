@@ -1,0 +1,58 @@
+// Consulta aberta do portfólio do grupo (sem login). Mesmo formato de /api/vitrine/ no Django.
+
+export type Empresa = 'bes' | 'autho' | 'multh' | 'inthegra' | 'vallenge'
+
+export type ResumoItem = {
+  id: number
+  empresa: Empresa
+  empresa_nome: string
+  tipo: 'solucao' | 'produto' | 'servico' | 'material'
+  codigo: string
+  nome: string
+  marca: string
+  area: string
+  etiqueta: string
+  imagem: string
+  tem_ficha: boolean
+  tem_video: boolean
+}
+
+export type Video = { titulo: string; youtube: string }
+
+export type DetalheItem = ResumoItem & {
+  familia: string
+  grupo: string
+  descricao: string
+  destaques: string[][]
+  especificacoes: string[][]
+  beneficios: string[]
+  imagens: string[]
+  videos: Video[]
+  ficha_url: string
+  datasheet_url: string
+  datasheet_e_busca: boolean
+}
+
+export type Inicio = {
+  empresas: { empresa: Empresa; nome: string; itens: number; areas: { area: string; itens: number }[] }[]
+  marcas: { marca: string; itens: number }[]
+  materiais: ResumoItem[]
+}
+
+export type Busca = { total: number; pagina: number; paginas: number; itens: ResumoItem[] }
+
+async function ler<T>(caminho: string): Promise<T> {
+  const r = await fetch(caminho, { headers: { Accept: 'application/json' } })
+  if (!r.ok) throw new Error(r.status === 404 ? 'Item não encontrado.' : 'Não foi possível carregar agora.')
+  return r.json() as Promise<T>
+}
+
+export const vitrine = {
+  inicio: () => ler<Inicio>('/api/vitrine/'),
+  item: (id: number) => ler<DetalheItem>(`/api/vitrine/itens/${id}/`),
+  buscar: (filtros: { q?: string; empresa?: string; marca?: string; area?: string; pagina?: number }) => {
+    const p = new URLSearchParams()
+    for (const [k, v] of Object.entries(filtros)) if (v) p.set(k, String(v))
+    return ler<Busca>(`/api/vitrine/busca/?${p}`)
+  },
+}

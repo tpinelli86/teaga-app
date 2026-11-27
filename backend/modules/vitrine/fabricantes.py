@@ -1,0 +1,38 @@
+"""Onde achar o datasheet de um produto no site do fabricante, a partir da marca e do código do cadastro do Omie.
+
+Regras conferidas em 27/11/2026, abrindo os sites:
+- Festo: o código do Omie é o número de peça (ex.: 19208). A página do produto é festo.com/br/pt/a/<número>/ e traz o
+  datasheet em "Downloads". Códigos internos (PRD00566) não são da Festo: ficam sem datasheet, para revisão.
+- Omron: o código do Omie vem sem os hífens do catálogo (NA57W001SV1 × NA5-7W001S-V1), mas a busca do site da Omron
+  acha o produto e o datasheet nos dois formatos. Não há endereço direto pelo código; o link é a busca, e o comercial
+  pode trocar pela página exata na revisão.
+- Lenze, Piab e as demais: sem regra por enquanto. O item fica sem datasheet até alguém informar o endereço.
+
+O servidor não consegue conferir os links sozinho: o site da Festo recusa acesso automático (403). Por isso o vínculo
+automático é só uma sugestão, marcada como tal, e o item da Autho só vai ao ar depois da revisão.
+"""
+
+import re
+from urllib.parse import quote
+
+from .models import ItemVitrine
+
+MARCAS_DO_PORTFOLIO = {"FESTO": "Festo", "OMRON": "Omron", "LENZE": "Lenze", "PIAB": "Piab"}
+
+
+def nome_da_marca(marca):
+    """Nome da marca como o portfólio mostra; None para marca que não entra (Fluke, Wika, sem marca...)."""
+    return MARCAS_DO_PORTFOLIO.get((marca or "").strip().upper())
+
+
+def datasheet(marca, codigo):
+    """(endereço, situação) do datasheet pela regra da marca."""
+    marca = (marca or "").strip().upper()
+    codigo = (codigo or "").strip()
+    if not codigo:
+        return "", ItemVitrine.Datasheet.SEM
+    if marca == "FESTO" and re.fullmatch(r"\d{3,9}", codigo):
+        return f"https://www.festo.com/br/pt/a/{codigo}/", ItemVitrine.Datasheet.PAGINA
+    if marca == "OMRON":
+        return f"https://industrial.omron.eu/en/search?q={quote(codigo)}", ItemVitrine.Datasheet.BUSCA
+    return "", ItemVitrine.Datasheet.SEM
