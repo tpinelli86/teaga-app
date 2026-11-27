@@ -93,8 +93,16 @@ def inicio():
         .values("empresa", "area")
         .annotate(n=Count("id"), primeira=Min("ordem"))
     )
+    # Capa de cada área e de cada empresa: a primeira foto pela ordem do portfólio.
+    capas = {}
+    for empresa, area, imagens in base.exclude(imagens=[]).order_by("ordem").values_list("empresa", "area", "imagens"):
+        if imagens:
+            capas.setdefault((empresa, area), imagens[0])
+            capas.setdefault((empresa, None), imagens[0])
     for r in sorted(linhas_area, key=lambda r: (r["primeira"], r["area"])):
-        areas.setdefault(r["empresa"], []).append({"area": r["area"], "itens": r["n"]})
+        areas.setdefault(r["empresa"], []).append(
+            {"area": r["area"], "itens": r["n"], "imagem": capas.get((r["empresa"], r["area"]), "")}
+        )
     marcas = [
         {"marca": r["marca"], "itens": r["n"]}
         for r in base.exclude(marca="").order_by().values("marca").annotate(n=Count("id")).order_by("-n", "marca")
@@ -102,7 +110,13 @@ def inicio():
     materiais = [resumo_do_item(i) for i in base.filter(tipo=ItemVitrine.Tipo.MATERIAL)]
     return {
         "empresas": [
-            {"empresa": valor, "nome": nome, "itens": por_empresa.get(valor, 0), "areas": areas.get(valor, [])}
+            {
+                "empresa": valor,
+                "nome": nome,
+                "itens": por_empresa.get(valor, 0),
+                "imagem": capas.get((valor, None), ""),
+                "areas": areas.get(valor, []),
+            }
             for valor, nome in EmpresaDoGrupo.choices
         ],
         "marcas": marcas,

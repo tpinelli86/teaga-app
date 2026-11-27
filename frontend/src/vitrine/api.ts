@@ -17,7 +17,7 @@ export type ResumoItem = {
   tem_video: boolean
 }
 
-export type Video = { titulo: string; youtube: string }
+export type Video = { titulo: string; youtube?: string; vimeo?: string }
 
 export type DetalheItem = ResumoItem & {
   familia: string
@@ -34,7 +34,13 @@ export type DetalheItem = ResumoItem & {
 }
 
 export type Inicio = {
-  empresas: { empresa: Empresa; nome: string; itens: number; areas: { area: string; itens: number }[] }[]
+  empresas: {
+    empresa: Empresa
+    nome: string
+    itens: number
+    imagem: string
+    areas: { area: string; itens: number; imagem: string }[]
+  }[]
   marcas: { marca: string; itens: number }[]
   materiais: ResumoItem[]
 }

@@ -52,11 +52,25 @@ def _absoluto(caminho):
     return urljoin(SITE, caminho) if caminho else ""
 
 
+_VIMEO = re.compile(r"vimeo\.com/(?:video/)?(\d+)")
+
+
 def _video(v):
-    """Vídeo no formato do site: [título, legenda, url, id do YouTube]."""
-    if isinstance(v, list) and len(v) >= 4 and v[3]:
-        return {"titulo": str(v[0] or ""), "youtube": str(v[3])}
+    """Vídeo no formato do site: [título, legenda, endereço, id do YouTube]. Vale o YouTube; sem ele, o Vimeo do
+    endereço. Vídeo só com título e tamanho é arquivo que o site não publicou: fica de fora."""
+    if not isinstance(v, list) or not v:
+        return None
+    titulo = str(v[0] or "")
+    if len(v) >= 4 and v[3]:
+        return {"titulo": titulo, "youtube": str(v[3])}
+    vimeo = _VIMEO.search(str(v[2])) if len(v) >= 3 and v[2] else None
+    if vimeo:
+        return {"titulo": titulo, "vimeo": vimeo.group(1)}
     return None
+
+
+def _chave_do_video(video):
+    return f"yt:{video['youtube']}" if video.get("youtube") else f"vimeo:{video.get('vimeo')}"
 
 
 def _ajustes(html, constantes):
@@ -125,10 +139,10 @@ def ler_portfolio(html):
             videos, vistos = [], set()
             for v in (sub.get("vids") or []) + (extras.get(ident) or []):
                 video = _video(v)
-                if video and video["youtube"] not in vistos:
-                    vistos.add(video["youtube"])
+                if video and _chave_do_video(video) not in vistos:
+                    vistos.add(_chave_do_video(video))
                     videos.append(video)
-            if sub.get("yt") and sub["yt"] not in vistos:
+            if sub.get("yt") and f"yt:{sub['yt']}" not in vistos:
                 videos.insert(0, {"titulo": str(sub.get("t") or ""), "youtube": str(sub["yt"])})
             imagens = [_absoluto(i) for i in (sub.get("img") or []) if isinstance(i, str)]
             if not imagens and isinstance(sub.get("cardImg"), str):

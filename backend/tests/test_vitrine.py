@@ -28,7 +28,8 @@ var CATS=[
    {id:'mesa', t:'Mesa de giro', d:'Gira o pallet.'},
  ]},
 ];
-var VD={"arm-1": [["Estudo de caso", "", "https://youtu.be/BBB222", "BBB222"], ["Repetido", "", "x", "AAA111"]]};
+var VD={"arm-1": [["Estudo de caso", "", "https://youtu.be/BBB222", "BBB222"], ["Repetido", "", "x", "AAA111"],
+  ["Fabricante", "", "https://vimeo.com/1058199983"], ["Animação", "41 MB"]]};
   var rob=F('robo');
   rob.pdf='fichas/robo-padrao.pdf';
   var pal=catById('paletizacao');
@@ -58,7 +59,11 @@ def test_le_o_portfolio_da_bes_com_fichas_videos_e_ajustes():
     assert arm["area"] == "Encaixotamento automático" and arm["grupo"] == "Formação de caixa"
     assert arm["imagens"] == ["https://bes.com.br/img/arm-1.jpg", "https://bes.com.br/img/arm-1b.jpg"]
     assert arm["ficha_url"] == "https://bes.com.br/fichas/arm-1.pdf"
-    assert [v["youtube"] for v in arm["videos"]] == ["AAA111", "BBB222"]  # sem repetir o vídeo
+    assert arm["videos"][:2] == [
+        {"titulo": "ARM-1 · Vídeo", "youtube": "AAA111"},
+        {"titulo": "Estudo de caso", "youtube": "BBB222"},
+    ]  # sem repetir o vídeo
+    assert arm["videos"][2:] == [{"titulo": "Fabricante", "vimeo": "1058199983"}]  # arquivo não publicado fica de fora
     assert arm["beneficios"] == ["Menos manuseio.", "Suporte depois da partida."]
     assert por_chave["bes:robo"]["ficha_url"] == "https://bes.com.br/fichas/robo-padrao.pdf"  # ficha trocada no código
     assert por_chave["bes:cartesiano"]["area"] == "Paletização"  # item acrescentado no código
@@ -231,6 +236,8 @@ def test_consulta_aberta_funciona_sem_login(portfolio):
     empresas = {e["empresa"]: e for e in r.json()["empresas"]}
     assert empresas["bes"]["itens"] == 6 and empresas["autho"]["itens"] == 1  # o despublicado não conta
     assert [a["area"] for a in empresas["bes"]["areas"]][:2] == ["Encaixotamento automático", "Paletização"]
+    assert empresas["bes"]["areas"][0]["imagem"] == "https://bes.com.br/img/arm-1.jpg"  # capa: primeira foto da área
+    assert empresas["bes"]["imagem"] == "https://bes.com.br/img/arm-1.jpg"
     assert r.json()["materiais"][0]["nome"] == "Catálogo B&S 2026"
     assert r["Cache-Control"].startswith("public")
 
