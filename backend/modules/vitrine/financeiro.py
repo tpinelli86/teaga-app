@@ -3,7 +3,7 @@
 O app não tem chave do Omie nem acesso ao banco do financeiro (projetos separados, decisão de 27/11/2026). O financeiro
 expõe uma rota protegida por uma chave de serviço dada a este app:
 
-    GET {FINANCEIRO_URL}/api/app/produtos-autho/
+    GET {FINANCEIRO_URL}/api/app/produtos-autho/?marcas=FESTO,OMRON,LENZE,PIAB
     Authorization: Bearer {FINANCEIRO_CHAVE_APP}
 
 Resposta (o mesmo formato do arquivo usado em --arquivo-autho):
@@ -12,12 +12,16 @@ Resposta (o mesmo formato do arquivo usado em --arquivo-autho):
      "vendidos_12m": ["<código>", ...]}
 """
 
+import gzip
 import json
 import ssl
 import urllib.error
 import urllib.request
+from urllib.parse import urlencode
 
 from django.conf import settings
+
+from .fabricantes import MARCAS_DO_PORTFOLIO
 
 TEMPO_LIMITE = 180  # segundos: o cadastro das quatro bases tem dezenas de milhares de itens
 
@@ -50,12 +54,19 @@ def produtos_autho():
             "Conexão com o financeiro não configurada (FINANCEIRO_URL e FINANCEIRO_CHAVE_APP)."
         )
     pedido = urllib.request.Request(
-        f"{settings.FINANCEIRO_URL}/api/app/produtos-autho/",
-        headers={"Authorization": f"Bearer {settings.FINANCEIRO_CHAVE_APP}", "Accept": "application/json"},
+        f"{settings.FINANCEIRO_URL}/api/app/produtos-autho/?{urlencode({'marcas': ','.join(MARCAS_DO_PORTFOLIO)})}",
+        headers={
+            "Authorization": f"Bearer {settings.FINANCEIRO_CHAVE_APP}",
+            "Accept": "application/json",
+            "Accept-Encoding": "gzip",  # o cadastro passa de 30 MB em JSON; comprimido, cerca de 10 vezes menor
+        },
     )
     try:
         with urllib.request.urlopen(pedido, timeout=TEMPO_LIMITE, context=_certificados()) as resposta:
-            dados = json.loads(resposta.read().decode("utf-8"))
+            corpo = resposta.read()
+            if resposta.headers.get("Content-Encoding") == "gzip":
+                corpo = gzip.decompress(corpo)
+            dados = json.loads(corpo.decode("utf-8"))
     except urllib.error.HTTPError as e:
         raise FinanceiroIndisponivel(f"O financeiro respondeu {e.code} ao pedir os produtos da Autho.") from None
     except (OSError, ValueError) as e:

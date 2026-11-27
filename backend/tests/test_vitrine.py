@@ -1,5 +1,6 @@
 """Portfólio do grupo aberto (app, entrega 1): leitura do site da B&S, candidatos da Autho e consulta sem login."""
 
+import gzip
 import json
 
 import pytest
@@ -169,7 +170,8 @@ def test_importa_a_autho_pelo_financeiro(settings, monkeypatch):
 
     class Resposta:
         def __init__(self, corpo):
-            self.corpo = corpo
+            self.corpo = gzip.compress(corpo)
+            self.headers = {"Content-Encoding": "gzip"}
 
         def read(self):
             return self.corpo
@@ -190,8 +192,11 @@ def test_importa_a_autho_pelo_financeiro(settings, monkeypatch):
 
     monkeypatch.setattr(financeiro.urllib.request, "urlopen", abrir)
     cadastros, vendidos = financeiro.produtos_autho()
-    assert pedidos[0].full_url == "https://financeiro.exemplo/api/app/produtos-autho/"
+    assert (
+        pedidos[0].full_url == "https://financeiro.exemplo/api/app/produtos-autho/?marcas=FESTO%2COMRON%2CLENZE%2CPIAB"
+    )
     assert pedidos[0].get_header("Authorization") == "Bearer chave-de-teste"
+    assert pedidos[0].get_header("Accept-encoding") == "gzip"
     r = autho.importar(cadastros, vendidos)
     assert r["candidatos"] == 1 and r["vendidos_12m"] == 1
     assert not ItemVitrine.objects.get(codigo="543306").publicado

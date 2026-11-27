@@ -19,7 +19,8 @@ projeto separado, com servidor e banco próprios, e se conecta ao financeiro só
 sem regra; 5.401 descontinuados em todas as bases excluídos).
 
 **Falta**
-- No financeiro: rota `GET /api/app/produtos-autho/` com chave de serviço (só leitura).
+- No financeiro: a rota `GET /api/app/produtos-autho/` está pronta na branch `app/rota-produtos-autho` (testada
+  local de ponta a ponta); falta juntar, publicar e gerar a chave (`APP_GRUPO_CHAVE` lá, `FINANCEIRO_CHAVE_APP` aqui).
 - Publicar no Render (banco + serviço) e rodar `importar_vitrine --autho` lá.
 - Revisão e publicação dos produtos da Autho pelo comercial; fotos e nomes legíveis da Autho.
 - Conteúdo da Multh, Inthegra e Vallenge.

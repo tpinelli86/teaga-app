@@ -44,10 +44,10 @@ python manage.py importar_vitrine --autho                                # cadas
 python manage.py importar_vitrine --autho --arquivo-autho produtos.json  # o mesmo, de um arquivo (nunca versionar)
 ```
 
-Contrato com o financeiro (`backend/modules/vitrine/financeiro.py`): `GET {FINANCEIRO_URL}/api/app/produtos-autho/`
+Contrato com o financeiro (`backend/modules/vitrine/financeiro.py`): `GET {FINANCEIRO_URL}/api/app/produtos-autho/?marcas=FESTO,OMRON,LENZE,PIAB`
 com `Authorization: Bearer {FINANCEIRO_CHAVE_APP}`, resposta
 `{"cadastros": {base: {id: {codigo, descricao, marca, familia}}}, "vendidos_12m": [código, ...]}`.
-A rota ainda precisa ser criada no financeiro.
+A rota está no financeiro na branch `app/rota-produtos-autho` (chave `APP_GRUPO_CHAVE` lá = `FINANCEIRO_CHAVE_APP` aqui).
 
 ## Publicar no Render
 
