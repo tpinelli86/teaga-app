@@ -1,8 +1,11 @@
 """Onde achar o datasheet de um produto no site do fabricante, a partir da marca e do código do cadastro do Omie.
 
 Regras conferidas em 27/11/2026, abrindo os sites:
-- Festo: o código do Omie é o número de peça (ex.: 19208). A página do produto é festo.com/br/pt/a/<número>/ e traz o
-  datasheet em "Downloads". Códigos internos (PRD00566) não são da Festo: ficam sem datasheet, para revisão.
+- Festo: o código do Omie é o número de peça (ex.: 19208). O link vai direto ao PDF da ficha técnica em português,
+  festo.com/br/pt/a/download-document/datasheet/<número> (o mesmo do botão "Faça o download da ficha técnica" da
+  página do produto; conferido no navegador em 28/11/2026). Códigos internos (PRD00566) não são da Festo: ficam sem
+  datasheet, para revisão. O servidor não consegue baixar o PDF (a Festo recusa acesso automático), então não dá para
+  gerar uma versão com o logo da Autho: o link abre o PDF original da Festo no celular de quem toca.
 - Omron: o código do Omie vem sem os hífens do catálogo (NA57W001SV1 × NA5-7W001S-V1), mas a busca do site da Omron
   acha o produto e o datasheet nos dois formatos. Não há endereço direto pelo código; o link é a busca, e o comercial
   pode trocar pela página exata na revisão.
@@ -48,7 +51,7 @@ def datasheet(marca, codigo):
     if not codigo:
         return "", ItemVitrine.Datasheet.SEM
     if marca == "FESTO" and re.fullmatch(r"\d{3,9}", codigo):
-        return f"https://www.festo.com/br/pt/a/{codigo}/", ItemVitrine.Datasheet.PAGINA
+        return f"https://www.festo.com/br/pt/a/download-document/datasheet/{codigo}", ItemVitrine.Datasheet.PAGINA
     if marca == "OMRON":
         return f"https://industrial.omron.eu/en/search?q={quote(codigo)}", ItemVitrine.Datasheet.BUSCA
     return "", ItemVitrine.Datasheet.SEM

@@ -1,5 +1,26 @@
 # Handoff — App do Grupo Teagá
 
+## Entrega 1.2: folders, páginas de Multh, Inthegra e Vallenge, datasheet Festo e Omron (28/11/2026)
+
+- Folders oficiais em PDF (SharePoint Branding/Arquivos/Folders: Grupo Teagá, B&S, Autho, Multh, Inthegra, Vallenge)
+  copiados para `frontend/public/folders/` e servidos pelo próprio app. Aparecem em "Catálogos para enviar" na
+  abertura e no topo da página de cada empresa, com "Abrir" e "Enviar" (no celular, o menu de compartilhar manda o
+  PDF; sem ele, copia o link). `/api/vitrine/` devolve `folders`. O folder da Autho ainda cita a Piab: trocar o PDF
+  quando o Marketing atualizar (mesmo nome de arquivo).
+- Multh, Inthegra e Vallenge com o conteúdo inteiro dos folders: cada área abre com foto e texto, os serviços correm
+  para o lado com foto e começo do texto (`resumo` na busca, só para serviço), como trabalhamos, diferenciais,
+  parque de máquinas (Multh), onde atuamos (Inthegra), atuação fora do Brasil (Vallenge), manifesto e endereços.
+  As fotos foram tiradas dos folders (`frontend/public/empresas/`); as da Vallenge são pequenas no PDF (cerca de
+  200 px) e ficam suaves na foto grande do item: trocar por originais do Marketing quando houver.
+- Datasheet Festo direto no PDF da ficha técnica em português (festo.com/br/pt/a/download-document/datasheet/<n>).
+  Itens já importados mudam na próxima `importar_vitrine --autho`. Não dá para gerar o PDF com o logo da Autho: o
+  servidor não consegue baixar da Festo (403).
+- Omron: `importar_vitrine --fotos-omron` busca no site europeu da Omron a foto e o datasheet (PDF público) da série
+  dos itens publicados, pelo código do catálogo com traço. O de-para sem traço → com traço (18.213 códigos) saiu da
+  lista de preços da Omron São Paulo FY26/27 (`conteudo/omron_codigos.json`, só as duas colunas de código, nenhum
+  preço; a planilha não entra no repositório). Cobre 255 dos 362 Omron publicados. A série só vale se começar o
+  código. A ficha do produto mostra o "Código do catálogo Omron" e o envio ao cliente usa esse código.
+
 ## Entrega 1.1: visual novo, empresas do grupo e fotos da Festo (27/11/2026)
 
 **Implementado**
@@ -26,7 +47,6 @@
 - Uso das fotos e logos dos fabricantes: confirmar com cada fabricante (a Autho é distribuidora).
 - Imagens da Vallenge e de parte da Autho vêm do site em homologação (e-crop.com.br): trocar quando os sites forem ao ar.
 - Vallenge: números do folder (1.000+ negócios, 165+ municípios, R$ 6 bi); o site novo ainda tem dados de exemplo.
-- Folders em PDF para enviar ao cliente: o folder da Autho ainda cita a Piab.
 
 ## Entrega 1: portfólio aberto (27/11/2026)
 

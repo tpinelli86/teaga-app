@@ -92,7 +92,10 @@ def test_importacao_bes_publica_atualiza_e_marca_o_que_saiu_do_site():
 
 
 def test_datasheet_pela_regra_da_marca():
-    assert fabricantes.datasheet("FESTO", "19208") == ("https://www.festo.com/br/pt/a/19208/", "pagina")
+    assert fabricantes.datasheet("FESTO", "19208") == (
+        "https://www.festo.com/br/pt/a/download-document/datasheet/19208",
+        "pagina",
+    )
     assert fabricantes.datasheet("Festo", "PRD00566") == ("", "sem")  # código interno, não é da Festo
     url, situacao = fabricantes.datasheet("OMRON", "NA57W001SV1")
     assert situacao == "busca" and url.endswith("search?q=NA57W001SV1")
@@ -313,6 +316,30 @@ def test_conteudo_do_grupo_entra_publicado_e_o_perfil_vai_na_abertura():
 
 
 @pytest.mark.django_db
+def test_folders_de_todas_as_empresas_e_texto_dos_servicos_na_abertura(settings):
+    from pathlib import Path
+
+    from modules.vitrine import conteudo
+
+    conteudo.importar()
+    dados = APIClient().get("/api/vitrine/").json()
+    folders = {f["empresa"]: f for f in dados["folders"]}
+    assert set(folders) == {"", "bes", "autho", "multh", "inthegra", "vallenge"}  # "" é o folder do grupo
+    assert folders[""]["nome"] == "Grupo Teagá" and folders["multh"]["nome"] == "Multh"
+    publico = Path(settings.BASE_DIR).parent / "frontend" / "public"
+    for f in folders.values():  # o PDF existe de verdade no que o app publica
+        assert (publico / f["url"].lstrip("/")).is_file(), f["url"]
+
+    vallenge = {e["empresa"]: e for e in dados["empresas"]}["vallenge"]["perfil"]
+    assert vallenge["manifesto"]["texto"] and len(vallenge["areas"]) == 4
+    servicos = APIClient().get("/api/vitrine/busca/", {"empresa": "vallenge"}).json()["itens"]
+    assert len(servicos) == 13 and all(i["resumo"] and i["imagem"].startswith("/empresas/") for i in servicos)
+    assert len({i["imagem"] for i in servicos}) == 13  # uma foto por serviço, sem repetir
+    for i in servicos:
+        assert (publico / i["imagem"].lstrip("/")).is_file(), i["imagem"]
+
+
+@pytest.mark.django_db
 def test_fotos_da_festo_pela_lista_do_servidor_sem_trocar_a_foto_do_comercial():
     from modules.vitrine import fotos
 
@@ -338,3 +365,55 @@ def test_fotos_da_festo_pela_lista_do_servidor_sem_trocar_a_foto_do_comercial():
     assert cilindro.imagens == [f"{fotos.FESTO_PASTA}19208.jpg"]
     assert sem_foto.imagens == [] and manual.imagens == ["https://exemplo.com/foto-do-comercial.jpg"]
     assert fotos.aplicar_festo(set())["mudaram"] == 1  # foto que sumiu do servidor sai do item
+
+
+BUSCA_OMRON = """<main><aside class="highlight"><div class="content"><div class="searched-product">
+<h3><a href="/en/products/e3jk">E3JK series</a></h3>
+<a href="/en/products/e3jk"><img loading="lazy" alt="E3JK" src="https://x.tinifycdn.com/images/e3jk_prod.jpg?resize.method=fit&amp;resize.width=194&amp;resize.height=194" /></a>
+<li><a href="https://industrial.omron.eu/en/downloads/document.1-std.lang.all">Datasheet</a></li></div></aside>
+<img src="https://x.tinifycdn.com/downloads/latest/datasheet/en/thumb/e3jk_datasheet_en.jpg"></main>"""
+
+
+@pytest.mark.django_db
+def test_omron_pelo_codigo_com_hifens_do_nome_e_serie_conferida():
+    from modules.vitrine import fotos
+
+    assert fotos.modelo_omron("E3JKRN132M", "SENSOR E3JK-RN13-2M RETRORREFLEXIVO") == "E3JK-RN13-2M"
+    assert fotos.modelo_omron("E3JKRN132M", "SENSOR FOTOELETRICO") == ""
+    # de-para da lista de preços da Omron (só os códigos, sem preço)
+    assert fotos.modelo_omron("NA57W001SV1", "INTERFACE HOMEM MAQUINA") == "NA5-7W001S-V1"
+
+    # cada valor é o mesmo código, só com traço/espaço/parênteses: nenhum outro dado da planilha vem junto
+    def compacto(t):
+        return "".join(ch for ch in t if ch.isalnum())
+
+    assert all(compacto(v) == compacto(k) for k, v in fotos.codigos_omron().items())
+    serie = fotos.serie_omron(BUSCA_OMRON)
+    assert serie["serie"] == "E3JK series" and "resize.width=600" in serie["imagem"]
+    # o link do quadro pede login: vale o PDF público com o nome da miniatura
+    assert serie["datasheet"] == "https://files.omron.eu/downloads/latest/datasheet/en/e3jk_datasheet_en.pdf"
+    assert fotos.serie_omron("<html>sem resultado</html>") is None
+
+    def omron(codigo, nome, **extra):
+        return ItemVitrine.objects.create(
+            chave=f"autho:omron:{codigo}", origem="omie", empresa="autho", tipo="produto", codigo=codigo, nome=nome,
+            marca="Omron", area="Omron", publicado=True, **extra,
+        )  # fmt: skip
+
+    pelo_nome = omron("E3JKRN132M", "SENSOR E3JK-RN13-2M")
+    pelo_codigo = omron("E3JKRR122M", "SENSOR SEM CODIGO")  # série E3JK começa o código: vale
+    outra_serie = omron("E39R1S", "ESPELHO")  # a busca aproximada devolveu E3JK: não vale
+    revisado = omron("E3JKX", "E3JK-X", datasheet_url="https://ok.pdf", datasheet_situacao="revisado")
+    consultas = []
+
+    def ler(q):
+        consultas.append(q)
+        return BUSCA_OMRON
+
+    r = fotos.aplicar_omron(ler=ler, pausa=0)
+    assert r["com_foto"] == 3 and "E3JK-RN13-2M" in consultas and "E3JKRN132M" not in consultas
+    for i in (pelo_nome, pelo_codigo, outra_serie, revisado):
+        i.refresh_from_db()
+    assert pelo_nome.imagens == [serie["imagem"]] and pelo_nome.datasheet_url == serie["datasheet"]
+    assert pelo_codigo.imagens and outra_serie.imagens == []
+    assert revisado.imagens and revisado.datasheet_url == "https://ok.pdf"  # o revisado pelo comercial fica

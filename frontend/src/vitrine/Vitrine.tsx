@@ -250,12 +250,13 @@ function Contatos({ empresa }: { empresa: EmpresaInicio }) {
   if (!c) return null
   const botoes: { rotulo: string; href: string; destaque?: boolean }[] = []
   if (c.whatsapp) botoes.push({ rotulo: 'WhatsApp', href: `https://wa.me/${c.whatsapp}`, destaque: true })
-  if (c.telefone) botoes.push({ rotulo: 'Ligar', href: `tel:${c.telefone}` })
+  if (c.telefone) botoes.push({ rotulo: 'Ligar', href: `tel:${c.telefone}`, destaque: !c.whatsapp })
   if (c.email) botoes.push({ rotulo: 'E-mail', href: `mailto:${c.email}` })
   if (c.site) botoes.push({ rotulo: 'Site', href: c.site })
   return (
-    <section>
+    <section className="v-fale">
       <h2 className="v-secao">Fale com a {empresa.nome}</h2>
+      {empresa.perfil.orcamento && <p className="v-fale-nota">{empresa.perfil.orcamento}</p>}
       <div className="v-contatos">
         {botoes.map((b) => (
           <a
@@ -269,36 +270,153 @@ function Contatos({ empresa }: { empresa: EmpresaInicio }) {
           </a>
         ))}
       </div>
-      <p className="v-nota">
-        {[c.telefone_texto, c.email, ...(c.cidades ?? [])].filter(Boolean).join(' · ')}
-      </p>
+      {c.enderecos && c.enderecos.length > 0 ? (
+        <ul className="v-enderecos">
+          {c.enderecos.map((e) => (
+            <li key={e.cidade}>
+              <strong>{e.cidade}</strong>
+              <span>{e.endereco}</span>
+              {e.telefone && <small>{e.telefone}</small>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="v-nota">{[c.telefone_texto, c.email, ...(c.cidades ?? [])].filter(Boolean).join(' · ')}</p>
+      )}
+      {c.enderecos && <p className="v-nota">{[c.telefone_texto, c.email].filter(Boolean).join(' · ')}</p>}
     </section>
   )
 }
 
-// Empresa de serviços (poucos itens): a página já mostra cada serviço, agrupado pela área.
-function ServicosDaEmpresa({ empresa }: { empresa: Empresa }) {
+// Folder oficial em PDF: abre no celular ou vai direto para o cliente (WhatsApp, e-mail) pelo menu de compartilhar.
+async function enviarFolder(url: string, nome: string, avisar: (t: string) => void) {
+  const endereco = new URL(url, location.origin).href
+  const titulo = `Folder ${nome}`
+  try {
+    if (navigator.canShare) {
+      const r = await fetch(url)
+      const arquivo = new File([await r.blob()], `Folder ${nome}.pdf`, { type: 'application/pdf' })
+      if (navigator.canShare({ files: [arquivo] })) {
+        await navigator.share({ files: [arquivo], title: titulo })
+        return
+      }
+    }
+    if (navigator.share) {
+      await navigator.share({ title: titulo, url: endereco })
+      return
+    }
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') return
+  }
+  await navigator.clipboard?.writeText(endereco)
+  avisar('Link do folder copiado')
+}
+
+function CartaoFolder({ url, nome, logo }: { url: string; nome: string; logo?: string }) {
+  const [aviso, definirAviso] = useState('')
+  const avisar = (t: string) => {
+    definirAviso(t)
+    setTimeout(() => definirAviso(''), 2200)
+  }
+  return (
+    <div className="v-folder">
+      <span className="v-material-icone" aria-hidden="true">
+        PDF
+      </span>
+      <div className="v-folder-texto">
+        <small>Folder oficial</small>
+        <strong>{nome}</strong>
+        {logo && <img src={logo} alt="" />}
+      </div>
+      <div className="v-folder-acoes">
+        <a className="v-botao secundario" href={url} target="_blank" rel="noopener">
+          Abrir
+        </a>
+        <button type="button" className="v-botao destaque" onClick={() => enviarFolder(url, nome, avisar)}>
+          Enviar
+        </button>
+      </div>
+      {aviso && (
+        <span className="v-folder-aviso" role="status">
+          {aviso}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function CartaoServico({ item }: { item: ResumoItem }) {
+  return (
+    <a className="v-servico" href={`#/item/${item.id}`} role="listitem">
+      <div className="v-servico-foto">
+        {item.imagem ? <img src={item.imagem} alt="" loading="lazy" /> : <Placa marca={item.empresa_nome} />}
+      </div>
+      <div className="v-servico-texto">
+        <strong>{item.nome}</strong>
+        {item.resumo && <p>{item.resumo}</p>}
+        <span className="v-servico-mais">Ver detalhes →</span>
+      </div>
+    </a>
+  )
+}
+
+// Empresa de serviços (poucos itens): cada área abre com foto e texto do folder, e os serviços correm para o lado.
+function ServicosDaEmpresa({ empresa }: { empresa: EmpresaInicio }) {
   const [itens, definir] = useState<ResumoItem[] | null>(null)
   useEffect(() => {
-    vitrine.buscar({ empresa }).then((r) => definir(r.itens), () => definir([]))
-  }, [empresa])
+    vitrine.buscar({ empresa: empresa.empresa }).then((r) => definir(r.itens), () => definir([]))
+  }, [empresa.empresa])
   if (!itens) return <Carregando linhas={2} />
   const areas = [...new Set(itens.map((i) => i.area || 'Serviços'))]
+  const detalhe = (area: string) => empresa.perfil.areas?.find((a) => a.nome.toLowerCase() === area.toLowerCase())
   return (
     <>
-      {areas.map((area) => (
-        <section key={area}>
-          <h2 className="v-secao">{area}</h2>
-          <div className="v-lista">
-            {itens
-              .filter((i) => (i.area || 'Serviços') === area)
-              .map((i) => (
-                <Cartao key={i.id} item={i} />
+      {areas.map((area, n) => {
+        const d = detalhe(area)
+        const daArea = itens.filter((i) => (i.area || 'Serviços') === area)
+        return (
+          <section key={area} className="v-area-servicos">
+            <div className="v-area-cabeca">
+              <span className="v-area-numero">{String(n + 1).padStart(2, '0')}</span>
+              <h2>{area}</h2>
+              <small>
+                {daArea.length} {daArea.length === 1 ? 'serviço' : 'serviços'}
+              </small>
+            </div>
+            {d && (
+              <div className="v-area-intro">
+                {d.imagem && <img src={d.imagem} alt="" loading="lazy" />}
+                <p>{d.texto}</p>
+              </div>
+            )}
+            <div className="v-trilho v-trilho-servicos" role="list">
+              {daArea.map((i) => (
+                <CartaoServico key={i.id} item={i} />
               ))}
-          </div>
-        </section>
-      ))}
+            </div>
+          </section>
+        )
+      })}
     </>
+  )
+}
+
+function Etapas({ titulo, texto, etapas }: { titulo?: string; texto?: string; etapas: string[][] }) {
+  return (
+    <section className="v-etapas-sec">
+      <h2 className="v-secao">Como trabalhamos</h2>
+      {titulo && <h3 className="v-titulo-sec">{titulo}</h3>}
+      {texto && <p className="v-texto-sec">{texto}</p>}
+      <ol className="v-etapas">
+        {etapas.map(([t, x], n) => (
+          <li key={t}>
+            <span>{String(n + 1).padStart(2, '0')}</span>
+            <strong>{t}</strong>
+            <small>{x}</small>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 
@@ -335,6 +453,7 @@ function TelaEmpresa({ empresa: id }: { empresa: Empresa }) {
       )}
       <main className="v-pagina">
         {p.sobre && <p className="v-descricao">{p.sobre}</p>}
+        {p.folder && <CartaoFolder url={p.folder} nome={e.nome} />}
 
         {marcas.length > 0 && (
           <section>
@@ -360,7 +479,7 @@ function TelaEmpresa({ empresa: id }: { empresa: Empresa }) {
           </section>
         )}
 
-        {!marcas.length && e.itens > 0 && e.itens <= 30 && <ServicosDaEmpresa empresa={e.empresa} />}
+        {!marcas.length && e.itens > 0 && e.itens <= 30 && <ServicosDaEmpresa empresa={e} />}
 
         {e.areas.length > 0 && !marcas.length && e.itens > 30 && (
           <section>
@@ -386,7 +505,55 @@ function TelaEmpresa({ empresa: id }: { empresa: Empresa }) {
             Ver todos os {e.itens.toLocaleString('pt-BR')} itens da {e.nome}
           </a>
         )}
+
+        {p.processo && p.processo.length > 0 && (
+          <Etapas titulo={p.processo_titulo} texto={p.processo_texto} etapas={p.processo} />
+        )}
+
+        {p.diferenciais && p.diferenciais.length > 0 && (
+          <section>
+            <h2 className="v-secao">Por que a {e.nome}</h2>
+            {p.diferenciais_titulo && <h3 className="v-titulo-sec">{p.diferenciais_titulo}</h3>}
+            <div className="v-diferenciais" data-longo={p.diferenciais.some(([, x]) => x.length > 40) || undefined}>
+              {p.diferenciais.map(([t, x]) => (
+                <div key={t}>
+                  <strong>{t}</strong>
+                  <small>{x}</small>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {(p.destaques ?? []).map((d) => (
+          <section key={d.titulo}>
+            <h2 className="v-secao">{d.titulo}</h2>
+            {d.texto && <h3 className="v-titulo-sec">{d.texto}</h3>}
+            <div className="v-blocos">
+              {d.itens.map((x) => (
+                <article key={x.titulo}>
+                  <strong>{x.titulo}</strong>
+                  <p>{x.texto}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
+
+        {p.manifesto && (
+          <section className="v-manifesto">
+            <span aria-hidden="true">“</span>
+            {p.manifesto.texto.map((t) => (
+              <p key={t}>{t}</p>
+            ))}
+            <strong>
+              {e.nome}: <em>{p.manifesto.titulo}</em>
+            </strong>
+          </section>
+        )}
+
         <Contatos empresa={e} />
+        <p className="v-assinatura">Uma empresa do Grupo Teagá</p>
       </main>
     </>
   )
@@ -535,10 +702,13 @@ function TelaInicio() {
               )}
             </section>
 
-            {dados.materiais.length > 0 && (
+            {(dados.materiais.length > 0 || (dados.folders ?? []).length > 0) && (
               <section>
                 <h2 className="v-secao">Catálogos para enviar</h2>
                 <div className="v-materiais">
+                  {(dados.folders ?? []).map((f) => (
+                    <CartaoFolder key={f.url} url={f.url} nome={f.nome} />
+                  ))}
                   {dados.materiais.map((m) => (
                     <a key={m.id} className="v-material" href={`#/item/${m.id}`}>
                       <span className="v-material-icone" aria-hidden="true">
@@ -764,7 +934,8 @@ function Palco({ item }: { item: DetalheItem }) {
 async function enviarAoCliente(item: DetalheItem, avisar: (t: string) => void) {
   const material = item.ficha_url || item.datasheet_url
   const pagina = `${window.location.origin}/portfolio/#/item/${item.id}`
-  const titulo = `${nomeLegivel(item.nome)}${item.codigo ? ` (${item.codigo})` : ''} · ${item.empresa_nome}`
+  const codigo = item.codigo_catalogo || item.codigo
+  const titulo = `${nomeLegivel(item.nome)}${codigo ? ` (${codigo})` : ''} · ${item.empresa_nome}`
   const texto = material ? `${titulo}\nFicha técnica: ${material}` : titulo
   if (navigator.share) {
     try {
@@ -909,6 +1080,11 @@ function TelaItem({ id }: { id: number }) {
             <span>{item.codigo}</span>
             <small>Copiar</small>
           </button>
+        )}
+        {item.codigo_catalogo && (
+          <p className="v-nota">
+            Código do catálogo {item.marca}: <code>{item.codigo_catalogo}</code>
+          </p>
         )}
         {item.etiqueta && <p className="v-etiqueta">{item.etiqueta}</p>}
 

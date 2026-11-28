@@ -31,6 +31,20 @@ def perfis():
     return {e: {k: v for k, v in p.items() if k != "itens"} for e, p in _ler()["empresas"].items()}
 
 
+def folders():
+    """Folders oficiais em PDF (servidos pelo próprio app, em /folders/): o do grupo primeiro, depois o de cada empresa."""
+    dados = _ler()
+    lista = []
+    if dados.get("grupo", {}).get("folder"):
+        lista.append(
+            {"empresa": "", "nome": dados["grupo"].get("nome", "Grupo Teagá"), "url": dados["grupo"]["folder"]}
+        )
+    for empresa, perfil in dados["empresas"].items():
+        if perfil.get("folder"):
+            lista.append({"empresa": empresa, "nome": perfil.get("nome", ""), "url": perfil["folder"]})
+    return lista
+
+
 def _slug(texto):
     texto = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", texto).strip("-")

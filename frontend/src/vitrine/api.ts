@@ -15,6 +15,7 @@ export type ResumoItem = {
   imagem: string
   tem_ficha: boolean
   tem_video: boolean
+  resumo?: string
 }
 
 export type Video = { titulo: string; youtube?: string; vimeo?: string }
@@ -31,6 +32,7 @@ export type DetalheItem = ResumoItem & {
   ficha_url: string
   datasheet_url: string
   datasheet_e_busca: boolean
+  codigo_catalogo?: string
 }
 
 export type Marca = {
@@ -54,9 +56,22 @@ export type Perfil = {
     telefone_texto?: string
     site?: string
     cidades?: string[]
+    enderecos?: { cidade: string; endereco: string; telefone?: string }[]
   }
   marcas?: Marca[]
+  folder?: string
+  areas?: { nome: string; imagem: string; texto: string }[]
+  manifesto?: { titulo: string; texto: string[] }
+  processo?: string[][]
+  processo_titulo?: string
+  processo_texto?: string
+  diferenciais?: string[][]
+  diferenciais_titulo?: string
+  destaques?: { titulo: string; texto?: string; itens: { titulo: string; texto: string }[] }[]
+  orcamento?: string
 }
+
+export type Folder = { empresa: Empresa | ''; nome: string; url: string }
 
 export type EmpresaInicio = {
   empresa: Empresa
@@ -71,6 +86,7 @@ export type Inicio = {
   empresas: EmpresaInicio[]
   marcas: { marca: string; itens: number }[]
   materiais: ResumoItem[]
+  folders?: Folder[]
 }
 
 export type Busca = { total: number; pagina: number; paginas: number; itens: ResumoItem[] }

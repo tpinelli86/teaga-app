@@ -1619,3 +1619,448 @@ section.v-cabeca-marca > .v-trilho {
   object-fit: contain;
   padding: 4px;
 }
+
+/* ---------- Empresas de serviço (Multh, Inthegra, Vallenge): conteúdo dos folders ---------- */
+
+.v-folder {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 10px 14px;
+  align-items: center;
+  padding: 14px;
+  background: var(--azul);
+  background-image: var(--grade);
+  color: #fff;
+  border-radius: var(--raio);
+  margin: 4px 0 8px;
+}
+
+.v-folder .v-material-icone {
+  background: var(--verde);
+  color: var(--azul);
+}
+
+.v-folder-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.v-folder-texto small {
+  color: #b9bfd1;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.v-folder-texto strong {
+  font-size: 1.05rem;
+}
+
+.v-folder-acoes {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.v-folder-acoes .v-botao {
+  min-height: 44px;
+}
+
+.v-folder-acoes .v-botao.secundario {
+  background: transparent;
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.v-folder-aviso {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  font-size: 0.78rem;
+  color: var(--verde);
+}
+
+/* Na abertura os folders ficam numa linha só: nome à esquerda, Abrir e Enviar à direita. */
+.v-materiais .v-folder {
+  margin: 0;
+  grid-template-columns: 36px 1fr auto;
+  padding: 10px 12px;
+}
+
+.v-materiais .v-folder .v-material-icone {
+  height: 44px;
+  font-size: 0.66rem;
+  padding-bottom: 6px;
+}
+
+.v-materiais .v-folder-acoes {
+  grid-column: auto;
+  grid-template-columns: auto auto;
+  gap: 6px;
+}
+
+.v-materiais .v-folder-acoes .v-botao {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.85rem;
+}
+
+.v-area-servicos {
+  margin-top: 28px;
+}
+
+.v-area-cabeca {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.v-area-cabeca h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.v-area-cabeca small {
+  margin-left: auto;
+  color: var(--texto-2);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.v-area-numero {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--verde-texto);
+}
+
+.v-area-intro {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 12px;
+  margin-bottom: 12px;
+  border-left: 4px solid var(--verde);
+  background: var(--cartao);
+  border-radius: 0 var(--raio) var(--raio) 0;
+  box-shadow: var(--sombra);
+}
+
+.v-area-intro img {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.v-area-intro p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--texto-2);
+  line-height: 1.45;
+}
+
+.v-servico {
+  flex: 0 0 76%;
+  max-width: 300px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  background: var(--cartao);
+  border: 1px solid var(--borda-suave);
+  border-radius: var(--raio);
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: var(--sombra);
+}
+
+.v-servico-foto {
+  aspect-ratio: 16 / 10;
+  background: var(--fundo-alt);
+  overflow: hidden;
+}
+
+.v-servico-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.v-servico-foto .v-placa {
+  height: 100%;
+}
+
+.v-servico-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px 14px;
+  flex: 1;
+}
+
+.v-servico-texto strong {
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.v-servico-texto p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--texto-2);
+  line-height: 1.4;
+  flex: 1;
+}
+
+.v-servico-mais {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--verde-texto);
+}
+
+.v-trilho-servicos {
+  padding-bottom: 8px !important;
+}
+
+.v-titulo-sec {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.v-texto-sec {
+  margin: 0 0 14px;
+  color: var(--texto-2);
+  font-size: 0.95rem;
+}
+
+.v-etapas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  counter-reset: etapa;
+}
+
+.v-etapas li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 12px;
+  padding: 0 0 16px;
+}
+
+.v-etapas li::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 34px;
+  bottom: 0;
+  width: 2px;
+  background: var(--borda-suave);
+}
+
+.v-etapas li:last-child::before {
+  display: none;
+}
+
+.v-etapas span {
+  grid-row: span 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--azul);
+  color: var(--verde);
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.v-etapas strong {
+  padding-top: 2px;
+}
+
+.v-etapas small {
+  color: var(--texto-2);
+  font-size: 0.86rem;
+}
+
+.v-diferenciais {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.v-diferenciais[data-longo] {
+  grid-template-columns: 1fr;
+}
+
+.v-diferenciais div {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  border-radius: var(--raio);
+  background: var(--cartao);
+  border: 1px solid var(--borda-suave);
+  border-left: 4px solid var(--verde);
+}
+
+.v-diferenciais small {
+  color: var(--texto-2);
+  font-size: 0.88rem;
+}
+
+.v-blocos {
+  display: grid;
+  gap: 10px;
+}
+
+.v-blocos article {
+  padding: 14px;
+  border-radius: var(--raio);
+  background: var(--cartao);
+  border: 1px solid var(--borda-suave);
+  box-shadow: var(--sombra);
+}
+
+.v-blocos strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.v-blocos p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--texto-2);
+  line-height: 1.45;
+}
+
+.v-manifesto {
+  position: relative;
+  margin: 32px -16px 0;
+  padding: 36px 20px 28px;
+  background: var(--azul);
+  background-image: var(--grade);
+  color: #e6e9f2;
+}
+
+.v-manifesto > span {
+  position: absolute;
+  top: -6px;
+  left: 16px;
+  font-size: 5rem;
+  line-height: 1;
+  color: var(--verde);
+  font-weight: 700;
+}
+
+.v-manifesto p {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.v-manifesto strong {
+  display: block;
+  margin-top: 16px;
+  color: #fff;
+  font-size: 1.15rem;
+}
+
+.v-manifesto em {
+  font-style: normal;
+  color: var(--verde);
+}
+
+.v-fale .v-contatos {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+}
+
+.v-fale-nota {
+  margin: 0 0 10px;
+  color: var(--texto-2);
+  font-size: 0.92rem;
+}
+
+.v-enderecos {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.v-enderecos li {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--fundo-alt);
+  font-size: 0.88rem;
+}
+
+.v-enderecos small {
+  color: var(--texto-2);
+}
+
+.v-assinatura {
+  margin: 24px 0 0;
+  text-align: center;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--texto-2);
+}
+
+@media (min-width: 820px) {
+  .v-folder {
+    grid-template-columns: 48px 1fr auto;
+  }
+  .v-folder-acoes {
+    grid-column: auto;
+    grid-template-columns: auto auto;
+  }
+  .v-area-intro {
+    grid-template-columns: 180px 1fr;
+  }
+  .v-area-intro img {
+    width: 180px;
+    height: 120px;
+  }
+  .v-servico {
+    flex-basis: 280px;
+  }
+  .v-diferenciais {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+  .v-blocos {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+  .v-etapas {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+  }
+  .v-etapas li {
+    grid-template-columns: 1fr;
+  }
+  .v-etapas li::before {
+    display: none;
+  }
+  .v-enderecos {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  }
+  .v-manifesto {
+    margin: 32px 0 0;
+    border-radius: var(--raio);
+    padding: 44px 40px 32px;
+  }
+}

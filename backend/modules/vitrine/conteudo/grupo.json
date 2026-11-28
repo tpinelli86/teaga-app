@@ -1,9 +1,10 @@
 {
- "_fonte": "Folders das empresas (SharePoint Branding/Folders) e sites oficiais, lidos em 27/11/2026. Conteúdo revisável: edite aqui e rode importar_vitrine --grupo.",
+ "_fonte": "Folders das empresas (SharePoint Branding/Arquivos/Folders, PDFs copiados para frontend/public/folders em 28/11/2026) e sites oficiais. Fotos da Multh, Inthegra e Vallenge tiradas dos folders (frontend/public/empresas). Conteúdo revisável: edite aqui e rode importar_vitrine --grupo.",
  "empresas": {
   "bes": {
    "frase": "Engenharia de automação sob medida.",
-   "sobre": "Encaixotamento, paletização e movimentação de caixas e pallets, do projeto ao suporte depois da partida."
+   "sobre": "Encaixotamento, paletização e movimentação de caixas e pallets, do projeto ao suporte depois da partida.",
+   "folder": "/folders/folder-bes.pdf"
   },
   "autho": {
    "frase": "Clareza que move a indústria.",
@@ -228,13 +229,14 @@
       }
      ]
     }
-   ]
+   ],
+   "folder": "/folders/folder-autho.pdf"
   },
   "multh": {
    "frase": "Uma forma para avançar.",
    "chamada": "Do desenho à peça pronta, tudo dentro de casa.",
    "sobre": "A Multh é uma empresa de fabricação e montagem de metais para o mercado industrial, em Taubaté, SP. Reúne usinagem convencional e CNC, corte e dobra, caldeiraria e fabricação de roletes: o cliente fala com um fornecedor só, e a Multh conduz cada etapa até a entrega. A programação é feita no SolidCAM, integrado à plataforma 3DEXPERIENCE.",
-   "capa": "https://multh.com.br/img/fotos/servico-usinagem.jpg",
+   "capa": "/empresas/multh/corte.jpg",
    "numeros": [
     [
      "18",
@@ -261,6 +263,13 @@
     "site": "https://multh.com.br/",
     "cidades": [
      "Taubaté, SP"
+    ],
+    "enderecos": [
+     {
+      "cidade": "Taubaté, SP",
+      "endereco": "Av. Dom Pedro I, 4681 · perto da Dutra, com recebimento e expedição por docas",
+      "telefone": "Seg. a sex., 8h às 18h"
+     }
     ]
    },
    "itens": [
@@ -320,6 +329,7 @@
       ]
      ],
      "imagens": [
+      "/empresas/multh/usinagem.jpg",
       "https://multh.com.br/img/fotos/servico-usinagem.jpg"
      ]
     },
@@ -353,6 +363,7 @@
       ]
      ],
      "imagens": [
+      "/empresas/multh/corte.jpg",
       "https://multh.com.br/img/fotos/servico-corte-dobra.jpg"
      ]
     },
@@ -382,7 +393,9 @@
        "Área de pré-montagem e montagem de 3.000 m²"
       ]
      ],
-     "imagens": []
+     "imagens": [
+      "/empresas/multh/corte.jpg"
+     ]
     },
     {
      "nome": "Roletes",
@@ -405,13 +418,89 @@
     "Automotivo",
     "Aeroespacial",
     "Farmacêutico"
-   ]
+   ],
+   "folder": "/folders/folder-multh.pdf",
+   "processo": [
+    [
+     "Desenho",
+     "Você envia, a gente analisa"
+    ],
+    [
+     "Orçamento",
+     "Custo e prazo calculados sobre o desenho"
+    ],
+    [
+     "Programação",
+     "SolidCAM na plataforma 3DEXPERIENCE"
+    ],
+    [
+     "Corte e dobra",
+     "Chapas prontas para o próximo passo"
+    ],
+    [
+     "Usinagem",
+     "Torno, fresa e CNC"
+    ],
+    [
+     "Solda e montagem",
+     "Conjuntos fechados"
+    ],
+    [
+     "Inspeção e entrega",
+     "Peça a peça, pelo desenho"
+    ]
+   ],
+   "processo_titulo": "Um fluxo só, do desenho à entrega.",
+   "processo_texto": "Corte em um fornecedor, usinagem em outro, solda em um terceiro. Cada troca de mãos é uma chance de erro, de atraso e de retrabalho. Na Multh, o desenho entra uma vez e passa por todas as etapas sem sair de casa.",
+   "diferenciais_titulo": "A última revisão do desenho é a que vai para a máquina.",
+   "diferenciais": [
+    [
+     "Revisão certa, sempre",
+     "O programa nasce do modelo aprovado. Peça fabricada pela versão antiga deixa de ser risco."
+    ],
+    [
+     "Desenvolvimento a quatro mãos",
+     "O seu time pode acompanhar o projeto na plataforma colaborativa, mesmo sem software dedicado."
+    ],
+    [
+     "Prazo previsível",
+     "Com todas as etapas sob o mesmo teto, a gente enxerga o caminho inteiro e promete só o que consegue sustentar."
+    ]
+   ],
+   "destaques": [
+    {
+     "titulo": "Parque de máquinas",
+     "texto": "Pensado para trabalhar em sequência.",
+     "itens": [
+      {
+       "titulo": "Usinagem · 10",
+       "texto": "Tornos Magnum Cut FEL 2060 GNX, FEL 1440 e Romi I 20 (até 1.500 mm entre pontas). Fresas Pinnacle PK FV2 V, Veker VK 430 V e Veker 4011. CNC Cincinnati Arrow 1000 (1.020 × 510 × 560 mm) e CNC Starpy (12.000 RPM). Retífica Ferdimat TA31 e braço rosqueador Roscamat 200 (M2 a M10)."
+      },
+      {
+       "titulo": "Corte e dobra · 4",
+       "texto": "Laser Trumpf TruMatic L 4050, CO₂ de 5 kW, área de 4.000 × 2.000 mm: aço carbono até 25 mm, inox até 20 mm, alumínio até 12 mm. Plasma CNC Plasmatop TOP 3000 (1.500 × 3.000 mm). Dobradeira CNC Dardi de 5 eixos, 130 t e 3.200 mm. Serra de fita Ronemak MSV 3."
+      },
+      {
+       "titulo": "Caldeiraria e soldagem · 4",
+       "texto": "Três fontes Lincoln Electric Power Wave, digitais e multiprocesso, e Powertec 305C MIG/MAG de 300 A. Lixamento, acabamento e polimento. Área de pré-montagem e montagem de 3.000 m²."
+      }
+     ]
+    }
+   ],
+   "manifesto": {
+    "titulo": "Uma forma para avançar.",
+    "texto": [
+     "Nem toda demanda industrial falha por falta de ideia. Algumas delas travam por causa do caminho: quando o processo se divide demais, quando cada etapa depende de um lado diferente, quando o cliente precisa carregar sozinho o peso de fazer tudo se encaixar.",
+     "A Multh existe para reduzir essa distância. Reunimos etapas, organizamos a produção e conduzimos a execução com critério. Porque produzir não é simplesmente fazer. É fazer do jeito certo."
+    ]
+   },
+   "orcamento": "Envie o desenho em PDF, DWG, STEP ou o formato que tiver."
   },
   "inthegra": {
    "frase": "Conhecimento que se encaixa.",
    "chamada": "Não alocamos gente. Alocamos conhecimento.",
    "sobre": "A Inthegra aloca programadores, eletricistas, mecânicos e engenheiros para desenvolvimentos e instalações técnicas da indústria. Nasceu dentro do Grupo Teagá, no meio de automação, painéis e linhas que não podem parar, e leva esse conhecimento para dentro do time do cliente. Cada profissional é escolhido pela especialidade e validado pela prática, não só pelo currículo.",
-   "capa": "https://inthegra.ind.br/img/fachada.jpg",
+   "capa": "/empresas/inthegra/paletizacao.jpg",
    "numeros": [
     [
      "3",
@@ -438,6 +527,23 @@
      "Taubaté",
      "Goiânia",
      "Buenos Aires"
+    ],
+    "enderecos": [
+     {
+      "cidade": "Taubaté, SP",
+      "endereco": "Av. Dom Pedro I, 4681",
+      "telefone": "0800 832 4246"
+     },
+     {
+      "cidade": "Goiânia, GO",
+      "endereco": "Av. Dr. Ismerino Soares de Carvalho, 606 · Qd. 18 A, St. Aeroporto",
+      "telefone": "0800 832 4246"
+     },
+     {
+      "cidade": "Buenos Aires, Argentina",
+      "endereco": "Campillo 2667",
+      "telefone": "+54 9 11 4523-0047 · WhatsApp 11 5610 9096"
+     }
     ]
    },
    "itens": [
@@ -454,6 +560,7 @@
      ],
      "especificacoes": [],
      "imagens": [
+      "/empresas/inthegra/linha.jpg",
       "https://inthegra.ind.br/img/supervisorio-ihm.jpg"
      ]
     },
@@ -485,7 +592,9 @@
       "Modernização de equipamentos"
      ],
      "especificacoes": [],
-     "imagens": []
+     "imagens": [
+      "/empresas/inthegra/paletizacao.jpg"
+     ]
     },
     {
      "nome": "Engenharia e projetos",
@@ -499,7 +608,9 @@
       "Apoio em campo"
      ],
      "especificacoes": [],
-     "imagens": []
+     "imagens": [
+      "/empresas/inthegra/robo.jpg"
+     ]
     },
     {
      "nome": "CLPs e controle",
@@ -546,8 +657,8 @@
       ]
      ],
      "imagens": [
-      "https://inthegra.ind.br/img/kuka-paletizacao.jpg",
-      "https://inthegra.ind.br/img/fanuc-pick.jpg"
+      "/empresas/inthegra/robo.jpg",
+      "https://inthegra.ind.br/img/kuka-paletizacao.jpg"
      ]
     },
     {
@@ -579,7 +690,7 @@
       ]
      ],
      "imagens": [
-      "https://inthegra.ind.br/img/spot-perfil.jpg",
+      "/empresas/inthegra/spot-2.jpg",
       "https://inthegra.ind.br/img/spot-corredor.jpg"
      ]
     },
@@ -595,7 +706,9 @@
        "Omron, Lenze, Siemens, WEG, SEW-Eurodrive, Yaskawa, Rockwell Automation"
       ]
      ],
-     "imagens": []
+     "imagens": [
+      "/empresas/inthegra/linha.jpg"
+     ]
     },
     {
      "nome": "Visão, sensores e segurança",
@@ -609,7 +722,9 @@
        "Omron, SICK, Keyence, Cognex, Pilz"
       ]
      ],
-     "imagens": []
+     "imagens": [
+      "https://inthegra.ind.br/img/fanuc-pick.jpg"
+     ]
     },
     {
      "nome": "Pneumática e movimento linear",
@@ -623,7 +738,9 @@
        "Festo"
       ]
      ],
-     "imagens": []
+     "imagens": [
+      "/empresas/inthegra/paletizacao.jpg"
+     ]
     },
     {
      "nome": "Projeto, simulação e PLM",
@@ -637,7 +754,9 @@
        "Dassault Systèmes, SolidWorks, 3DEXPERIENCE"
       ]
      ],
-     "imagens": []
+     "imagens": [
+      "https://inthegra.ind.br/img/supervisorio-ihm.jpg"
+     ]
     },
     {
      "nome": "Robótica em campo: Spot",
@@ -651,19 +770,89 @@
      ],
      "especificacoes": [],
      "imagens": [
-      "https://inthegra.ind.br/img/spot-frente.jpg",
-      "https://inthegra.ind.br/img/spot-perfil.jpg",
-      "https://inthegra.ind.br/img/spot-corredor.jpg",
-      "https://inthegra.ind.br/img/spot-equipamento.jpg"
+      "/empresas/inthegra/spot-1.jpg",
+      "/empresas/inthegra/spot-2.jpg",
+      "https://inthegra.ind.br/img/spot-corredor.jpg"
      ]
     }
-   ]
+   ],
+   "folder": "/folders/folder-inthegra.pdf",
+   "areas": [
+    {
+     "nome": "Quem alocamos",
+     "imagem": "/empresas/inthegra/linha.jpg",
+     "texto": "Profissionais técnicos, não mão de obra simples: gente que chega sabendo e sai entregando."
+    },
+    {
+     "nome": "Tecnologias",
+     "imagem": "/empresas/inthegra/robo.jpg",
+     "texto": "De CLP e IHM a robôs industriais, cobots, AMRs e servos: profissionais que já trabalharam com as marcas e plataformas mais presentes nas fábricas do Brasil."
+    }
+   ],
+   "processo_titulo": "Chegamos sabendo, saímos entregando.",
+   "processo": [
+    [
+     "Entende o projeto",
+     "Parte do que o cliente precisa entregar e do contexto técnico."
+    ],
+    [
+     "Mapeia o perfil",
+     "Define a disciplina, o nível e a experiência necessários."
+    ],
+    [
+     "Valida o conhecimento",
+     "Confere a prática, não só o currículo."
+    ],
+    [
+     "Aloca e acompanha",
+     "O profissional entra no time e é acompanhado de perto."
+    ],
+    [
+     "Entrega e evolui",
+     "Fecha o ciclo e ajusta o time ao próximo passo."
+    ]
+   ],
+   "destaques": [
+    {
+     "titulo": "Onde atuamos",
+     "texto": "Do desenvolvimento ao campo.",
+     "itens": [
+      {
+       "titulo": "Desenvolvimento técnico",
+       "texto": "Programação e integração de sistemas industriais."
+      },
+      {
+       "titulo": "Instalações técnicas",
+       "texto": "Elétrica, mecânica, montagem e colocação em operação."
+      },
+      {
+       "titulo": "Modernização",
+       "texto": "Atualização de equipamentos industriais, do software ao painel."
+      },
+      {
+       "titulo": "Projetos com prazo",
+       "texto": "Quando falta gente com um know-how específico para fechar a entrega."
+      },
+      {
+       "titulo": "Braço técnico do ecossistema",
+       "texto": "Apoio ao Grupo Teagá e a clientes que precisam ampliar o time."
+      }
+     ]
+    }
+   ],
+   "manifesto": {
+    "titulo": "Conhecimento que se encaixa.",
+    "texto": [
+     "Toda máquina parada tem alguém esperando. Equipamento a gente compra. Software a gente instala. Mas conhecimento, esse a gente só encontra em gente.",
+     "A Inthegra nasceu dentro da Teagá, no meio de automação, painéis e linhas que não podem parar. Por isso não alocamos gente. Alocamos conhecimento: gente que chega sabendo, se encaixa no seu time e entrega."
+    ]
+   }
   },
   "vallenge": {
    "frase": "Começo certo, caminho seguro.",
    "chamada": "Cidade, meio ambiente e obra em um único caminho organizado.",
    "sobre": "A Vallenge prepara o começo certo de cada empreendimento: traduz regras em passos claros, conecta estudos, projetos e licenças e acompanha cada etapa para que nada importante fique pelo caminho. Engenharia consultiva fundada em 2004, do diagnóstico e da viabilidade à aprovação, ao licenciamento e ao gerenciamento de obras.",
-   "capa": "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-banner-vallenge.webp",
+   "capa": "/empresas/vallenge/cidade.jpg",
    "numeros": [
     [
      "1.000+",
@@ -685,6 +874,13 @@
     "site": "https://www.vallenge.com.br/",
     "cidades": [
      "Taubaté, SP"
+    ],
+    "enderecos": [
+     {
+      "cidade": "Taubaté, SP",
+      "endereco": "Av. Dom Pedro I, 4681 · Jardim Paulista",
+      "telefone": "(12) 3632-8318"
+     }
     ]
    },
    "itens": [
@@ -692,10 +888,10 @@
      "nome": "Loteamento",
      "area": "Desenvolvimento imobiliário",
      "imagens": [
-      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-apoio-completo-seguranca.webp"
+      "/empresas/vallenge/loteamento.jpg"
      ],
      "descricao": "Planejamento e desenvolvimento de áreas para criação de novos bairros, com infraestrutura adequada e acesso a serviços essenciais, visando o crescimento ordenado da cidade.",
-     "etiqueta": "",
+     "etiqueta": "Desenvolvimento imobiliário",
      "beneficios": [],
      "especificacoes": []
     },
@@ -703,10 +899,10 @@
      "nome": "Condomínios",
      "area": "Desenvolvimento imobiliário",
      "imagens": [
-      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-apoio-completo-seguranca.webp"
+      "/empresas/vallenge/condominios.jpg"
      ],
      "descricao": "Planejamento e execução de empreendimentos residenciais ou comerciais com áreas comuns, assegurando a gestão eficiente dos recursos e o bem-estar dos moradores ou usuários.",
-     "etiqueta": "",
+     "etiqueta": "Desenvolvimento imobiliário",
      "beneficios": [],
      "especificacoes": []
     },
@@ -714,10 +910,10 @@
      "nome": "Regularização fundiária",
      "area": "Desenvolvimento imobiliário",
      "imagens": [
-      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-inteligencia-publica.webp"
+      "/empresas/vallenge/regularizacao.jpg"
      ],
      "descricao": "Processo de legalização de terrenos e imóveis, garantindo a segurança jurídica e o acesso a serviços públicos essenciais, promovendo a inclusão social.",
-     "etiqueta": "",
+     "etiqueta": "Desenvolvimento imobiliário",
      "beneficios": [],
      "especificacoes": []
     },
@@ -725,10 +921,10 @@
      "nome": "Plano Diretor",
      "area": "Planos estratégicos",
      "imagens": [
-      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-inteligencia-publica.webp"
+      "/empresas/vallenge/plano-diretor.jpg"
      ],
      "descricao": "Instrumento legal que organiza o crescimento e o desenvolvimento sustentável de cidades, definindo diretrizes para o uso e ocupação do solo.",
-     "etiqueta": "",
+     "etiqueta": "Planos estratégicos",
      "beneficios": [],
      "especificacoes": []
     },
@@ -736,10 +932,10 @@
      "nome": "Plano de Saneamento e Macrodrenagem",
      "area": "Planos estratégicos",
      "imagens": [
-      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-inteligencia-publica.webp"
+      "/empresas/vallenge/saneamento.jpg"
      ],
      "descricao": "Define diretrizes para a gestão de água, esgoto, resíduos e drenagem, prevenindo alagamentos e promovendo qualidade de vida.",
-     "etiqueta": "",
+     "etiqueta": "Planos estratégicos",
      "beneficios": [],
      "especificacoes": []
     },
@@ -747,10 +943,10 @@
      "nome": "Plano de Arborização",
      "area": "Planos estratégicos",
      "imagens": [
-      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-inteligencia-publica.webp"
+      "/empresas/vallenge/arborizacao.jpg"
      ],
      "descricao": "Planejamento, plantio e manejo das áreas verdes urbanas, promovendo o equilíbrio ambiental e a melhoria da qualidade de vida nas cidades.",
-     "etiqueta": "",
+     "etiqueta": "Planos estratégicos",
      "beneficios": [],
      "especificacoes": []
     },
@@ -758,10 +954,10 @@
      "nome": "Infraestrutura urbana",
      "area": "Projetos e aprovações",
      "imagens": [
-      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-corretor-viario.png"
+      "/empresas/vallenge/infraestrutura.jpg"
      ],
      "descricao": "Planejamento e desenvolvimento de sistemas essenciais como redes de água, esgoto, drenagem, energia e mobilidade, garantindo o funcionamento adequado da cidade.",
-     "etiqueta": "",
+     "etiqueta": "Projetos e aprovações",
      "beneficios": [],
      "especificacoes": []
     },
@@ -769,10 +965,10 @@
      "nome": "Projetos prediais",
      "area": "Projetos e aprovações",
      "imagens": [
-      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-corretor-viario.png"
+      "/empresas/vallenge/prediais.jpg"
      ],
      "descricao": "Projetos de construção e adequação de edificações, atendendo a normas técnicas e de segurança, com foco na funcionalidade e conforto dos espaços.",
-     "etiqueta": "",
+     "etiqueta": "Projetos e aprovações",
      "beneficios": [],
      "especificacoes": []
     },
@@ -780,50 +976,130 @@
      "nome": "Parques urbanos",
      "area": "Projetos e aprovações",
      "imagens": [
-      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-corretor-viario.png"
+      "/empresas/vallenge/parques.jpg"
      ],
      "descricao": "Criação e implementação de áreas verdes e de lazer em ambientes urbanos, promovendo qualidade de vida e sustentabilidade ambiental.",
-     "etiqueta": "",
+     "etiqueta": "Projetos e aprovações",
      "beneficios": [],
      "especificacoes": []
     },
     {
      "nome": "Licenciamento ambiental",
      "area": "Meio ambiente",
-     "imagens": [],
+     "imagens": [
+      "/empresas/vallenge/licenciamento.jpg"
+     ],
      "descricao": "Processo legal e técnico que avalia e autoriza empreendimentos e atividades que possam impactar o meio ambiente, para que atendam às normas ambientais e minimizem impactos, em áreas urbanas ou rurais.",
-     "etiqueta": "",
+     "etiqueta": "Meio ambiente",
      "beneficios": [],
      "especificacoes": []
     },
     {
      "nome": "Outorga de recursos hídricos",
      "area": "Meio ambiente",
-     "imagens": [],
+     "imagens": [
+      "/empresas/vallenge/outorga.jpg"
+     ],
      "descricao": "Autorização para o uso de águas superficiais ou subterrâneas, garantindo que o uso seja sustentável e esteja em conformidade com as normas ambientais.",
-     "etiqueta": "",
+     "etiqueta": "Meio ambiente",
      "beneficios": [],
      "especificacoes": []
     },
     {
      "nome": "Gerenciamento e gestão de resíduos",
      "area": "Meio ambiente",
-     "imagens": [],
+     "imagens": [
+      "/empresas/vallenge/residuos.jpg"
+     ],
      "descricao": "Planejamento e implementação de estratégias para a gestão de resíduos sólidos, da construção civil e industriais, com foco na redução e destinação adequada.",
-     "etiqueta": "",
+     "etiqueta": "Meio ambiente",
      "beneficios": [],
      "especificacoes": []
     },
     {
      "nome": "Laudos de caracterização e supressão vegetal",
      "area": "Meio ambiente",
-     "imagens": [],
+     "imagens": [
+      "/empresas/vallenge/laudos.jpg"
+     ],
      "descricao": "Relatórios técnicos que avaliam a vegetação existente e autorizam a remoção ou compensação ambiental necessária para a execução de projetos.",
-     "etiqueta": "",
+     "etiqueta": "Meio ambiente",
      "beneficios": [],
      "especificacoes": []
     }
+   ],
+   "folder": "/folders/folder-vallenge.pdf",
+   "areas": [
+    {
+     "nome": "Desenvolvimento imobiliário",
+     "imagem": "/empresas/vallenge/condominio-lazer.jpg",
+     "texto": "Planeja e executa empreendimentos residenciais, comerciais e industriais, garantindo a aprovação de projetos e oferecendo soluções responsáveis para proprietários e investidores."
+    },
+    {
+     "nome": "Planos estratégicos",
+     "imagem": "/empresas/vallenge/cidade.jpg",
+     "texto": "Planos municipais e regionais que orientam políticas públicas e definem metas de longo prazo em parceria com a população. Obrigatórios por leis federais, são essenciais para acessar recursos da União."
+    },
+    {
+     "nome": "Projetos e aprovações",
+     "imagem": "/empresas/vallenge/drenagem.jpg",
+     "texto": "Projetos de engenharia civil, ambiental e sanitária em conformidade com as normas. A Vallenge acompanha todas as etapas com os órgãos públicos até a aprovação e a legalidade de cada projeto."
+    },
+    {
+     "nome": "Meio ambiente",
+     "imagem": "/empresas/vallenge/licenciamento.jpg",
+     "texto": "Licenciamento ambiental: o processo legal e técnico que avalia e autoriza empreendimentos que possam impactar o meio ambiente, em áreas urbanas ou rurais."
+    }
+   ],
+   "manifesto": {
+    "titulo": "Começo certo, caminho seguro.",
+    "texto": [
+     "Todo empreendimento começa com uma ideia. Mas, entre a primeira conversa e o início da obra, existe um caminho cheio de dúvidas, regras, decisões e riscos. É justamente aí que a maioria se perde, e é exatamente aí que a Vallenge entra.",
+     "Antes de qualquer máquina chegar ao terreno, chegamos nós: para ouvir, estudar, desenhar cenários e organizar o que precisa acontecer.",
+     "Não prometemos atalhos milagrosos. Prometemos clareza, responsabilidade e uma base firme para que decisões sejam tomadas com segurança."
+    ]
+   },
+   "diferenciais": [
+    [
+     "Práticas verdes",
+     "integradas em cada projeto"
+    ],
+    [
+     "Profissionais dedicados",
+     "sempre buscando excelência"
+    ],
+    [
+     "Qualidade é obrigação",
+     "não apenas diferencial"
+    ],
+    [
+     "Precisão e transparência",
+     "em cada etapa do processo"
+    ],
+    [
+     "Inovação contínua",
+     "para serviços de alto padrão"
+    ]
+   ],
+   "destaques": [
+    {
+     "titulo": "Atuação fora do Brasil",
+     "itens": [
+      {
+       "titulo": "Cabo Verde",
+       "texto": "No Mercado de Peixe de Mindelo, projetos de infraestrutura e instalações complementares para a reabilitação e modernização do mercado. Em Tarrafal de Monte Trigo, está viabilizando o acesso à cidade."
+      },
+      {
+       "titulo": "Paraguai",
+       "texto": "No Museu Turista Róga, em Assunção, desenvolveu e compatibilizou os projetos de infraestrutura com a arquitetura e a expografia."
+      }
+     ]
+    }
    ]
   }
+ },
+ "grupo": {
+  "folder": "/folders/folder-teaga.pdf",
+  "nome": "Grupo Teagá"
  }
 }

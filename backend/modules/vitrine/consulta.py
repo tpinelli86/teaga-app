@@ -6,7 +6,7 @@ Só itens publicados e ainda presentes na origem. Só os campos de vitrine: nada
 
 from django.db.models import Count, Min, Q
 
-from . import conteudo
+from . import conteudo, fotos
 from .models import EmpresaDoGrupo, ItemVitrine, compactar_codigo, normalizar_busca
 
 POR_PAGINA = 30
@@ -31,7 +31,14 @@ def resumo_do_item(item):
         "imagem": item.imagens[0] if item.imagens else "",
         "tem_ficha": bool(item.ficha_url or item.datasheet_url),
         "tem_video": bool(item.videos),
+        # Serviço das empresas do grupo: a página da empresa mostra o começo do texto no cartão.
+        **({"resumo": _resumo(item.descricao)} if item.tipo == ItemVitrine.Tipo.SERVICO else {}),
     }
+
+
+def _resumo(texto, limite=150):
+    texto = " ".join((texto or "").split())
+    return texto if len(texto) <= limite else texto[: limite - 1].rsplit(" ", 1)[0] + "…"
 
 
 def detalhe_do_item(item):
@@ -48,6 +55,8 @@ def detalhe_do_item(item):
         "ficha_url": item.ficha_url,
         "datasheet_url": item.datasheet_url,
         "datasheet_e_busca": item.datasheet_situacao == ItemVitrine.Datasheet.BUSCA,
+        # Omron: o cliente conhece o código do catálogo, com traço (E3JK-RN13-2M); o Omie guarda sem traço.
+        "codigo_catalogo": fotos.codigos_omron().get(item.codigo.upper(), "") if item.marca == "Omron" else "",
     }
 
 
@@ -124,4 +133,7 @@ def inicio():
         ],
         "marcas": marcas,
         "materiais": materiais,
+        "folders": [
+            {**f, "nome": f["nome"] or dict(EmpresaDoGrupo.choices).get(f["empresa"], "")} for f in conteudo.folders()
+        ],
     }
