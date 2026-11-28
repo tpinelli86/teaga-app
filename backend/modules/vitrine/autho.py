@@ -21,10 +21,6 @@ def _limpar_descricao(descricao, codigo):
     return texto
 
 
-def _descontinuado(produto):
-    return "DESCONTINUADO" in (produto.get("descricao") or "").upper()
-
-
 def _ordem_da_base(nome_do_arquivo):
     """A Autho VP primeiro: é a base de referência do cadastro. As bases da Autho CO (GO, MT, MS) vêm depois."""
     return (0 if "AUTHO_VP" in nome_do_arquivo else 1, nome_do_arquivo)
@@ -33,27 +29,32 @@ def _ordem_da_base(nome_do_arquivo):
 def candidatos(cadastros, vendidos):
     """Um candidato por marca e código, juntando as bases (VP, GO, MT, MS). Só as marcas do portfólio.
 
+    `cadastros`: {base: {id: produto}} ou uma sequência de (base, {id: produto}), lida uma base por vez (o cadastro
+    inteiro não cabe na memória do servidor). De cada produto fica só o que o portfólio usa.
+
     As bases nem sempre concordam: em 27/11/2026 a IHM NA57W001SV1 estava "PRODUTO DESCONTINUADO 760" na base GO e
     com a descrição certa nas outras. Vale a descrição da primeira base que não diz descontinuado (VP primeiro); o
     produto que todas as bases marcam como descontinuado não entra no portfólio.
     """
     por_chave = {}
-    for nome in sorted(cadastros, key=_ordem_da_base):
-        for produto in cadastros[nome].values():
+    for nome, produtos in cadastros.items() if isinstance(cadastros, dict) else cadastros:
+        ordem = _ordem_da_base(nome)
+        for produto in produtos.values():
             marca = fabricantes.nome_da_marca(produto.get("marca"))
             codigo = (produto.get("codigo") or "").strip()
             if marca and codigo:
-                por_chave.setdefault(f"autho:{marca.lower()}:{codigo.upper()}", (marca, codigo, []))[2].append(produto)
+                versao = (ordem, produto.get("descricao") or "", (produto.get("familia") or "").strip())
+                por_chave.setdefault(f"autho:{marca.lower()}:{codigo.upper()}", (marca, codigo, []))[2].append(versao)
 
     saida = {}
     for chave, (marca, codigo, versoes) in por_chave.items():
-        ativos = [p for p in versoes if not _descontinuado(p)]
+        versoes.sort(key=lambda v: v[0])
+        ativos = [v for v in versoes if "DESCONTINUADO" not in v[1].upper()]
         if not ativos:
             continue
-        produto = ativos[0]
-        familia = next((p["familia"].strip() for p in ativos + versoes if (p.get("familia") or "").strip()), "")
+        familia = next((v[2] for v in ativos + versoes if v[2]), "")
         url, situacao = fabricantes.datasheet(marca, codigo)
-        descricao = _limpar_descricao(produto.get("descricao"), codigo)
+        descricao = _limpar_descricao(ativos[0][1], codigo)
         saida[chave] = {
             "chave": chave,
             "codigo": codigo,
@@ -69,47 +70,79 @@ def candidatos(cadastros, vendidos):
 
 
 _ATUALIZAVEIS = ["codigo", "nome", "marca", "familia", "area", "vendido_12m", "fora_da_origem"]
+_LER = [
+    "id",
+    "chave",
+    *_ATUALIZAVEIS,
+    "datasheet_url",
+    "datasheet_situacao",
+    "grupo",
+    "etiqueta",
+    "descricao",
+    "empresa",
+]
+LOTE = 2000
 
 
-@transaction.atomic
 def importar(cadastros, vendidos):
-    """Grava os candidatos. `cadastros` = {base: {id: produto}}; `vendidos` = códigos vendidos nos últimos 12 meses.
-    Devolve um resumo com o que mudou."""
-    if not cadastros:
-        return {"avisos": ["O financeiro não mandou nenhum cadastro de produtos da Autho."]}
+    """Grava os candidatos. `cadastros` = {base: {id: produto}} ou sequência de (base, produtos); `vendidos` = códigos
+    vendidos nos últimos 12 meses. Devolve um resumo com o que mudou.
+
+    Grava em lotes e só regrava o que mudou: o cadastro tem dezenas de milhares de itens e o servidor do app tem 512 MB.
+    Cada lote é uma transação; se a leitura falhar no meio, nada é gravado (os candidatos são montados antes)."""
     novos = candidatos(cadastros, vendidos)
-    existentes = {i.chave: i for i in ItemVitrine.objects.filter(origem=ItemVitrine.Origem.OMIE)}
-
-    criar, atualizar = [], []
-    for chave, dados in novos.items():
-        item = existentes.get(chave)
-        if item is None:
-            item = ItemVitrine(
-                origem=ItemVitrine.Origem.OMIE, empresa=EmpresaDoGrupo.AUTHO, tipo=ItemVitrine.Tipo.PRODUTO, **dados
-            )
-            item.texto_busca = item.montar_texto_busca()
-            criar.append(item)
-            continue
-        for campo in _ATUALIZAVEIS:
-            setattr(item, campo, dados.get(campo, False))
-        if item.datasheet_situacao != ItemVitrine.Datasheet.REVISADO:  # o que o comercial conferiu não se sobrescreve
-            item.datasheet_url, item.datasheet_situacao = dados["datasheet_url"], dados["datasheet_situacao"]
-        item.texto_busca = item.montar_texto_busca()
-        atualizar.append(item)
-    sumidos = [i for c, i in existentes.items() if c not in novos and not i.fora_da_origem]
-    for item in sumidos:
-        item.fora_da_origem = True
-        atualizar.append(item)
-
-    ItemVitrine.objects.bulk_create(criar, batch_size=1000)
-    ItemVitrine.objects.bulk_update(
-        atualizar, [*_ATUALIZAVEIS, "datasheet_url", "datasheet_situacao", "texto_busca"], batch_size=1000
+    if not novos:
+        return {"avisos": ["O financeiro não mandou nenhum produto das marcas da Autho."]}
+    del cadastros
+    existentes = set(
+        ItemVitrine.objects.filter(origem=ItemVitrine.Origem.OMIE).values_list("chave", flat=True).iterator()
     )
+    criados = atualizados = 0
+    chaves = list(novos)
+    for inicio in range(0, len(chaves), LOTE):
+        lote = chaves[inicio : inicio + LOTE]
+        with transaction.atomic():
+            atuais = {
+                i.chave: i
+                for i in ItemVitrine.objects.filter(origem=ItemVitrine.Origem.OMIE, chave__in=lote).only(*_LER)
+            }
+            criar, mudar = [], []
+            for chave in lote:
+                dados = novos[chave]
+                item = atuais.get(chave)
+                if item is None:
+                    item = ItemVitrine(
+                        origem=ItemVitrine.Origem.OMIE, empresa=EmpresaDoGrupo.AUTHO, tipo=ItemVitrine.Tipo.PRODUTO,
+                        **dados,
+                    )  # fmt: skip
+                    item.texto_busca = item.montar_texto_busca()
+                    criar.append(item)
+                    continue
+                antes = [getattr(item, c) for c in (*_ATUALIZAVEIS, "datasheet_url", "datasheet_situacao")]
+                for campo in _ATUALIZAVEIS:
+                    setattr(item, campo, dados.get(campo, False))
+                if item.datasheet_situacao != ItemVitrine.Datasheet.REVISADO:  # o conferido pelo comercial fica
+                    item.datasheet_url, item.datasheet_situacao = dados["datasheet_url"], dados["datasheet_situacao"]
+                if antes != [getattr(item, c) for c in (*_ATUALIZAVEIS, "datasheet_url", "datasheet_situacao")]:
+                    item.texto_busca = item.montar_texto_busca()
+                    mudar.append(item)
+            ItemVitrine.objects.bulk_create(criar, batch_size=500)
+            ItemVitrine.objects.bulk_update(
+                mudar, [*_ATUALIZAVEIS, "datasheet_url", "datasheet_situacao", "texto_busca"], batch_size=500
+            )
+            criados += len(criar)
+            atualizados += len(mudar)
+    sumidos = [c for c in existentes if c not in novos]
+    sumiram = 0
+    for inicio in range(0, len(sumidos), LOTE):
+        sumiram += ItemVitrine.objects.filter(
+            origem=ItemVitrine.Origem.OMIE, chave__in=sumidos[inicio : inicio + LOTE], fora_da_origem=False
+        ).update(fora_da_origem=True)
     return {
         "candidatos": len(novos),
-        "novos": len(criar),
-        "atualizados": len(atualizar) - len(sumidos),
-        "sumiram": len(sumidos),
+        "novos": criados,
+        "atualizados": atualizados,
+        "sumiram": sumiram,
         "vendidos_12m": sum(1 for d in novos.values() if d["vendido_12m"]),
         "avisos": [],
     }

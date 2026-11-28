@@ -2,6 +2,7 @@
 
 import gzip
 import json
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -190,25 +191,33 @@ def test_importa_a_autho_pelo_financeiro(settings, monkeypatch):
         def __exit__(self, *a):
             return False
 
+    bases = {
+        "AUTHO_CO_GO": {"9": {"codigo": "543306", "descricao": "PRODUTO DESCONTINUADO", "marca": "FESTO"}},
+        "AUTHO_VP": {"7": {"codigo": "543306", "descricao": "Cilindro compacto", "marca": "FESTO"}},
+    }
+
     def abrir(pedido, timeout, context):
         pedidos.append(pedido)
-        corpo = {
-            "cadastros": {"AUTHO_VP": {"7": {"codigo": "543306", "descricao": "Cilindro compacto", "marca": "FESTO"}}},
-            "vendidos_12m": ["543306"],
-        }
+        base = parse_qs(urlparse(pedido.full_url).query).get("base", [""])[0]
+        if not base:  # primeiro o índice: bases e vendidos
+            corpo = {"bases": list(bases), "vendidos_12m": ["543306"]}
+        else:
+            corpo = {"cadastros": {base: bases[base]}}
         return Resposta(json.dumps(corpo).encode())
 
     monkeypatch.setattr(financeiro.urllib.request, "urlopen", abrir)
     cadastros, vendidos = financeiro.produtos_autho()
-    assert (
-        pedidos[0].full_url == "https://financeiro.exemplo/api/app/produtos-autho/?marcas="
-        "FESTO%2COMRON%2CLENZE%2CFLUKE%2CSPIRAX+SARCO%2CSPIRAXSARCO%2CWIKA%2CQIMAROX%2CQUIMAROX%2CIMPAQT"
-    )
+    assert pedidos[0].full_url == "https://financeiro.exemplo/api/app/produtos-autho/?"
     assert pedidos[0].get_header("Authorization") == "Bearer chave-de-teste"
     assert pedidos[0].get_header("Accept-encoding") == "gzip"
-    r = autho.importar(cadastros, vendidos)
+    r = autho.importar(cadastros, vendidos)  # uma base por pedido, a VP chega por último
+    assert [parse_qs(urlparse(p.full_url).query)["base"][0] for p in pedidos[1:]] == ["AUTHO_CO_GO", "AUTHO_VP"]
+    assert parse_qs(urlparse(pedidos[1].full_url).query)["marcas"] == [
+        "FESTO,OMRON,LENZE,FLUKE,SPIRAX SARCO,SPIRAXSARCO,WIKA,QIMAROX,QUIMAROX,IMPAQT"
+    ]
     assert r["candidatos"] == 1 and r["vendidos_12m"] == 1
-    assert not ItemVitrine.objects.get(codigo="543306").publicado
+    item = ItemVitrine.objects.get(codigo="543306")
+    assert not item.publicado and item.nome == "Cilindro compacto"  # vale a VP, mesmo chegando depois
 
 
 def test_sem_conexao_com_o_financeiro_a_importacao_avisa(settings):
