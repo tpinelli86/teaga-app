@@ -1151,7 +1151,7 @@
     "atuacao": "Serviços de integração"
    }
   ],
-  "_marcas": "Marcas além das 8 da Autho (que vêm de empresas.autho.marcas), na ordem da seção Por marca. 'pagina' abre a página da empresa; 'busca' é a palavra que acha os itens da marca dentro da empresa. Texto e fotos do Catálogo B&S 2026; logo da Braupack e da B&S tirados do mesmo catálogo.",
+  "_marcas": "Marcas além das 8 da Autho (que vêm de empresas.autho.marcas), na ordem da seção Por marca. 'pagina' abre a página da empresa; 'busca' é a palavra que acha os itens da marca dentro da empresa. Texto e fotos do Catálogo B&S 2026; logo da Braupack e da B&S tirados do mesmo catálogo; logo da Joloda (Joloda Hydraroll) enviado pelo Thomaz em 28/11/2026.",
   "marcas": [
    {
     "nome": "B&S",
@@ -1201,7 +1201,7 @@
     "nome": "Joloda",
     "empresa": "bes",
     "busca": "joloda",
-    "logo": "",
+    "logo": "/marca/fabricantes/logo-joloda.png",
     "frase": "Carga e descarga de caminhão em minutos.",
     "sobre": "Sistemas Joloda para carregar e descarregar caminhões em minutos, sem empilhadeira dentro da carroceria. Menos avaria, porque ninguém manuseia a carga, e doca sem operador. A B&S distribui os equipamentos no Brasil.",
     "linhas": [
