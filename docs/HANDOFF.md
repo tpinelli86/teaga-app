@@ -18,7 +18,8 @@
 **Verificado (local)**: 15 testes, ruff, build e oxlint; telas conferidas no celular simulado.
 
 **Falta**
-- Depois de publicar: `python manage.py importar_vitrine --autho --fotos` no Shell do Render (tira a Piab, traz as
+- Depois de publicar os dois: `python manage.py consolidar_catalogo_autho` no Shell do financeiro (primeira lista) e
+  `python manage.py importar_vitrine --autho --fotos` no Shell do app (tira a Piab, traz as
   marcas novas e as fotos).
 - Fotos da Omron (o Omie guarda o código sem hífens; o CDN da Omron pede o número de catálogo com hífens), Fluke (dá
   para indexar pelo mapa do site), Lenze, Spirax Sarco e Wika (sem foto por código).

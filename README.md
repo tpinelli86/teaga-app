@@ -44,10 +44,10 @@ python manage.py importar_vitrine --autho                                # cadas
 python manage.py importar_vitrine --autho --arquivo-autho produtos.json  # o mesmo, de um arquivo (nunca versionar)
 ```
 
-Contrato com o financeiro (`backend/modules/vitrine/financeiro.py`): `GET {FINANCEIRO_URL}/api/app/produtos-autho/?marcas=<marcas de fabricantes.MARCAS_DO_PORTFOLIO>`
+Contrato com o financeiro (`backend/modules/vitrine/financeiro.py`): `GET {FINANCEIRO_URL}/api/app/produtos-autho/` (lista consolidada pela rotina do Omie) e `GET .../produtos-autho/vendidos/`
 com `Authorization: Bearer {FINANCEIRO_CHAVE_APP}`, resposta
 `{"cadastros": {base: {id: {codigo, descricao, marca, familia}}}, "vendidos_12m": [código, ...]}`.
-A rota está no financeiro na branch `app/rota-produtos-autho` (chave `APP_GRUPO_CHAVE` lá = `FINANCEIRO_CHAVE_APP` aqui).
+A chave `APP_GRUPO_CHAVE` do financeiro é a `FINANCEIRO_CHAVE_APP` daqui. A primeira lista sai com `python manage.py consolidar_catalogo_autho` no financeiro; depois, a rotina do Omie refaz quando o cadastro muda.
 
 ## Publicar no Render
 
