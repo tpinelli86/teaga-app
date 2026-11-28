@@ -5,8 +5,9 @@ import {
   type DetalheItem,
   type Empresa,
   type EmpresaInicio,
+  type Grupo,
   type Inicio,
-  type Marca,
+  type MarcaDoGrupo,
   type ResumoItem,
   type Video,
 } from './api'
@@ -15,15 +16,16 @@ import {
 // empresas e áreas com foto, ficha do produto que abre no vídeo (ou na foto), código que se copia com um toque e a
 // barra "Enviar ao cliente" sempre à mão. Nada de estoque, preço ou dado interno passa por aqui.
 
+// Sempre pela data de fundação: Vallenge, B&S, Multh, Autho, Inthegra (a mesma ordem que a API devolve).
 const LOGOS: Record<Empresa, string> = {
-  bes: '/marca/bs-horizontal-fundo-escuro.png',
-  autho: '/marca/autho-horizontal-fundo-escuro.png',
-  multh: '/marca/multh-horizontal-fundo-escuro.png',
-  inthegra: '/marca/inthegra-horizontal-fundo-escuro.png',
   vallenge: '/marca/vallenge-horizontal-fundo-escuro.png',
+  bes: '/marca/bs-horizontal-fundo-escuro.png',
+  multh: '/marca/multh-horizontal-fundo-escuro.png',
+  autho: '/marca/autho-horizontal-fundo-escuro.png',
+  inthegra: '/marca/inthegra-horizontal-fundo-escuro.png',
 }
 
-const NOMES: Record<Empresa, string> = { bes: 'B&S', autho: 'Autho', multh: 'Multh', inthegra: 'Inthegra', vallenge: 'Vallenge' }
+const NOMES: Record<Empresa, string> = { vallenge: 'Vallenge', bes: 'B&S', multh: 'Multh', autho: 'Autho', inthegra: 'Inthegra' }
 
 const EMPRESAS = Object.keys(NOMES) as Empresa[]
 
@@ -214,13 +216,23 @@ function Cartao({ item }: { item: ResumoItem }) {
 
 // ---------- Empresas e marcas ----------
 
-function marcaDoPerfil(empresas: EmpresaInicio[], nome: string): Marca | undefined {
+function marcaDoGrupo(dados: Inicio | null, nome: string): MarcaDoGrupo | undefined {
   const alvo = nome.trim().toLowerCase()
-  for (const e of empresas) {
-    const m = e.perfil.marcas?.find((x) => x.nome.toLowerCase() === alvo)
-    if (m) return m
-  }
-  return undefined
+  return alvo ? dados?.marcas.find((m) => m.nome.toLowerCase() === alvo) : undefined
+}
+
+// B&S abre a página da empresa; as outras, a busca da marca com o cabeçalho dela.
+function linkDaMarca(m: MarcaDoGrupo) {
+  return m.pagina ?? linkDaBusca({ marca: m.nome })
+}
+
+// Logo sobre branco; marca ainda sem logo no app (Joloda) mostra o nome.
+function LogoDaMarca({ marca }: { marca: { nome: string; logo: string } }) {
+  return (
+    <div className="v-logo-marca">
+      {marca.logo ? <img src={marca.logo} alt={marca.nome} loading="lazy" /> : <span className="v-logo-texto">{marca.nome}</span>}
+    </div>
+  )
 }
 
 // Capa de uma área: a foto do primeiro item; nas marcas da Autho, o logo do fabricante; senão, a placa.
@@ -562,13 +574,11 @@ function TelaEmpresa({ empresa: id }: { empresa: Empresa }) {
 // Cabeçalho da busca por marca: logo, o que a marca faz e as linhas de produto.
 function CabecaDaMarca({ nome }: { nome: string }) {
   const { dados } = useInicio()
-  const m = dados ? marcaDoPerfil(dados.empresas, nome) : undefined
+  const m = marcaDoGrupo(dados, nome)
   if (!m) return null
   return (
     <section className="v-cabeca-marca">
-      <div className="v-logo-marca">
-        <img src={m.logo} alt={m.nome} />
-      </div>
+      <LogoDaMarca marca={m} />
       <p className="v-cabeca-marca-frase">{m.frase}</p>
       <p>{m.sobre}</p>
       {m.linhas.length > 0 && (
@@ -587,27 +597,75 @@ function CabecaDaMarca({ nome }: { nome: string }) {
 
 // ---------- Início ----------
 
+// Abertura institucional: quem é o Grupo Teagá (texto do folder do grupo), os números e as cinco empresas na ordem
+// em que nasceram. Cada empresa abre a página dela.
+function BlocoDoGrupo({ grupo }: { grupo?: Grupo }) {
+  if (!grupo) return <section className="v-grupo v-grupo-vazio" aria-hidden="true" />
+  return (
+    <section className="v-grupo" aria-labelledby="v-grupo-titulo">
+      <div className="v-grupo-conteudo">
+        <p className="v-sobretitulo">{grupo.nome ?? 'Grupo Teagá'} · Sobre nós</p>
+        <h1 id="v-grupo-titulo">{grupo.titulo}</h1>
+        {grupo.sobre && <p className="v-grupo-sobre">{grupo.sobre}</p>}
+        {grupo.numeros && grupo.numeros.length > 0 && (
+          <dl className="v-grupo-numeros">
+            {grupo.numeros.map(([valor, rotulo]) => (
+              <div key={rotulo}>
+                <dd>{valor}</dd>
+                <dt>{rotulo}</dt>
+              </div>
+            ))}
+          </dl>
+        )}
+        {grupo.historia && grupo.historia.length > 0 && (
+          <>
+            <p className="v-grupo-cadeia">{grupo.cadeia_titulo}</p>
+            <ol className="v-linha-tempo">
+              {grupo.historia.map((h) => (
+                <li key={h.empresa}>
+                  <a href={`#/empresa/${h.empresa}`}>
+                    <small>{h.rotulo}</small>
+                    <img src={LOGOS[h.empresa]} alt={NOMES[h.empresa]} />
+                    <span>{h.atuacao}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+        {grupo.slogan && <p className="v-grupo-slogan">{grupo.slogan}</p>}
+      </div>
+    </section>
+  )
+}
+
 function TelaInicio() {
   const { dados, erro } = useInicio()
 
   const comItens = dados?.empresas.filter((e) => e.itens > 0) ?? []
   const emBreve = dados?.empresas.filter((e) => e.itens === 0) ?? []
   const total = comItens.reduce((s, e) => s + e.itens, 0)
+  const folders = dados?.folders ?? []
+  // Catálogo e folder são a mesma peça: empresa com folder não repete o catálogo dela.
+  const comFolder = new Set(folders.map((f) => f.empresa))
+  const materiais = dados?.materiais.filter((m) => !comFolder.has(m.empresa)) ?? []
 
   return (
     <>
+      {!erro && <BlocoDoGrupo grupo={dados?.grupo} />}
+
       <section className="v-hero">
         <div className="v-hero-conteudo">
           <p className="v-sobretitulo">Portfólio do Grupo Teagá</p>
-          <h1>
+          <h2>
             Automação, distribuição e engenharia <span>num só lugar.</span>
-          </h1>
+          </h2>
           <CampoBusca q="" grande />
           {dados && dados.marcas.length > 0 && (
             <div className="v-sugestoes">
               {dados.marcas.slice(0, 5).map((m) => (
-                <a key={m.marca} href={linkDaBusca({ marca: m.marca })}>
-                  {m.marca}
+                <a key={m.nome} href={linkDaMarca(m)}>
+                  {m.nome}
                 </a>
               ))}
             </div>
@@ -661,9 +719,7 @@ function TelaInicio() {
                             href={linkDaBusca({ empresa: e.empresa, marca: m.nome })}
                           >
                             <div className="v-area-foto">
-                              <div className="v-logo-marca">
-                                <img src={m.logo} alt={m.nome} loading="lazy" />
-                              </div>
+                              <LogoDaMarca marca={m} />
                             </div>
                           </a>
                         ))}
@@ -702,14 +758,14 @@ function TelaInicio() {
               )}
             </section>
 
-            {(dados.materiais.length > 0 || (dados.folders ?? []).length > 0) && (
+            {(materiais.length > 0 || folders.length > 0) && (
               <section>
                 <h2 className="v-secao">Catálogos para enviar</h2>
                 <div className="v-materiais">
-                  {(dados.folders ?? []).map((f) => (
+                  {folders.map((f) => (
                     <CartaoFolder key={f.url} url={f.url} nome={f.nome} />
                   ))}
-                  {dados.materiais.map((m) => (
+                  {materiais.map((m) => (
                     <a key={m.id} className="v-material" href={`#/item/${m.id}`}>
                       <span className="v-material-icone" aria-hidden="true">
                         PDF
@@ -727,14 +783,22 @@ function TelaInicio() {
               </section>
             )}
 
-            {dados.marcas.length > 1 && (
+            {dados.marcas.length > 0 && (
               <section>
                 <h2 className="v-secao">Por marca</h2>
-                <div className="v-marcas">
+                <div className="v-grade-marcas v-por-marca">
                   {dados.marcas.map((m) => (
-                    <a key={m.marca} href={linkDaBusca({ marca: m.marca })}>
-                      <strong>{m.marca}</strong>
-                      <small>{m.itens.toLocaleString('pt-BR')}</small>
+                    <a key={m.nome} href={linkDaMarca(m)}>
+                      <LogoDaMarca marca={m} />
+                      <strong>{m.nome}</strong>
+                      <small>{m.frase}</small>
+                      <em>
+                        {m.pagina
+                          ? 'Ver a empresa →'
+                          : m.itens > 0
+                            ? `${m.itens.toLocaleString('pt-BR')} ${m.itens === 1 ? 'item' : 'itens'} →`
+                            : 'Conhecer a marca →'}
+                      </em>
                     </a>
                   ))}
                 </div>
@@ -753,27 +817,42 @@ function TelaBusca({ q, empresa, marca, area }: { q: string; empresa: string; ma
   const [paginas, definirPaginas] = useState<Busca[]>([])
   const [erro, definirErro] = useState('')
   const [carregando, definirCarregando] = useState(true)
+  const inicio = useInicio()
+
+  // Marca de dentro de uma empresa (Braupack e Joloda, na B&S): os itens levam a marca da empresa, então a busca vai
+  // pela palavra da marca dentro dela. Espera a abertura (pedida uma vez por visita); se ela falhar, busca pela marca.
+  const esperando = Boolean(marca) && !inicio.dados && !inicio.erro
+  const busca = marcaDoGrupo(inicio.dados, marca)?.busca
+  const dona = marcaDoGrupo(inicio.dados, marca)?.empresa
+  const filtro = useMemo(
+    () =>
+      busca
+        ? { q: [q, busca].filter(Boolean).join(' '), empresa: dona, area }
+        : { q, empresa, marca, area },
+    [busca, dona, q, empresa, marca, area],
+  )
 
   useEffect(() => {
+    if (esperando) return
     let vivo = true
     definirPaginas([])
     definirErro('')
     definirCarregando(true)
     vitrine
-      .buscar({ q, empresa, marca, area })
+      .buscar(filtro)
       .then((r) => vivo && definirPaginas([r]), (e: Error) => vivo && definirErro(e.message))
       .finally(() => vivo && definirCarregando(false))
     return () => {
       vivo = false
     }
-  }, [q, empresa, marca, area])
+  }, [filtro, esperando])
 
   const ultima = paginas[paginas.length - 1]
   const itens = paginas.flatMap((p) => p.itens)
   const mais = () => {
     definirCarregando(true)
     vitrine
-      .buscar({ q, empresa, marca, area, pagina: ultima.pagina + 1 })
+      .buscar({ ...filtro, pagina: ultima.pagina + 1 })
       .then((r) => definirPaginas((ps) => [...ps, r]), (e: Error) => definirErro(e.message))
       .finally(() => definirCarregando(false))
   }

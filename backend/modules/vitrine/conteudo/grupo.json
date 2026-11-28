@@ -1099,7 +1099,134 @@
   }
  },
  "grupo": {
+  "nome": "Grupo Teagá",
   "folder": "/folders/folder-teaga.pdf",
-  "nome": "Grupo Teagá"
+  "slogan": "Inteligência aplicada; indústria conectada.",
+  "titulo": "Um ecossistema inteligente para soluções industriais integradas.",
+  "sobre": "Somos um ecossistema de soluções industriais e tecnológicas que integra marcas especializadas em engenharia, automação, manufatura, distribuição técnica e inovação, conectando tecnologia aplicada, conhecimento técnico e excelência operacional para resolver desafios reais da indústria.",
+  "numeros": [
+   [
+    "R$ 100 MM",
+    "em vendas por ano, receita consolidada"
+   ],
+   [
+    "180+",
+    "especialistas em diversas áreas técnicas"
+   ],
+   [
+    "160+",
+    "contratos em andamento, ao mesmo tempo"
+   ],
+   [
+    "05",
+    "empresas integradas, conectadas em rede"
+   ]
+  ],
+  "cadeia_titulo": "Da consultoria à execução, em uma única cadeia.",
+  "_historia": "Ordem de fundação: define a ordem das empresas em toda a tela (lista, folders, marcas).",
+  "historia": [
+   {
+    "empresa": "vallenge",
+    "rotulo": "Desde 2004",
+    "atuacao": "Engenharia consultiva"
+   },
+   {
+    "empresa": "bes",
+    "rotulo": "Desde 2007",
+    "atuacao": "Automação industrial"
+   },
+   {
+    "empresa": "multh",
+    "rotulo": "No grupo desde 2021",
+    "atuacao": "Manufatura de precisão"
+   },
+   {
+    "empresa": "autho",
+    "rotulo": "Desde 2022",
+    "atuacao": "Distribuição técnica"
+   },
+   {
+    "empresa": "inthegra",
+    "rotulo": "Desde 2023",
+    "atuacao": "Serviços de integração"
+   }
+  ],
+  "_marcas": "Marcas além das 8 da Autho (que vêm de empresas.autho.marcas), na ordem da seção Por marca. 'pagina' abre a página da empresa; 'busca' é a palavra que acha os itens da marca dentro da empresa. Texto e fotos do Catálogo B&S 2026; logo da Braupack e da B&S tirados do mesmo catálogo.",
+  "marcas": [
+   {
+    "nome": "B&S",
+    "empresa": "bes",
+    "pagina": "#/empresa/bes",
+    "logo": "/marca/fabricantes/logo-bes.png",
+    "frase": "Tudo junto, funcionando.",
+    "sobre": "Empresa de soluções de automação fundada em 2007, entregando projetos turn-key de alta tecnologia em máquinas e equipamentos, TI Industrial, manufatura digital e serviços.",
+    "linhas": []
+   },
+   {
+    "nome": "Braupack",
+    "empresa": "bes",
+    "busca": "braupack",
+    "logo": "/marca/fabricantes/logo-braupack.png",
+    "frase": "Esteiras de pallet e seladoras de caixas.",
+    "sobre": "A linha Braupack, da B&S: transportadores de pallet em roletes e corrente, mesas de giro e de transferência, módulo de inversão, elevador de palete, dispensers e carro RGV. No fim da linha de caixas, seladoras por fita, com ou sem dobra automática das abas, com comandos, motores e botões Omron.",
+    "linhas": [
+     {
+      "nome": "Fechamento de caixas",
+      "descricao": "Seladoras de caixas por fita, com ou sem dobra automática das abas.",
+      "imagem": "https://bes.com.br/img/fcx-50.jpg"
+     },
+     {
+      "nome": "Transportador de roletes",
+      "descricao": "Transporte de pallet em roletes motorizados.",
+      "imagem": "https://bes.com.br/img/r-bes-pd-roletes-1.jpg"
+     },
+     {
+      "nome": "Mesa de giro",
+      "descricao": "Gira o pallet para mudar a direção do fluxo.",
+      "imagem": "https://bes.com.br/img/mesa-corrente.jpg"
+     },
+     {
+      "nome": "Elevador de palete",
+      "descricao": "Eleva o pallet entre níveis da linha.",
+      "imagem": "https://bes.com.br/img/elevador-palete.jpg"
+     },
+     {
+      "nome": "Carro de paletes (RGV)",
+      "descricao": "Carro sobre trilhos que leva 1 ou 2 paletes entre pontos da linha.",
+      "imagem": "https://bes.com.br/img/r-bes-pd-rgv-1.jpg"
+     }
+    ]
+   },
+   {
+    "nome": "Joloda",
+    "empresa": "bes",
+    "busca": "joloda",
+    "logo": "",
+    "frase": "Carga e descarga de caminhão em minutos.",
+    "sobre": "Sistemas Joloda para carregar e descarregar caminhões em minutos, sem empilhadeira dentro da carroceria. Menos avaria, porque ninguém manuseia a carga, e doca sem operador. A B&S distribui os equipamentos no Brasil.",
+    "linhas": [
+     {
+      "nome": "Slipchain",
+      "descricao": "Carga e descarga automática de cargas paletizadas.",
+      "imagem": "https://bes.com.br/img/jol-slipchain.jpg"
+     },
+     {
+      "nome": "Moving Floor",
+      "descricao": "Piso móvel de ripas para qualquer carga.",
+      "imagem": "https://bes.com.br/img/jol-moving-floor.jpg"
+     },
+     {
+      "nome": "LoadMatic",
+      "descricao": "Carregamento automático sem modificar o caminhão.",
+      "imagem": "https://bes.com.br/img/jol-loadmatic.jpg"
+     },
+     {
+      "nome": "Rollertrack",
+      "descricao": "Cama de roletes embutida no piso do reboque.",
+      "imagem": "https://bes.com.br/img/jol-rollertrack.jpg"
+     }
+    ]
+   }
+  ]
  }
 }

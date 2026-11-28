@@ -91,7 +91,8 @@ def buscar(texto="", empresa="", marca="", area="", pagina=1):
 
 
 def inicio():
-    """O que a tela de abertura precisa: empresas, áreas e marcas com a quantidade de itens, e os catálogos."""
+    """O que a tela de abertura precisa: o bloco do grupo, empresas (por fundação), áreas, as marcas com a quantidade
+    de itens e os catálogos."""
     base = visiveis()
     # .order_by() vazio antes de agrupar: a ordem padrão do modelo entraria no agrupamento e quebraria as contagens.
     por_empresa = {r["empresa"]: r["n"] for r in base.order_by().values("empresa").annotate(n=Count("id"))}
@@ -113,27 +114,41 @@ def inicio():
         areas.setdefault(r["empresa"], []).append(
             {"area": r["area"], "itens": r["n"], "imagem": capas.get((r["empresa"], r["area"]), "")}
         )
-    marcas = [
-        {"marca": r["marca"], "itens": r["n"]}
-        for r in base.exclude(marca="").order_by().values("marca").annotate(n=Count("id")).order_by("-n", "marca")
-    ]
+    sem_catalogo = base.exclude(tipo=ItemVitrine.Tipo.MATERIAL)
+
+    def itens_da_marca(m):
+        # Marca da Autho: o campo marca. Marca de dentro de uma empresa (Braupack, Joloda): a palavra no texto do item.
+        # A própria empresa (B&S): tudo o que ela tem.
+        if m.get("pagina"):
+            return sem_catalogo.filter(empresa=m["empresa"]).count()
+        if m.get("busca"):
+            return sem_catalogo.filter(empresa=m["empresa"], texto_busca__contains=normalizar_busca(m["busca"])).count()
+        return sem_catalogo.filter(marca__iexact=m["nome"]).count()
+
+    marcas = [{**m, "itens": itens_da_marca(m)} for m in conteudo.marcas()]
     materiais = [resumo_do_item(i) for i in base.filter(tipo=ItemVitrine.Tipo.MATERIAL)]
     perfis = conteudo.perfis()
+    nomes = dict(EmpresaDoGrupo.choices)
     return {
+        "grupo": conteudo.grupo(),
         "empresas": [
             {
                 "empresa": valor,
-                "nome": nome,
+                "nome": nomes[valor],
                 "itens": por_empresa.get(valor, 0),
                 "imagem": perfis.get(valor, {}).get("capa") or capas.get((valor, None), ""),
                 "perfil": perfis.get(valor, {}),
                 "areas": areas.get(valor, []),
             }
-            for valor, nome in EmpresaDoGrupo.choices
+            for valor in conteudo.ordem_das_empresas()
         ],
         "marcas": marcas,
         "materiais": materiais,
-        "folders": [
-            {**f, "nome": f["nome"] or dict(EmpresaDoGrupo.choices).get(f["empresa"], "")} for f in conteudo.folders()
-        ],
+        "folders": [{**f, "nome": f["nome"] or nomes.get(f["empresa"], "")} for f in conteudo.folders()],
     }
+
+
+def fotos_autho():
+    """{código do Omie: endereço da primeira foto} dos produtos da Autho que têm foto."""
+    itens = ItemVitrine.objects.filter(empresa=EmpresaDoGrupo.AUTHO, fora_da_origem=False).exclude(imagens=[])
+    return {codigo: imagens[0] for codigo, imagens in itens.values_list("codigo", "imagens") if codigo and imagens}

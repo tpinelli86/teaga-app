@@ -31,15 +31,35 @@ def perfis():
     return {e: {k: v for k, v in p.items() if k != "itens"} for e, p in _ler()["empresas"].items()}
 
 
+def ordem_das_empresas():
+    """Empresas pela data de fundação (Vallenge, B&S, Multh, Autho, Inthegra): a ordem de toda a tela de abertura."""
+    historia = [h["empresa"] for h in _ler().get("grupo", {}).get("historia", [])]
+    return historia + [e for e in EmpresaDoGrupo.values if e not in historia]
+
+
+def grupo():
+    """Bloco institucional da abertura: texto do folder do grupo, números e a linha do tempo das empresas."""
+    return {k: v for k, v in _ler().get("grupo", {}).items() if not k.startswith("_") and k not in ("folder", "marcas")}
+
+
+def marcas():
+    """As marcas da seção "Por marca", em ordem: as da Autho, depois as do grupo (B&S, Braupack, Joloda)."""
+    dados = _ler()
+    da_autho = [{**m, "empresa": "autho"} for m in dados["empresas"].get("autho", {}).get("marcas", [])]
+    return da_autho + list(dados.get("grupo", {}).get("marcas", []))
+
+
 def folders():
-    """Folders oficiais em PDF (servidos pelo próprio app, em /folders/): o do grupo primeiro, depois o de cada empresa."""
+    """Folders oficiais em PDF (servidos pelo próprio app, em /folders/): o do grupo primeiro, depois o de cada empresa,
+    pela ordem de fundação."""
     dados = _ler()
     lista = []
     if dados.get("grupo", {}).get("folder"):
         lista.append(
             {"empresa": "", "nome": dados["grupo"].get("nome", "Grupo Teagá"), "url": dados["grupo"]["folder"]}
         )
-    for empresa, perfil in dados["empresas"].items():
+    for empresa in ordem_das_empresas():
+        perfil = dados["empresas"].get(empresa, {})
         if perfil.get("folder"):
             lista.append({"empresa": empresa, "nome": perfil.get("nome", ""), "url": perfil["folder"]})
     return lista

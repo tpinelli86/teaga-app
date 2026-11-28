@@ -82,9 +82,24 @@ export type EmpresaInicio = {
   areas: { area: string; itens: number; imagem: string }[]
 }
 
+// Marca da seção "Por marca": as 8 da Autho, depois B&S, Braupack e Joloda. `pagina` abre a página da empresa;
+// `busca` é a palavra que acha os itens de uma marca de dentro da empresa (Braupack e Joloda, na B&S).
+export type MarcaDoGrupo = Marca & { empresa: Empresa; itens: number; pagina?: string; busca?: string }
+
+export type Grupo = {
+  nome?: string
+  slogan?: string
+  titulo?: string
+  sobre?: string
+  numeros?: string[][]
+  cadeia_titulo?: string
+  historia?: { empresa: Empresa; rotulo: string; atuacao: string }[]
+}
+
 export type Inicio = {
+  grupo?: Grupo
   empresas: EmpresaInicio[]
-  marcas: { marca: string; itens: number }[]
+  marcas: MarcaDoGrupo[]
   materiais: ResumoItem[]
   folders?: Folder[]
 }

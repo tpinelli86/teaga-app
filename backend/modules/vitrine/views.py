@@ -55,3 +55,11 @@ def busca(request):
 @_aberta
 def item(request, pk):
     return _cache(Response(consulta.detalhe_do_item(get_object_or_404(consulta.visiveis(), pk=pk))))
+
+
+@_aberta
+def fotos_autho(request):
+    """Foto de cada produto da Autho (código do Omie → endereço da foto), de todo o cadastro, publicado ou não: o
+    financeiro lê esta lista para gravar a foto no cadastro do Omie das bases da Autho (decisão de 28/11/2026). Só
+    endereços públicos de foto dos fabricantes; nada de preço ou estoque."""
+    return _cache(Response({"fotos": consulta.fotos_autho()}), segundos=3600)

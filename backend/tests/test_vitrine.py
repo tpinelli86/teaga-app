@@ -367,53 +367,111 @@ def test_fotos_da_festo_pela_lista_do_servidor_sem_trocar_a_foto_do_comercial():
     assert fotos.aplicar_festo(set())["mudaram"] == 1  # foto que sumiu do servidor sai do item
 
 
-BUSCA_OMRON = """<main><aside class="highlight"><div class="content"><div class="searched-product">
-<h3><a href="/en/products/e3jk">E3JK series</a></h3>
-<a href="/en/products/e3jk"><img loading="lazy" alt="E3JK" src="https://x.tinifycdn.com/images/e3jk_prod.jpg?resize.method=fit&amp;resize.width=194&amp;resize.height=194" /></a>
-<li><a href="https://industrial.omron.eu/en/downloads/document.1-std.lang.all">Datasheet</a></li></div></aside>
-<img src="https://x.tinifycdn.com/downloads/latest/datasheet/en/thumb/e3jk_datasheet_en.jpg"></main>"""
+SERIE_OMRON = """<h1 class="x">E3X-NA</h1>
+<img src="https://x.tinifycdn.com/images/e3x-na_img_prod.jpg?resize.width=450"><img src="https://x.tinifycdn.com/images/e3x-na_img_prod.jpg">
+<img src="https://x.tinifycdn.com/downloads/latest/datasheet/en/thumb/e23e_e3x-na_datasheet_en.jpg">
+<tr data-product="E3X-NA11-2M"><td><a data-ga-label="E3X-NA11 2M OMS" href="E3X-NA11-2M">E3X-NA11 2M OMS</a></td></tr>"""
 
 
 @pytest.mark.django_db
-def test_omron_pelo_codigo_com_hifens_do_nome_e_serie_conferida():
+def test_omron_pelo_indice_das_series_para_todo_o_cadastro():
+    import sys
+    from pathlib import Path
+
     from modules.vitrine import fotos
 
-    assert fotos.modelo_omron("E3JKRN132M", "SENSOR E3JK-RN13-2M RETRORREFLEXIVO") == "E3JK-RN13-2M"
-    assert fotos.modelo_omron("E3JKRN132M", "SENSOR FOTOELETRICO") == ""
-    # de-para da lista de preços da Omron (só os códigos, sem preço)
-    assert fotos.modelo_omron("NA57W001SV1", "INTERFACE HOMEM MAQUINA") == "NA5-7W001S-V1"
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+    import indice_omron
 
-    # cada valor é o mesmo código, só com traço/espaço/parênteses: nenhum outro dado da planilha vem junto
+    lidos = indice_omron.ler_serie("https://industrial.omron.eu/en/products/e3x-na", SERIE_OMRON)
+    assert set(lidos) == {"E3XNA112M", "E3XNA112MOMS"}  # o código técnico e o nome comercial, sem traço
+    pdf = "https://files.omron.eu/downloads/latest/datasheet/en/e23e_e3x-na_datasheet_en.pdf"
+    assert lidos["E3XNA112M"]["serie"] == "E3X-NA" and lidos["E3XNA112M"]["datasheet"] == pdf
+    assert lidos["E3XNA112M"]["imagem"].endswith("e3x-na_img_prod.jpg")
+    # o mapa do site: só as páginas de série (um nível abaixo de /en/products/)
+    mapa = "<loc>https://industrial.omron.eu/en/products/e3x-na</loc><loc>https://industrial.omron.eu/en/products/a/b</loc>"
+    assert indice_omron.paginas_de_serie(mapa) == ["https://industrial.omron.eu/en/products/e3x-na"]
+
+    # de-para da lista de preços da Omron (só os códigos, sem preço)
+    assert fotos.codigos_omron()["NA57W001SV1"] == "NA5-7W001S-V1"
+
     def compacto(t):
         return "".join(ch for ch in t if ch.isalnum())
 
     assert all(compacto(v) == compacto(k) for k, v in fotos.codigos_omron().items())
-    serie = fotos.serie_omron(BUSCA_OMRON)
-    assert serie["serie"] == "E3JK series" and "resize.width=600" in serie["imagem"]
-    # o link do quadro pede login: vale o PDF público com o nome da miniatura
-    assert serie["datasheet"] == "https://files.omron.eu/downloads/latest/datasheet/en/e3jk_datasheet_en.pdf"
-    assert fotos.serie_omron("<html>sem resultado</html>") is None
 
-    def omron(codigo, nome, **extra):
+    def omron(codigo, **extra):
         return ItemVitrine.objects.create(
-            chave=f"autho:omron:{codigo}", origem="omie", empresa="autho", tipo="produto", codigo=codigo, nome=nome,
-            marca="Omron", area="Omron", publicado=True, **extra,
+            chave=f"autho:omron:{codigo}", origem="omie", empresa="autho", tipo="produto", codigo=codigo,
+            nome=codigo, marca="Omron", area="Omron", **extra,
         )  # fmt: skip
 
-    pelo_nome = omron("E3JKRN132M", "SENSOR E3JK-RN13-2M")
-    pelo_codigo = omron("E3JKRR122M", "SENSOR SEM CODIGO")  # série E3JK começa o código: vale
-    outra_serie = omron("E39R1S", "ESPELHO")  # a busca aproximada devolveu E3JK: não vale
-    revisado = omron("E3JKX", "E3JK-X", datasheet_url="https://ok.pdf", datasheet_situacao="revisado")
-    consultas = []
+    sem_pdf = {"X1": {**lidos["E3XNA112M"], "datasheet": ""}}
+    sozinho = omron("X1")
+    fotos.aplicar_omron(sem_pdf)
+    sozinho.refresh_from_db()
+    assert sozinho.datasheet_url == "https://industrial.omron.eu/en/products/e3x-na"  # sem PDF: a página da série
+    sozinho.delete()
 
-    def ler(q):
-        consultas.append(q)
-        return BUSCA_OMRON
-
-    r = fotos.aplicar_omron(ler=ler, pausa=0)
-    assert r["com_foto"] == 3 and "E3JK-RN13-2M" in consultas and "E3JKRN132M" not in consultas
-    for i in (pelo_nome, pelo_codigo, outra_serie, revisado):
+    variacao = omron("E3XNA44V")  # não está no site europeu: herda a série E3X-NA pelo começo do código
+    fibra, fora = omron("E3XNA112MOMS"), omron("XYZ123")  # rascunho também recebe: vale para todo o cadastro
+    revisado = omron("E3XNA112M", datasheet_url="https://ok.pdf", datasheet_situacao="revisado")
+    r = fotos.aplicar_omron(lidos)
+    assert r == {"no_indice": 3, "mudaram": 3}
+    variacao.refresh_from_db()
+    assert variacao.imagens == [lidos["E3XNA112M"]["imagem"]] and variacao.datasheet_url == pdf
+    for i in (fibra, fora, revisado):
         i.refresh_from_db()
-    assert pelo_nome.imagens == [serie["imagem"]] and pelo_nome.datasheet_url == serie["datasheet"]
-    assert pelo_codigo.imagens and outra_serie.imagens == []
-    assert revisado.imagens and revisado.datasheet_url == "https://ok.pdf"  # o revisado pelo comercial fica
+    assert fibra.imagens == [lidos["E3XNA112M"]["imagem"]] and fibra.datasheet_url == pdf
+    assert fora.imagens == [] and revisado.imagens and revisado.datasheet_url == "https://ok.pdf"
+    assert fotos.aplicar_omron(lidos)["mudaram"] == 0
+
+
+PAGINA_FLUKE = """<meta property="og:image" content="https://media.fluke.com/87v.jpg" />
+<a href="/pt-br/product/electrical-testing/digital-multimeters/fluke-87v/ds"	class="event-data-sheet"	target="_blank">DS</a>
+<div class="product-model"><div class="accordion"><div class="model-name">Fluke 87V<span class="x"></span></div>
+<div id="model-2074974" class="model-desc"><p>Multímetro</p></div><span class="sku">Part#: 2074974</span></div></div>
+<div class="product-model"><div class="accordion"><div class="model-name">Fluke 87V/E2 Kit<span class="x"></span></div>
+<div class="model-desc"></div><span class="sku">Part#: 2674315</span></div></div>"""
+
+
+@pytest.mark.django_db
+def test_fluke_pelo_numero_de_item_do_indice():
+    import sys
+    from pathlib import Path
+
+    from modules.vitrine import fotos
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+    import indice_fluke
+
+    lidos = dict(indice_fluke.ler_pagina("https://www.fluke.com/pt-br/produto/x/fluke-87v", PAGINA_FLUKE))
+    assert set(lidos) == {"2074974", "2674315"} and lidos["2674315"]["modelo"] == "Fluke 87V/E2 Kit"
+    ds = "https://www.fluke.com/pt-br/product/electrical-testing/digital-multimeters/fluke-87v/ds"
+    assert lidos["2074974"]["imagem"] == "https://media.fluke.com/87v.jpg" and lidos["2074974"]["datasheet"] == ds
+
+    def fluke(codigo, **extra):
+        return ItemVitrine.objects.create(
+            chave=f"autho:fluke:{codigo}", origem="omie", empresa="autho", tipo="produto", codigo=codigo,
+            nome=codigo, marca="Fluke", area="Fluke", **extra,
+        )  # fmt: skip
+
+    multimetro, fora = fluke("2074974"), fluke("9999999")
+    manual = fluke(
+        "2674315", imagens=["https://exemplo.com/foto.jpg"], datasheet_url="https://ok", datasheet_situacao="revisado"
+    )
+    r = fotos.aplicar_fluke(lidos)
+    assert r == {"no_indice": 2, "mudaram": 1}
+    for i in (multimetro, fora, manual):
+        i.refresh_from_db()
+    assert multimetro.imagens == ["https://media.fluke.com/87v.jpg"] and multimetro.datasheet_url == ds
+    assert (
+        fora.imagens == []
+        and manual.imagens == ["https://exemplo.com/foto.jpg"]
+        and manual.datasheet_url == "https://ok"
+    )
+    assert fotos.aplicar_fluke(lidos)["mudaram"] == 0  # rodar de novo não muda nada
+
+    # a lista que o financeiro lê para gravar a foto no Omie: todo o cadastro da Autho com foto, publicado ou não
+    lista = APIClient().get("/api/vitrine/fotos-autho/").json()["fotos"]
+    assert lista == {"2074974": "https://media.fluke.com/87v.jpg", "2674315": "https://exemplo.com/foto.jpg"}
