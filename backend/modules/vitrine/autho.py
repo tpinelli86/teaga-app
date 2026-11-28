@@ -1,7 +1,7 @@
 """Produtos da Autho no portfólio aberto: cadastro de produtos do Omie (lido do financeiro, pela API dele) cruzado
 com a marca e com o site do fabricante.
 
-O cadastro das bases da Autho tem dezenas de milhares de itens (a lista inteira de Festo, Omron, Lenze e Piab). Todos
+O cadastro das bases da Autho tem dezenas de milhares de itens (a lista inteira de cada marca distribuída). Todos
 entram como candidatos, DESPUBLICADOS: a revisão do comercial escolhe o que vai ao ar, começando pelo que foi vendido
 nos últimos 12 meses. A reimportação atualiza descrição, família e a sugestão de datasheet, sem mexer no que o
 comercial já revisou (endereço conferido e publicação).

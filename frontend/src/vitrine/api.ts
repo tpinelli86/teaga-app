@@ -33,14 +33,42 @@ export type DetalheItem = ResumoItem & {
   datasheet_e_busca: boolean
 }
 
+export type Marca = {
+  nome: string
+  logo: string
+  frase: string
+  sobre: string
+  linhas: { nome: string; descricao: string; imagem: string }[]
+}
+
+export type Perfil = {
+  frase?: string
+  chamada?: string
+  sobre?: string
+  capa?: string
+  numeros?: string[][]
+  contato?: {
+    whatsapp?: string
+    email?: string
+    telefone?: string
+    telefone_texto?: string
+    site?: string
+    cidades?: string[]
+  }
+  marcas?: Marca[]
+}
+
+export type EmpresaInicio = {
+  empresa: Empresa
+  nome: string
+  itens: number
+  imagem: string
+  perfil: Perfil
+  areas: { area: string; itens: number; imagem: string }[]
+}
+
 export type Inicio = {
-  empresas: {
-    empresa: Empresa
-    nome: string
-    itens: number
-    imagem: string
-    areas: { area: string; itens: number; imagem: string }[]
-  }[]
+  empresas: EmpresaInicio[]
   marcas: { marca: string; itens: number }[]
   materiais: ResumoItem[]
 }
@@ -53,8 +81,17 @@ async function ler<T>(caminho: string): Promise<T> {
   return r.json() as Promise<T>
 }
 
+let inicioGuardado: Promise<Inicio> | null = null
+
 export const vitrine = {
-  inicio: () => ler<Inicio>('/api/vitrine/'),
+  // A abertura serve várias telas (empresa, marca): pede uma vez por visita.
+  inicio: () => {
+    inicioGuardado ??= ler<Inicio>('/api/vitrine/').catch((e: Error) => {
+      inicioGuardado = null
+      throw e
+    })
+    return inicioGuardado
+  },
   item: (id: number) => ler<DetalheItem>(`/api/vitrine/itens/${id}/`),
   buscar: (filtros: { q?: string; empresa?: string; marca?: string; area?: string; pagina?: number }) => {
     const p = new URLSearchParams()

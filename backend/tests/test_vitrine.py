@@ -97,7 +97,10 @@ def test_datasheet_pela_regra_da_marca():
     url, situacao = fabricantes.datasheet("OMRON", "NA57W001SV1")
     assert situacao == "busca" and url.endswith("search?q=NA57W001SV1")
     assert fabricantes.datasheet("LENZE", "16128696") == ("", "sem")
-    assert fabricantes.nome_da_marca(" omron ") == "Omron" and fabricantes.nome_da_marca("FLUKE") is None
+    assert fabricantes.nome_da_marca(" omron ") == "Omron" and fabricantes.nome_da_marca("FLUKE") == "Fluke"
+    assert fabricantes.nome_da_marca("SPIRAXSARCO") == "Spirax Sarco" == fabricantes.nome_da_marca("Spirax Sarco")
+    assert fabricantes.nome_da_marca("QUIMAROX") == "Qimarox"
+    assert fabricantes.nome_da_marca("PIAB") is None  # a Autho não distribui mais a Piab
 
 
 def _cadastro(**produtos):
@@ -115,7 +118,7 @@ def test_candidatos_da_autho_entram_despublicados_e_a_revisao_nao_se_perde():
                 "familia": "Festo",
             },
             "2": {"codigo": "NA57W001SV1", "descricao": "NA57W001SV1 IHM 7 POLEGADAS", "marca": "Omron", "familia": ""},
-            "3": {"codigo": "3665111", "descricao": "TESTADOR", "marca": "FLUKE", "familia": ""},
+            "3": {"codigo": "3665111", "descricao": "TESTADOR", "marca": "PIAB", "familia": ""},
         },
         "produtos_omie_AUTHO_CO_GO.json": {
             "9": {
@@ -127,7 +130,7 @@ def test_candidatos_da_autho_entram_despublicados_e_a_revisao_nao_se_perde():
         },
     }
     r = autho.importar(cadastros, vendidos={"19208"})
-    assert r["candidatos"] == 2 and r["novos"] == 2 and r["vendidos_12m"] == 1  # Fluke fora; VP e GO juntos
+    assert r["candidatos"] == 2 and r["novos"] == 2 and r["vendidos_12m"] == 1  # Piab fora; VP e GO juntos
     ihm = ItemVitrine.objects.get(chave="autho:omron:NA57W001SV1")
     assert not ihm.publicado and ihm.nome == "IHM 7 POLEGADAS"  # sem repetir o código no nome
     ihm.datasheet_url, ihm.datasheet_situacao, ihm.publicado = "https://exemplo.omron/na5", "revisado", True
@@ -198,7 +201,8 @@ def test_importa_a_autho_pelo_financeiro(settings, monkeypatch):
     monkeypatch.setattr(financeiro.urllib.request, "urlopen", abrir)
     cadastros, vendidos = financeiro.produtos_autho()
     assert (
-        pedidos[0].full_url == "https://financeiro.exemplo/api/app/produtos-autho/?marcas=FESTO%2COMRON%2CLENZE%2CPIAB"
+        pedidos[0].full_url == "https://financeiro.exemplo/api/app/produtos-autho/?marcas="
+        "FESTO%2COMRON%2CLENZE%2CFLUKE%2CSPIRAX+SARCO%2CSPIRAXSARCO%2CWIKA%2CQIMAROX%2CQUIMAROX%2CIMPAQT"
     )
     assert pedidos[0].get_header("Authorization") == "Bearer chave-de-teste"
     assert pedidos[0].get_header("Accept-encoding") == "gzip"
@@ -278,3 +282,51 @@ def test_usuario_logado_ve_o_mesmo_portfolio(portfolio):
     cliente = APIClient()
     cliente.force_authenticate(usuario)
     assert cliente.get("/api/vitrine/busca/", {"q": "DSNU"}).json()["total"] == 0
+
+
+@pytest.mark.django_db
+def test_conteudo_do_grupo_entra_publicado_e_o_perfil_vai_na_abertura():
+    from modules.vitrine import conteudo
+
+    r = conteudo.importar()
+    assert r["novos"] > 0 and r["sumiram"] == 0
+    usinagem = ItemVitrine.objects.get(chave="grupo:multh:usinagem")
+    assert usinagem.publicado and usinagem.tipo == "servico" and usinagem.especificacoes  # equipamentos da Multh
+    assert conteudo.importar()["novos"] == 0  # rodar de novo não duplica
+
+    dados = {"empresas": {"multh": {"itens": [{"nome": "Roletes"}]}}}
+    assert conteudo.importar(dados)["sumiram"] > 0  # o que saiu do arquivo sai do portfólio, sem apagar
+    assert ItemVitrine.objects.get(chave="grupo:multh:usinagem").fora_da_origem
+
+    empresas = {e["empresa"]: e for e in APIClient().get("/api/vitrine/").json()["empresas"]}
+    marcas = [m["nome"] for m in empresas["autho"]["perfil"]["marcas"]]
+    assert len(marcas) == 8 and "Piab" not in marcas and "Wika" in marcas
+    assert empresas["multh"]["perfil"]["frase"] and "itens" not in empresas["multh"]["perfil"]
+
+
+@pytest.mark.django_db
+def test_fotos_da_festo_pela_lista_do_servidor_sem_trocar_a_foto_do_comercial():
+    from modules.vitrine import fotos
+
+    lista = (
+        '<pre><A HREF="/public/PNEUMATIC/SOFTWARE_SERVICE/Pictures/pic/19208.jpg">19208.jpg</A>'
+        '<A HREF="/public/PNEUMATIC/SOFTWARE_SERVICE/Pictures/pic/184588.JPG">184588.JPG</A></pre>'
+    )
+    assert fotos.numeros_com_foto_festo(lista) == {"19208", "184588"}
+    with pytest.raises(fotos.FonteIndisponivel):
+        fotos.numeros_com_foto_festo("<html>manutenção</html>")
+
+    def festo(codigo, **extra):
+        return ItemVitrine.objects.create(
+            chave=f"autho:festo:{codigo}", origem="omie", empresa="autho", tipo="produto", codigo=codigo,
+            nome=codigo, marca="Festo", area="Festo", **extra,
+        )  # fmt: skip
+
+    cilindro, sem_foto = festo("19208"), festo("PRD00566")
+    manual = festo("184588", imagens=["https://exemplo.com/foto-do-comercial.jpg"])
+    r = fotos.aplicar_festo({"19208", "184588"})
+    assert r == {"com_foto": 1, "mudaram": 1}
+    cilindro.refresh_from_db(), sem_foto.refresh_from_db(), manual.refresh_from_db()
+    assert cilindro.imagens == [f"{fotos.FESTO_PASTA}19208.jpg"]
+    assert sem_foto.imagens == [] and manual.imagens == ["https://exemplo.com/foto-do-comercial.jpg"]
+    assert fotos.aplicar_festo(set())["mudaram"] == 1  # foto que sumiu do servidor sai do item

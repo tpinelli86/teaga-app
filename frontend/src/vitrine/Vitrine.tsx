@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { vitrine, type Busca, type DetalheItem, type Empresa, type Inicio, type ResumoItem, type Video } from './api'
+import {
+  vitrine,
+  type Busca,
+  type DetalheItem,
+  type Empresa,
+  type EmpresaInicio,
+  type Inicio,
+  type Marca,
+  type ResumoItem,
+  type Video,
+} from './api'
 
 // Portfólio do grupo, aberto (sem login). Feito para o vendedor abrir na frente do cliente: busca grande na entrada,
 // empresas e áreas com foto, ficha do produto que abre no vídeo (ou na foto), código que se copia com um toque e a
@@ -15,13 +25,7 @@ const LOGOS: Record<Empresa, string> = {
 
 const NOMES: Record<Empresa, string> = { bes: 'B&S', autho: 'Autho', multh: 'Multh', inthegra: 'Inthegra', vallenge: 'Vallenge' }
 
-const SOBRE: Record<Empresa, string> = {
-  bes: 'Engenharia de automação: encaixotamento, paletização e movimentação sob medida.',
-  autho: 'Distribuição consultiva de componentes das marcas líderes em automação.',
-  multh: 'Usinagem, caldeiraria e corte.',
-  inthegra: 'Implantação tecnológica.',
-  vallenge: 'Engenharia consultiva.',
-}
+const EMPRESAS = Object.keys(NOMES) as Empresa[]
 
 // ---------- Rotas pelo endereço (#/...), para o link de um item poder ser enviado e aberto direto ----------
 
@@ -29,12 +33,14 @@ type Rota =
   | { tela: 'inicio' }
   | { tela: 'busca'; q: string; empresa: string; marca: string; area: string }
   | { tela: 'item'; id: number }
+  | { tela: 'empresa'; empresa: Empresa }
 
 function lerRota(): Rota {
   const hash = window.location.hash.replace(/^#\/?/, '')
   const [caminho, consulta = ''] = hash.split('?')
   const partes = caminho.split('/').filter(Boolean)
   if (partes[0] === 'item' && Number(partes[1])) return { tela: 'item', id: Number(partes[1]) }
+  if (partes[0] === 'empresa' && EMPRESAS.includes(partes[1] as Empresa)) return { tela: 'empresa', empresa: partes[1] as Empresa }
   if (partes[0] === 'busca') {
     const p = new URLSearchParams(consulta)
     return { tela: 'busca', q: p.get('q') ?? '', empresa: p.get('empresa') ?? '', marca: p.get('marca') ?? '', area: p.get('area') ?? '' }
@@ -182,7 +188,7 @@ function Cartao({ item }: { item: ResumoItem }) {
   const marca = item.marca || item.empresa_nome
   return (
     <a className="v-cartao" href={`#/item/${item.id}`}>
-      <div className="v-cartao-foto">
+      <div className={`v-cartao-foto${item.tipo === 'produto' ? ' produto' : ''}`}>
         {item.imagem ? <img src={item.imagem} alt="" loading="lazy" /> : <Placa marca={marca} />}
         {item.tem_video && (
           <span className="v-cartao-play" aria-label="Tem vídeo">
@@ -206,14 +212,216 @@ function Cartao({ item }: { item: ResumoItem }) {
   )
 }
 
-// ---------- Início ----------
+// ---------- Empresas e marcas ----------
 
-function TelaInicio() {
+function marcaDoPerfil(empresas: EmpresaInicio[], nome: string): Marca | undefined {
+  const alvo = nome.trim().toLowerCase()
+  for (const e of empresas) {
+    const m = e.perfil.marcas?.find((x) => x.nome.toLowerCase() === alvo)
+    if (m) return m
+  }
+  return undefined
+}
+
+// Capa de uma área: a foto do primeiro item; nas marcas da Autho, o logo do fabricante; senão, a placa.
+function CapaDaArea({ empresa, area, imagem }: { empresa: EmpresaInicio; area: string; imagem: string }) {
+  const marca = empresa.perfil.marcas?.find((m) => m.nome.toLowerCase() === area.toLowerCase())
+  if (marca) {
+    return (
+      <div className="v-logo-marca">
+        <img src={marca.logo} alt={marca.nome} loading="lazy" />
+      </div>
+    )
+  }
+  return imagem ? <img src={imagem} alt="" loading="lazy" /> : <Placa marca={area} />
+}
+
+function useInicio() {
   const [dados, definir] = useState<Inicio | null>(null)
   const [erro, definirErro] = useState('')
   useEffect(() => {
     vitrine.inicio().then(definir, (e: Error) => definirErro(e.message))
   }, [])
+  return { dados, erro }
+}
+
+function Contatos({ empresa }: { empresa: EmpresaInicio }) {
+  const c = empresa.perfil.contato
+  if (!c) return null
+  const botoes: { rotulo: string; href: string; destaque?: boolean }[] = []
+  if (c.whatsapp) botoes.push({ rotulo: 'WhatsApp', href: `https://wa.me/${c.whatsapp}`, destaque: true })
+  if (c.telefone) botoes.push({ rotulo: 'Ligar', href: `tel:${c.telefone}` })
+  if (c.email) botoes.push({ rotulo: 'E-mail', href: `mailto:${c.email}` })
+  if (c.site) botoes.push({ rotulo: 'Site', href: c.site })
+  return (
+    <section>
+      <h2 className="v-secao">Fale com a {empresa.nome}</h2>
+      <div className="v-contatos">
+        {botoes.map((b) => (
+          <a
+            key={b.href}
+            className={`v-botao${b.destaque ? ' destaque' : ' secundario'}`}
+            href={b.href}
+            target={b.href.startsWith('http') ? '_blank' : undefined}
+            rel="noopener noreferrer"
+          >
+            {b.rotulo}
+          </a>
+        ))}
+      </div>
+      <p className="v-nota">
+        {[c.telefone_texto, c.email, ...(c.cidades ?? [])].filter(Boolean).join(' · ')}
+      </p>
+    </section>
+  )
+}
+
+// Empresa de serviços (poucos itens): a página já mostra cada serviço, agrupado pela área.
+function ServicosDaEmpresa({ empresa }: { empresa: Empresa }) {
+  const [itens, definir] = useState<ResumoItem[] | null>(null)
+  useEffect(() => {
+    vitrine.buscar({ empresa }).then((r) => definir(r.itens), () => definir([]))
+  }, [empresa])
+  if (!itens) return <Carregando linhas={2} />
+  const areas = [...new Set(itens.map((i) => i.area || 'Serviços'))]
+  return (
+    <>
+      {areas.map((area) => (
+        <section key={area}>
+          <h2 className="v-secao">{area}</h2>
+          <div className="v-lista">
+            {itens
+              .filter((i) => (i.area || 'Serviços') === area)
+              .map((i) => (
+                <Cartao key={i.id} item={i} />
+              ))}
+          </div>
+        </section>
+      ))}
+    </>
+  )
+}
+
+function TelaEmpresa({ empresa: id }: { empresa: Empresa }) {
+  const { dados, erro } = useInicio()
+  useEffect(() => {
+    document.title = `${NOMES[id]} — Grupo Teagá`
+  }, [id])
+  if (erro) return <Erro mensagem={erro} />
+  if (!dados) return <Carregando linhas={3} />
+  const e = dados.empresas.find((x) => x.empresa === id)
+  if (!e) return <Erro mensagem="Empresa não encontrada." />
+  const p = e.perfil
+  const marcas = p.marcas ?? []
+  return (
+    <>
+      <section className="v-empresa-hero">
+        {e.imagem && <img src={e.imagem} alt="" />}
+        <div className="v-empresa-hero-texto">
+          <img className="v-empresa-logo" src={LOGOS[e.empresa]} alt={e.nome} />
+          {p.frase && <h1>{p.frase}</h1>}
+          {p.chamada && <p>{p.chamada}</p>}
+        </div>
+      </section>
+      {p.numeros && p.numeros.length > 0 && (
+        <dl className="v-faixa-numeros" data-quantos={p.numeros.length}>
+          {p.numeros.map(([valor, rotulo]) => (
+            <div key={rotulo}>
+              <dd>{valor}</dd>
+              <dt>{rotulo}</dt>
+            </div>
+          ))}
+        </dl>
+      )}
+      <main className="v-pagina">
+        {p.sobre && <p className="v-descricao">{p.sobre}</p>}
+
+        {marcas.length > 0 && (
+          <section>
+            <h2 className="v-secao">Marcas que distribuímos</h2>
+            <div className="v-grade-marcas">
+              {marcas.map((m) => {
+                const n = e.areas.find((a) => a.area.toLowerCase() === m.nome.toLowerCase())?.itens ?? 0
+                return (
+                  <a key={m.nome} href={linkDaBusca({ empresa: e.empresa, marca: m.nome })}>
+                    <div className="v-logo-marca">
+                      <img src={m.logo} alt={m.nome} loading="lazy" />
+                    </div>
+                    <small>{m.frase}</small>
+                    {n > 0 && (
+                      <em>
+                        {n.toLocaleString('pt-BR')} {n === 1 ? 'item' : 'itens'} →
+                      </em>
+                    )}
+                  </a>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
+        {!marcas.length && e.itens > 0 && e.itens <= 30 && <ServicosDaEmpresa empresa={e.empresa} />}
+
+        {e.areas.length > 0 && !marcas.length && e.itens > 30 && (
+          <section>
+            <h2 className="v-secao">O que fazemos</h2>
+            <div className="v-grade-areas">
+              {e.areas.map((a) => (
+                <a key={a.area} className="v-area" href={linkDaBusca({ empresa: e.empresa, area: a.area })}>
+                  <div className="v-area-foto">
+                    <CapaDaArea empresa={e} area={a.area} imagem={a.imagem} />
+                  </div>
+                  <strong>{a.area}</strong>
+                  <small>
+                    {a.itens.toLocaleString('pt-BR')} {a.itens === 1 ? 'item' : 'itens'}
+                  </small>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {e.itens > 30 && (
+          <a className="v-botao secundario largo" href={linkDaBusca({ empresa: e.empresa })}>
+            Ver todos os {e.itens.toLocaleString('pt-BR')} itens da {e.nome}
+          </a>
+        )}
+        <Contatos empresa={e} />
+      </main>
+    </>
+  )
+}
+
+// Cabeçalho da busca por marca: logo, o que a marca faz e as linhas de produto.
+function CabecaDaMarca({ nome }: { nome: string }) {
+  const { dados } = useInicio()
+  const m = dados ? marcaDoPerfil(dados.empresas, nome) : undefined
+  if (!m) return null
+  return (
+    <section className="v-cabeca-marca">
+      <div className="v-logo-marca">
+        <img src={m.logo} alt={m.nome} />
+      </div>
+      <p className="v-cabeca-marca-frase">{m.frase}</p>
+      <p>{m.sobre}</p>
+      {m.linhas.length > 0 && (
+        <div className="v-trilho">
+          {m.linhas.map((l) => (
+            <div key={l.nome} className="v-area">
+              <div className="v-area-foto">{l.imagem ? <img src={l.imagem} alt="" loading="lazy" /> : <Placa marca={l.nome} />}</div>
+              <strong>{l.nome}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+// ---------- Início ----------
+
+function TelaInicio() {
+  const { dados, erro } = useInicio()
 
   const comItens = dados?.empresas.filter((e) => e.itens > 0) ?? []
   const emBreve = dados?.empresas.filter((e) => e.itens === 0) ?? []
@@ -266,17 +474,35 @@ function TelaInicio() {
               <div className="v-empresas">
                 {comItens.map((e) => (
                   <article key={e.empresa} className="v-empresa">
-                    <a className="v-empresa-capa" href={linkDaBusca({ empresa: e.empresa })}>
+                    <a className="v-empresa-capa" href={`#/empresa/${e.empresa}`}>
                       {e.imagem && <img src={e.imagem} alt="" loading="lazy" />}
                       <div className="v-empresa-capa-texto">
                         <img className="v-empresa-logo" src={LOGOS[e.empresa]} alt={e.nome} />
-                        <p>{SOBRE[e.empresa]}</p>
+                        <p>{e.perfil.frase ?? ''}</p>
                         <span className="v-empresa-cta">
                           Ver {e.itens.toLocaleString('pt-BR')} {e.itens === 1 ? 'item' : 'itens'} →
                         </span>
                       </div>
                     </a>
-                    {e.areas.length > 1 && (
+                    {e.perfil.marcas && e.perfil.marcas.length > 0 && (
+                      <div className="v-trilho" role="list">
+                        {e.perfil.marcas.map((m) => (
+                          <a
+                            key={m.nome}
+                            role="listitem"
+                            className="v-area v-area-marca"
+                            href={linkDaBusca({ empresa: e.empresa, marca: m.nome })}
+                          >
+                            <div className="v-area-foto">
+                              <div className="v-logo-marca">
+                                <img src={m.logo} alt={m.nome} loading="lazy" />
+                              </div>
+                            </div>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                    {!e.perfil.marcas?.length && e.areas.length > 1 && (
                       <div className="v-trilho" role="list">
                         {e.areas.map((a) => (
                           <a
@@ -286,7 +512,7 @@ function TelaInicio() {
                             href={linkDaBusca({ empresa: e.empresa, area: a.area })}
                           >
                             <div className="v-area-foto">
-                              {a.imagem ? <img src={a.imagem} alt="" loading="lazy" /> : <Placa marca={a.area} />}
+                              <CapaDaArea empresa={e} area={a.area} imagem={a.imagem} />
                             </div>
                             <strong>{a.area}</strong>
                             <small>
@@ -303,7 +529,7 @@ function TelaInicio() {
                 <div className="v-em-breve">
                   <span>Em breve</span>
                   {emBreve.map((e) => (
-                    <img key={e.empresa} src={LOGOS[e.empresa]} alt={e.nome} title={SOBRE[e.empresa]} />
+                    <img key={e.empresa} src={LOGOS[e.empresa]} alt={e.nome} title={e.perfil.frase} />
                   ))}
                 </div>
               )}
@@ -391,6 +617,7 @@ function TelaBusca({ q, empresa, marca, area }: { q: string; empresa: string; ma
 
   return (
     <main className="v-pagina">
+      {marca && <CabecaDaMarca nome={marca} />}
       <div className="v-busca-cabeca">
         {ultima && (
           <p className="v-contagem">
@@ -780,7 +1007,7 @@ export function Vitrine() {
   const rota = useRota()
   const q = rota.tela === 'busca' ? rota.q : ''
   useEffect(() => {
-    if (rota.tela !== 'item') document.title = 'Portfólio — Grupo Teagá'
+    if (rota.tela !== 'item' && rota.tela !== 'empresa') document.title = 'Portfólio — Grupo Teagá'
   }, [rota])
   return (
     <>
@@ -788,6 +1015,7 @@ export function Vitrine() {
       {rota.tela === 'inicio' && <TelaInicio />}
       {rota.tela === 'busca' && <TelaBusca q={rota.q} empresa={rota.empresa} marca={rota.marca} area={rota.area} />}
       {rota.tela === 'item' && <TelaItem key={rota.id} id={rota.id} />}
+      {rota.tela === 'empresa' && <TelaEmpresa key={rota.empresa} empresa={rota.empresa} />}
       <footer className={`v-rodape${rota.tela === 'item' ? ' com-barra' : ''}`}>
         Grupo Teagá · Inteligência aplicada; indústria conectada.
       </footer>

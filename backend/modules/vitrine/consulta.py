@@ -6,6 +6,7 @@ Só itens publicados e ainda presentes na origem. Só os campos de vitrine: nada
 
 from django.db.models import Count, Min, Q
 
+from . import conteudo
 from .models import EmpresaDoGrupo, ItemVitrine, compactar_codigo, normalizar_busca
 
 POR_PAGINA = 30
@@ -108,13 +109,15 @@ def inicio():
         for r in base.exclude(marca="").order_by().values("marca").annotate(n=Count("id")).order_by("-n", "marca")
     ]
     materiais = [resumo_do_item(i) for i in base.filter(tipo=ItemVitrine.Tipo.MATERIAL)]
+    perfis = conteudo.perfis()
     return {
         "empresas": [
             {
                 "empresa": valor,
                 "nome": nome,
                 "itens": por_empresa.get(valor, 0),
-                "imagem": capas.get((valor, None), ""),
+                "imagem": perfis.get(valor, {}).get("capa") or capas.get((valor, None), ""),
+                "perfil": perfis.get(valor, {}),
                 "areas": areas.get(valor, []),
             }
             for valor, nome in EmpresaDoGrupo.choices

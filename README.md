@@ -7,7 +7,7 @@ do financeiro.
 ## O que já existe
 
 - **Portfólio aberto** (`/portfolio/`, sem login): B&S lida do site bes.com.br (áreas, máquinas, fichas, vídeos do
-  YouTube e catálogo) e produtos da Autho (Festo, Omron, Lenze, Piab) com link para o datasheet do fabricante.
+  YouTube e catálogo) e produtos da Autho (Festo, Fluke, Impaqt, Lenze, Omron, Qimarox, Spirax Sarco e Wika) com link para o datasheet do fabricante.
   Busca por código com ou sem hífens, "Enviar ao cliente", modo apresentação, instalável no celular e com o que já foi
   visto disponível sem sinal. Nada de estoque, preço, custo ou cliente.
 - **Revisão** em `/admin/`: os produtos da Autho entram despublicados; o comercial escolhe e publica (ação em lote,
@@ -44,7 +44,7 @@ python manage.py importar_vitrine --autho                                # cadas
 python manage.py importar_vitrine --autho --arquivo-autho produtos.json  # o mesmo, de um arquivo (nunca versionar)
 ```
 
-Contrato com o financeiro (`backend/modules/vitrine/financeiro.py`): `GET {FINANCEIRO_URL}/api/app/produtos-autho/?marcas=FESTO,OMRON,LENZE,PIAB`
+Contrato com o financeiro (`backend/modules/vitrine/financeiro.py`): `GET {FINANCEIRO_URL}/api/app/produtos-autho/?marcas=<marcas de fabricantes.MARCAS_DO_PORTFOLIO>`
 com `Authorization: Bearer {FINANCEIRO_CHAVE_APP}`, resposta
 `{"cadastros": {base: {id: {codigo, descricao, marca, familia}}}, "vendidos_12m": [código, ...]}`.
 A rota está no financeiro na branch `app/rota-produtos-autho` (chave `APP_GRUPO_CHAVE` lá = `FINANCEIRO_CHAVE_APP` aqui).

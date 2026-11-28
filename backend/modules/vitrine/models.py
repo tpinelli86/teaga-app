@@ -49,6 +49,7 @@ class ItemVitrine(models.Model):
         SITE_BES = "site_bes", "Site da B&S"
         OMIE = "omie", "Cadastro do Omie"
         MANUAL = "manual", "Cadastrado à mão"
+        GRUPO = "grupo", "Folders e sites do grupo"
 
     class Datasheet(models.TextChoices):
         SEM = "sem", "Sem datasheet"

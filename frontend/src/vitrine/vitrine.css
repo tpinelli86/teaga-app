@@ -1381,3 +1381,241 @@ section > .v-trilho {
 .v-apr-destaques b {
   color: var(--verde);
 }
+
+/* ---------- Página da empresa ---------- */
+
+.v-empresa-hero {
+  position: relative;
+  min-height: 300px;
+  background: var(--grade), var(--azul);
+  color: #fff;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.v-empresa-hero > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.v-empresa-hero-texto {
+  position: relative;
+  width: 100%;
+  padding: 80px 16px 22px;
+  background: linear-gradient(180deg, rgba(6, 22, 68, 0) 0%, rgba(6, 22, 68, 0.75) 45%, rgba(6, 22, 68, 0.96) 100%);
+}
+
+.v-empresa-hero-texto > * {
+  max-width: 1040px;
+  margin-inline: auto;
+}
+
+.v-empresa-hero .v-empresa-logo {
+  display: block;
+  height: 34px;
+  margin-bottom: 12px;
+}
+
+.v-empresa-hero h1 {
+  margin: 0 auto 6px;
+  font-size: clamp(1.7rem, 7vw, 2.6rem);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.v-empresa-hero p {
+  margin: 0 auto;
+  color: #dfe3ee;
+}
+
+.v-faixa-numeros {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  background: var(--azul);
+  color: #fff;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  position: relative;
+}
+
+.v-faixa-numeros[data-quantos='3'] {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+@media (min-width: 820px) {
+  .v-faixa-numeros {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    padding-inline: max(0px, calc((100% - 1040px) / 2));
+  }
+}
+
+.v-faixa-numeros::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 96px;
+  height: 4px;
+  background: var(--verde);
+}
+
+.v-faixa-numeros div {
+  padding: 14px 16px;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.v-faixa-numeros dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--verde);
+  line-height: 1.1;
+}
+
+.v-faixa-numeros dt {
+  font-size: 0.82rem;
+  color: #cdd0da;
+  line-height: 1.3;
+}
+
+/* Logo de fabricante: sempre sobre branco, como o fabricante pede. */
+.v-logo-marca {
+  width: 100%;
+  height: 100%;
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  padding: 12px;
+}
+
+.v-logo-marca img {
+  max-width: 80%;
+  max-height: 34px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.v-grade-marcas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.v-grade-marcas a {
+  display: flex;
+  flex-direction: column;
+  background: var(--cartao);
+  border: 1px solid var(--borda-suave);
+  border-radius: var(--raio);
+  overflow: hidden;
+  text-decoration: none;
+  box-shadow: var(--sombra);
+}
+
+.v-grade-marcas .v-logo-marca {
+  height: 72px;
+  border-bottom: 1px solid var(--borda-suave);
+}
+
+.v-grade-marcas em {
+  margin-top: auto;
+  padding: 0 12px 12px;
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.82rem;
+  color: var(--verde-texto);
+}
+
+.v-grade-marcas small {
+  padding: 10px 12px 8px;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--texto-2);
+}
+
+.v-grade-areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px 10px;
+}
+
+.v-grade-areas .v-area {
+  flex: initial;
+}
+
+.v-area-foto .v-logo-marca {
+  border: 1px solid var(--borda-suave);
+  border-radius: 10px;
+}
+
+.v-contatos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.v-contatos .v-botao {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+  line-height: 30px;
+}
+
+.v-cabeca-marca {
+  background: var(--cartao);
+  border: 1px solid var(--borda-suave);
+  border-radius: 16px;
+  overflow: hidden;
+  margin: 8px 0 16px;
+  box-shadow: var(--sombra);
+}
+
+.v-cabeca-marca > .v-logo-marca {
+  height: 88px;
+  border-bottom: 1px solid var(--borda-suave);
+}
+
+.v-cabeca-marca > .v-logo-marca img {
+  max-height: 40px;
+}
+
+.v-cabeca-marca > p {
+  margin: 12px 16px 0;
+  color: var(--texto-2);
+  font-size: 0.95rem;
+}
+
+.v-cabeca-marca > .v-cabeca-marca-frase {
+  color: var(--texto);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+section.v-cabeca-marca > .v-trilho {
+  margin: 0;
+  padding: 14px 16px 16px;
+}
+
+.v-area-marca {
+  flex-basis: 120px;
+}
+
+.v-area-marca .v-area-foto {
+  aspect-ratio: 2 / 1;
+  margin: 0;
+}
+
+/* Foto de produto do fabricante (fundo branco, peça inteira): sem corte. */
+.v-cartao-foto.produto img {
+  object-fit: contain;
+  padding: 4px;
+}

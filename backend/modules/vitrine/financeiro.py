@@ -3,7 +3,7 @@
 O app não tem chave do Omie nem acesso ao banco do financeiro (projetos separados, decisão de 27/11/2026). O financeiro
 expõe uma rota protegida por uma chave de serviço dada a este app:
 
-    GET {FINANCEIRO_URL}/api/app/produtos-autho/?marcas=FESTO,OMRON,LENZE,PIAB
+    GET {FINANCEIRO_URL}/api/app/produtos-autho/?marcas=FESTO,OMRON,LENZE,FLUKE,... (as marcas de `fabricantes.MARCAS_DO_PORTFOLIO`)
     Authorization: Bearer {FINANCEIRO_CHAVE_APP}
 
 Resposta (o mesmo formato do arquivo usado em --arquivo-autho):

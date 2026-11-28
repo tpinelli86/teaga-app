@@ -1,0 +1,829 @@
+{
+ "_fonte": "Folders das empresas (SharePoint Branding/Folders) e sites oficiais, lidos em 27/11/2026. Conteúdo revisável: edite aqui e rode importar_vitrine --grupo.",
+ "empresas": {
+  "bes": {
+   "frase": "Engenharia de automação sob medida.",
+   "sobre": "Encaixotamento, paletização e movimentação de caixas e pallets, do projeto ao suporte depois da partida."
+  },
+  "autho": {
+   "frase": "Clareza que move a indústria.",
+   "chamada": "Automação para a indústria que não pode parar.",
+   "sobre": "A Autho é uma distribuidora consultiva de produtos e equipamentos para automação industrial, com fabricantes líderes de mercado no portfólio. Nasceu em 2022 com o know-how de máquinas e equipamentos do Grupo Teagá e conecta aplicação, tecnologia e decisão técnica com mais segurança. Conta com engenharia de aplicação e laboratório para testar e validar soluções antes de chegarem à operação.",
+   "capa": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/06/quem-somos-autho.jpg",
+   "numeros": [
+    [
+     "8",
+     "marcas globais"
+    ],
+    [
+     "1.200+",
+     "clientes atendidos"
+    ],
+    [
+     "24 h",
+     "entrega do estoque local"
+    ]
+   ],
+   "contato": {
+    "whatsapp": "5512997009709",
+    "email": "vendas@autho.com.br",
+    "telefone": "08008324246",
+    "telefone_texto": "0800 832 4246",
+    "site": "https://www.autho.com.br/",
+    "cidades": [
+     "Taubaté",
+     "Goiânia",
+     "Campo Grande",
+     "Cuiabá",
+     "Buenos Aires"
+    ]
+   },
+   "marcas": [
+    {
+     "nome": "Festo",
+     "logo": "/marca/fabricantes/logo-festo.png",
+     "frase": "Líder em automação industrial.",
+     "sobre": "Reconhecida mundialmente como uma das principais referências em automação industrial, a Festo desenvolve tecnologias que impulsionam a eficiência, a produtividade e a inovação. Seu portfólio abrange automação elétrica, pneumática e de processos. Como parceira da Festo, a Autho oferece suporte especializado para a especificação, integração e aplicação de suas tecnologias.",
+     "linhas": [
+      {
+       "nome": "Automação Elétrica",
+       "descricao": "Controladores, sistemas de acionamento, componentes e dispositivos para conectividade, precisão e alto desempenho em projetos de automação industrial.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Festo-Automacao-eletrica.png"
+      },
+      {
+       "nome": "Automação Pneumática",
+       "descricao": "Linha completa de cilindros, válvulas, conexões, unidades de preparação de ar e demais componentes pneumáticos, com confiabilidade, eficiência e flexibilidade.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Festo-Pneumatica.png"
+      },
+      {
+       "nome": "Automação de Processos",
+       "descricao": "Válvulas, atuadores e tecnologias para controle de processos que contribuem para maior produtividade, redução de custos operacionais e mais confiabilidade.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Festo-Processos-de-Automacao-scaled.png"
+      }
+     ]
+    },
+    {
+     "nome": "Fluke",
+     "logo": "/marca/fabricantes/logo-fluke.png",
+     "frase": "Referência em instrumentos de medição.",
+     "sobre": "Reconhecida mundialmente por sua qualidade e inovação, a Fluke desenvolve soluções de teste, medição e calibração que ajudam profissionais e indústrias a manter a segurança, a confiabilidade e a eficiência de suas operações. Seus equipamentos são usados em manutenção, inspeção, diagnóstico e controle de qualidade em diversos setores industriais.",
+     "linhas": [
+      {
+       "nome": "Testes elétricos",
+       "descricao": "Instrumentos para medir, diagnosticar e fazer manutenção em sistemas elétricos, com mais segurança operacional, precisão nas análises e rapidez para detectar falhas.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Fluke-Teste-eletrico.png"
+      },
+      {
+       "nome": "Acústica e termografia",
+       "descricao": "Tecnologia acústica e imagens térmicas para detectar falhas antes que se tornem críticas, apoiando a manutenção preditiva e reduzindo paradas não programadas.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Fluke-Acustica-e-termografia-scaled.png"
+      },
+      {
+       "nome": "Calibração",
+       "descricao": "Equipamentos de alta precisão para calibrar e verificar instrumentos de medição, apoiando o cumprimento de normas técnicas e a rastreabilidade dos resultados.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Fluke-Calibracao-scaled.png"
+      }
+     ]
+    },
+    {
+     "nome": "Impaqt",
+     "logo": "/marca/fabricantes/logo-impaqt.png",
+     "frase": "Soluções plug-and-play para integração de processos.",
+     "sobre": "A Impaqt desenvolve soluções que simplificam a integração de robôs industriais e colaborativos aos processos produtivos. Com tecnologias plug-and-play, seus equipamentos tornam a automação mais rápida, flexível e eficiente, com mais produtividade e facilidade de implementação.",
+     "linhas": [
+      {
+       "nome": "Manipuladores a Vácuo",
+       "descricao": "Tecnologia de vácuo para pick-and-place em robôs industriais e colaborativos, com agilidade, precisão e confiabilidade no manuseio de peças de formatos e materiais diferentes.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Impaqt-Manipuladores-a-vacuo.png"
+      },
+      {
+       "nome": "Garras",
+       "descricao": "Garras leves e versáteis para manipular objetos com diferentes geometrias e superfícies, com alta precisão, segurança e desempenho.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Impaqt-Garras-.png"
+      },
+      {
+       "nome": "Base para Robô e Acessórios",
+       "descricao": "Estruturas, suportes e componentes que facilitam a instalação e integração de robôs em células de automação.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Impaqt-Base-p-robo-e-acessorios.png"
+      }
+     ]
+    },
+    {
+     "nome": "Lenze",
+     "logo": "/marca/fabricantes/logo-lenze.png",
+     "frase": "Fabricante de sistemas de acionamento e automação.",
+     "sobre": "A Lenze é uma fabricante de sistemas de acionamento e automação, com mais de 75 anos de experiência em soluções de motion control para máquinas e processos industriais. Oferece tecnologias integradas e acompanha seus clientes em todas as etapas da engenharia, do conceito à operação.",
+     "linhas": [
+      {
+       "nome": "Controle e visualização",
+       "descricao": "Controladores, PCs industriais, painéis web e monitores compatíveis com o sistema de automação e drives, garantindo integração e eficiência na operação.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Lenze-Controle-e-visualizacao.png"
+      },
+      {
+       "nome": "Servo drives e inversores",
+       "descricao": "Controle de movimento de um ou mais eixos e inversores de frequência que ajustam velocidade e torque com segurança.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Lenze-Servodrives-e-inversores-.png"
+      },
+      {
+       "nome": "Motoredutores e servomotores",
+       "descricao": "Motores com redutor síncrono e assíncrono, motores trifásicos para aplicações robustas e servomotores para aplicações sensíveis ou complexas.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Lenze-Motoredutores-e-servomotores.png"
+      }
+     ]
+    },
+    {
+     "nome": "Omron",
+     "logo": "/marca/fabricantes/logo-omron.png",
+     "frase": "Especialista em automação e robótica.",
+     "sobre": "Reconhecida mundialmente como uma das principais empresas de automação industrial, a Omron oferece soluções integradas para automação, robótica, sensoriamento e segurança industrial. Como parceira da Omron, a Autho oferece suporte especializado na especificação, integração e aplicação de suas tecnologias.",
+     "linhas": [
+      {
+       "nome": "Robótica",
+       "descricao": "Robôs industriais, robôs colaborativos (cobots) e soluções para automação de processos, para mais produtividade, flexibilidade e eficiência.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Omron-Robotica.png"
+      },
+      {
+       "nome": "Sensores",
+       "descricao": "Sensores de proximidade, fotoelétricos, fibra óptica, sistemas de visão e dispositivos inteligentes, com precisão, confiabilidade e controle.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Omron-Sensores.png"
+      },
+      {
+       "nome": "Segurança Industrial",
+       "descricao": "Controladores, sensores e dispositivos de segurança para proteger máquinas, equipamentos e operadores sem comprometer a eficiência.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Omron-Seguranca.png"
+      }
+     ]
+    },
+    {
+     "nome": "Qimarox",
+     "logo": "/marca/fabricantes/logo-qimarox.png",
+     "frase": "Transporte vertical e movimentação de produtos.",
+     "sobre": "A Qimarox é uma empresa holandesa especializada em soluções para movimentação vertical de produtos e pallets em ambientes industriais. Seus equipamentos integram processos de embalagem, logística e automação, com eficiência, otimização de espaço e confiabilidade.",
+     "linhas": [
+      {
+       "nome": "Transporte Vertical",
+       "descricao": "Elevação e descida de caixas, bandejas e produtos unitizados, com fluxo contínuo entre níveis da planta, alta performance, segurança e baixo consumo de energia.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Qimarox-Transporte-vertical.png"
+      },
+      {
+       "nome": "Transporte de Pallets",
+       "descricao": "Movimentação vertical de pallets completos, integrando produção, armazenagem e expedição com elevada capacidade operacional.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Qimarox-Transporte-de-pallets.png"
+      },
+      {
+       "nome": "Despaletização e Paletização",
+       "descricao": "Sistemas automatizados de paletização e despaletização que aumentam a produtividade e reduzem intervenções manuais no final de linha.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Qimarox-Despaletizacao-e-paletizacao.png"
+      }
+     ]
+    },
+    {
+     "nome": "Spirax Sarco",
+     "logo": "/marca/fabricantes/logo-spirax-sarco.png",
+     "frase": "Soluções industriais para sistemas de vapor.",
+     "sobre": "A Spirax Sarco é líder mundial em tecnologias para controle e uso eficiente de vapor e outros fluidos industriais. Com mais de um século de experiência, oferece soluções que otimizam processos, reduzem o consumo de energia e aumentam a confiabilidade operacional.",
+     "linhas": [
+      {
+       "nome": "Purgadores",
+       "descricao": "Dispositivos que removem condensado e gases dos sistemas de vapor, com mais eficiência energética e proteção dos equipamentos.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/SpiraxSarco-Purgadores.png"
+      },
+      {
+       "nome": "Válvulas",
+       "descricao": "Soluções para controle, regulagem e bloqueio de fluidos em processos industriais, com segurança, precisão e confiabilidade.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/SpiraxSarco-Valvulas.png"
+      },
+      {
+       "nome": "Acessórios",
+       "descricao": "Filtros, separadores e instrumentação para sistemas de vapor, que protegem equipamentos e otimizam processos.",
+       "imagem": ""
+      }
+     ]
+    },
+    {
+     "nome": "Wika",
+     "logo": "/marca/fabricantes/logo-wika.png",
+     "frase": "Instrumentação de precisão e medição industrial.",
+     "sobre": "A WIKA é uma empresa alemã, fundada em 1946, líder mundial em instrumentação para medição de pressão e temperatura, com atuação também em nível, vazão, força e calibração. Seus instrumentos ajudam a monitorar e controlar variáveis críticas para a segurança e a eficiência da operação.",
+     "linhas": [
+      {
+       "nome": "Pressão",
+       "descricao": "Manômetros, transmissores e pressostatos para medição e controle de pressão, com leitura confiável e segurança operacional.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Wika-Pressao-scaled.png"
+      },
+      {
+       "nome": "Temperatura",
+       "descricao": "Termômetros, termorresistências, termopares e transmissores para monitoramento preciso da temperatura em processos.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Wika-Temperatura-scaled.png"
+      },
+      {
+       "nome": "Nível",
+       "descricao": "Chaves, indicadores e transmissores de nível para controle de tanques e reservatórios, evitando transbordamentos e paradas não planejadas.",
+       "imagem": "https://e-crop.com.br/clientes/autho/wp-content/uploads/2026/11/Wika-Nivel-scaled.png"
+      },
+      {
+       "nome": "Calibração",
+       "descricao": "Calibradores e instrumentos de referência que garantem a exatidão das medições ao longo do tempo, apoiando manutenção, rastreabilidade e normas de qualidade.",
+       "imagem": ""
+      }
+     ]
+    }
+   ]
+  },
+  "multh": {
+   "frase": "Uma forma para avançar.",
+   "chamada": "Do desenho à peça pronta, tudo dentro de casa.",
+   "sobre": "A Multh é uma empresa de fabricação e montagem de metais para o mercado industrial, em Taubaté, SP. Reúne usinagem convencional e CNC, corte e dobra, caldeiraria e fabricação de roletes: o cliente fala com um fornecedor só, e a Multh conduz cada etapa até a entrega. A programação é feita no SolidCAM, integrado à plataforma 3DEXPERIENCE.",
+   "capa": "https://multh.com.br/img/fotos/servico-usinagem.jpg",
+   "numeros": [
+    [
+     "18",
+     "equipamentos entre usinagem, corte, dobra e solda"
+    ],
+    [
+     "4",
+     "processos de fabricação dentro de casa"
+    ],
+    [
+     "3.000 m²",
+     "de área de pré-montagem e montagem"
+    ],
+    [
+     "1",
+     "contato do pedido até a entrega"
+    ]
+   ],
+   "contato": {
+    "whatsapp": "5512988166467",
+    "email": "multh@multh.com.br",
+    "telefone": "08008324246",
+    "telefone_texto": "0800 832 4246",
+    "site": "https://multh.com.br/",
+    "cidades": [
+     "Taubaté, SP"
+    ]
+   },
+   "itens": [
+    {
+     "nome": "Usinagem",
+     "area": "Serviços",
+     "etiqueta": "Convencional e CNC, para peça unitária, lote e série.",
+     "descricao": "Convencional e CNC, para peça unitária, lote e série. Programação feita no SolidCAM, integrado à plataforma 3DEXPERIENCE.",
+     "beneficios": [
+      "Torneamento convencional",
+      "Fresamento convencional e CNC",
+      "Retificação",
+      "Roscamento",
+      "Peças unitárias, lotes e séries",
+      "Inspeção peça a peça pelo desenho"
+     ],
+     "especificacoes": [
+      [
+       "Torno 1",
+       "Magnum Cut FEL 2060 GNX: 1.500 mm entre pontas, 500 mm sobre o barramento, passagem de barra de 76 mm"
+      ],
+      [
+       "Torno 2",
+       "Magnum Cut FEL 1440: cerca de 1.000 mm entre pontas, 360 mm sobre o barramento"
+      ],
+      [
+       "Torno 3",
+       "Romi I 20: 1.500 mm entre pontas, passagem de barra de cerca de 40 mm"
+      ],
+      [
+       "Fresa 1",
+       "Ferramenteira Pinnacle PK FV2 V: mesa 1.245 × 228 mm, cursos 920 × 380 × 406 mm, cone ISO 30"
+      ],
+      [
+       "Fresa 2",
+       "Ferramenteira Veker VK 430 V: mesa 1.372 × 254 mm, cursos 940 × 415 × 406 mm, cone ISO 40, cabeçote articulado"
+      ],
+      [
+       "Fresa 3",
+       "Veker 4011"
+      ],
+      [
+       "CNC Cincinnati Arrow 1000 (3 eixos)",
+       "cursos 1.020 × 510 × 560 mm, cone 40, magazine de 21 ferramentas"
+      ],
+      [
+       "CNC Starpy",
+       "curso 1000 × 400 × 400 mm, avanço de corte 24.000 mm/min, 12.000 RPM"
+      ],
+      [
+       "Retífica tangencial manual Ferdimat TA31",
+       "capacidade 300 × 220 mm, mesa magnética 300 × 150 mm"
+      ],
+      [
+       "Braço rosqueador pneumático Roscamat 200",
+       "roscas de M2 a M10, alcance de 935 mm"
+      ]
+     ],
+     "imagens": [
+      "https://multh.com.br/img/fotos/servico-usinagem.jpg"
+     ]
+    },
+    {
+     "nome": "Corte e dobra",
+     "area": "Serviços",
+     "etiqueta": "Corte a laser e a plasma e dobra CNC.",
+     "descricao": "Corte a laser e a plasma e dobra CNC. A chapa sai pronta para seguir para a usinagem ou para a solda, sem trocar de fornecedor.",
+     "beneficios": [
+      "Corte a laser de chapas",
+      "Corte a plasma de chapas",
+      "Corte em serra de fita",
+      "Dobra CNC de 130 t, até 3200 mm"
+     ],
+     "especificacoes": [
+      [
+       "Serra de fita vertical Ronemak MSV 3",
+       "altura de corte 300 mm, garganta 480 mm, mesa 680 × 630 mm"
+      ],
+      [
+       "Corte plasma Plasmatop TOP 3000 (CNC 3 eixos)",
+       "mesa 1.500 × 3.000 mm, até 25 m/min, chapas de cerca de 0,5 a 19 mm"
+      ],
+      [
+       "Corte laser Trumpf TruMatic L 4050 (CO₂ 5 kW)",
+       "área 4.000 × 2.000 mm, troca automática de paletes; aço carbono até 25 mm, inox até 20 mm, alumínio até 12 mm"
+      ],
+      [
+       "",
+       "Dobradeira CNC Dardi, 5 eixos, 130 t, 3200 mm"
+      ]
+     ],
+     "imagens": [
+      "https://multh.com.br/img/fotos/servico-corte-dobra.jpg"
+     ]
+    },
+    {
+     "nome": "Caldeiraria e soldagem",
+     "area": "Serviços",
+     "etiqueta": "Estruturas e conjuntos soldados, da peça cortada à montagem final, em estações de solda de portes diferentes.",
+     "descricao": "Estruturas e conjuntos soldados, da peça cortada à montagem final, em estações de solda de portes diferentes.",
+     "beneficios": [
+      "Estruturas e conjuntos soldados",
+      "Soldagem de peças pequenas e de grande porte",
+      "Pré-montagem e montagem",
+      "Solda MIG/MAG",
+      "Lixamento, acabamento e polimento"
+     ],
+     "especificacoes": [
+      [
+       "",
+       "3 fontes Lincoln Electric Power Wave, digitais e multiprocesso (solda grande)"
+      ],
+      [
+       "",
+       "Fonte Lincoln Electric Powertec 305C, MIG/MAG de 300 A (solda pequena)"
+      ],
+      [
+       "",
+       "Área de pré-montagem e montagem de 3.000 m²"
+      ]
+     ],
+     "imagens": []
+    },
+    {
+     "nome": "Roletes",
+     "area": "Serviços",
+     "etiqueta": "Fabricação de roletes para transportadores e linhas de produção, feita com os processos da própria casa.",
+     "descricao": "Fabricação de roletes para transportadores e linhas de produção, feita com os processos da própria casa.",
+     "beneficios": [
+      "Roletes para transportadores",
+      "Fabricação sob medida, conforme o projeto",
+      "Do corte à montagem, no mesmo lugar"
+     ],
+     "especificacoes": [],
+     "imagens": []
+    }
+   ],
+   "setores": [
+    "Máquinas e equipamentos industriais",
+    "Automação e embalagens",
+    "Bens de consumo",
+    "Automotivo",
+    "Aeroespacial",
+    "Farmacêutico"
+   ]
+  },
+  "inthegra": {
+   "frase": "Conhecimento que se encaixa.",
+   "chamada": "Não alocamos gente. Alocamos conhecimento.",
+   "sobre": "A Inthegra aloca programadores, eletricistas, mecânicos e engenheiros para desenvolvimentos e instalações técnicas da indústria. Nasceu dentro do Grupo Teagá, no meio de automação, painéis e linhas que não podem parar, e leva esse conhecimento para dentro do time do cliente. Cada profissional é escolhido pela especialidade e validado pela prática, não só pelo currículo.",
+   "capa": "https://inthegra.ind.br/img/fachada.jpg",
+   "numeros": [
+    [
+     "3",
+     "localidades: Taubaté · Goiânia · Buenos Aires"
+    ],
+    [
+     "2",
+     "países: Brasil e Argentina"
+    ],
+    [
+     "5",
+     "empresas no grupo"
+    ],
+    [
+     "4",
+     "áreas técnicas"
+    ]
+   ],
+   "contato": {
+    "telefone": "08008324246",
+    "telefone_texto": "0800 832 4246",
+    "site": "https://inthegra.ind.br/",
+    "cidades": [
+     "Taubaté",
+     "Goiânia",
+     "Buenos Aires"
+    ]
+   },
+   "itens": [
+    {
+     "nome": "Programação e automação",
+     "area": "Quem alocamos",
+     "etiqueta": "Alocação de mão de obra técnica",
+     "descricao": "Programadores que entendem de chão de fábrica: da lógica ao comissionamento, com o sistema rodando na máquina e não só no papel.",
+     "beneficios": [
+      "CLP e IHM",
+      "Robótica industrial",
+      "Integração de sistemas",
+      "Comissionamento"
+     ],
+     "especificacoes": [],
+     "imagens": [
+      "https://inthegra.ind.br/img/supervisorio-ihm.jpg"
+     ]
+    },
+    {
+     "nome": "Elétrica e instalações",
+     "area": "Quem alocamos",
+     "etiqueta": "Alocação de mão de obra técnica",
+     "descricao": "Eletricistas que leem um diagrama como quem lê um livro e deixam a instalação pronta para operar.",
+     "beneficios": [
+      "Painéis elétricos",
+      "Cabeamento e infraestrutura",
+      "Instalação e partida",
+      "Manutenção elétrica"
+     ],
+     "especificacoes": [],
+     "imagens": [
+      "https://inthegra.ind.br/img/painel-eletrico.jpg"
+     ]
+    },
+    {
+     "nome": "Mecânica e montagem",
+     "area": "Quem alocamos",
+     "etiqueta": "Alocação de mão de obra técnica",
+     "descricao": "Mecânicos que ouvem a máquina antes do alarme: instalam, alinham, ajustam e mantêm equipamentos funcionando.",
+     "beneficios": [
+      "Montagem e instalação",
+      "Alinhamento e ajustes",
+      "Manutenção",
+      "Modernização de equipamentos"
+     ],
+     "especificacoes": [],
+     "imagens": []
+    },
+    {
+     "nome": "Engenharia e projetos",
+     "area": "Quem alocamos",
+     "etiqueta": "Alocação de mão de obra técnica",
+     "descricao": "Engenheiros que não fogem da obra: desenvolvem, detalham e conduzem o projeto técnico até a entrega.",
+     "beneficios": [
+      "Projeto elétrico e mecânico",
+      "Detalhamento",
+      "Gestão técnica de projetos",
+      "Apoio em campo"
+     ],
+     "especificacoes": [],
+     "imagens": []
+    },
+    {
+     "nome": "CLPs e controle",
+     "area": "Tecnologias",
+     "etiqueta": "Omron · Rockwell Automation · Siemens · Schneider Electric · Mitsubishi Electric · WEG",
+     "descricao": "Programação, comissionamento e manutenção de controladores em máquinas e linhas.",
+     "beneficios": [],
+     "especificacoes": [
+      [
+       "Marcas",
+       "Omron, Rockwell Automation, Siemens, Schneider Electric, Mitsubishi Electric, WEG"
+      ]
+     ],
+     "imagens": [
+      "https://inthegra.ind.br/img/painel-eletrico.jpg"
+     ]
+    },
+    {
+     "nome": "IHM e supervisório",
+     "area": "Tecnologias",
+     "etiqueta": "Omron · Rockwell Automation · Siemens · Schneider Electric",
+     "descricao": "Telas de operação, receitas, alarmes e supervisórios que o operador entende e a manutenção consegue diagnosticar.",
+     "beneficios": [],
+     "especificacoes": [
+      [
+       "Marcas",
+       "Omron, Rockwell Automation, Siemens, Schneider Electric"
+      ]
+     ],
+     "imagens": [
+      "https://inthegra.ind.br/img/supervisorio-ihm.jpg"
+     ]
+    },
+    {
+     "nome": "Robôs industriais",
+     "area": "Tecnologias",
+     "etiqueta": "KUKA · FANUC · ABB · Yaskawa",
+     "descricao": "Programação, integração e partida de robôs de seis eixos em paletização, manipulação, solda e montagem.",
+     "beneficios": [],
+     "especificacoes": [
+      [
+       "Marcas",
+       "KUKA, FANUC, ABB, Yaskawa"
+      ]
+     ],
+     "imagens": [
+      "https://inthegra.ind.br/img/kuka-paletizacao.jpg",
+      "https://inthegra.ind.br/img/fanuc-pick.jpg"
+     ]
+    },
+    {
+     "nome": "Robôs colaborativos",
+     "area": "Tecnologias",
+     "etiqueta": "Universal Robots · Omron · FANUC",
+     "descricao": "Cobots para paletização, alimentação de máquinas e embalagem, com a segurança bem projetada.",
+     "beneficios": [],
+     "especificacoes": [
+      [
+       "Marcas",
+       "Universal Robots, Omron, FANUC"
+      ]
+     ],
+     "imagens": [
+      "https://inthegra.ind.br/img/cobots-ur.jpg"
+     ]
+    },
+    {
+     "nome": "Robôs móveis, AMRs e inspeção",
+     "area": "Tecnologias",
+     "etiqueta": "Omron · MiR · Boston Dynamics",
+     "descricao": "AMRs para transporte interno e o Spot, da Boston Dynamics, para inspeção e captura de dados em áreas de difícil acesso.",
+     "beneficios": [],
+     "especificacoes": [
+      [
+       "Marcas",
+       "Omron, MiR, Boston Dynamics"
+      ]
+     ],
+     "imagens": [
+      "https://inthegra.ind.br/img/spot-perfil.jpg",
+      "https://inthegra.ind.br/img/spot-corredor.jpg"
+     ]
+    },
+    {
+     "nome": "Servoacionamentos e inversores",
+     "area": "Tecnologias",
+     "etiqueta": "Omron · Lenze · Siemens · WEG · SEW-Eurodrive · Yaskawa · Rockwell Automation",
+     "descricao": "Parametrização, sintonia e movimento sincronizado.",
+     "beneficios": [],
+     "especificacoes": [
+      [
+       "Marcas",
+       "Omron, Lenze, Siemens, WEG, SEW-Eurodrive, Yaskawa, Rockwell Automation"
+      ]
+     ],
+     "imagens": []
+    },
+    {
+     "nome": "Visão, sensores e segurança",
+     "area": "Tecnologias",
+     "etiqueta": "Omron · SICK · Keyence · Cognex · Pilz",
+     "descricao": "Câmeras de inspeção, sensores, cortinas de luz e relés de segurança.",
+     "beneficios": [],
+     "especificacoes": [
+      [
+       "Marcas",
+       "Omron, SICK, Keyence, Cognex, Pilz"
+      ]
+     ],
+     "imagens": []
+    },
+    {
+     "nome": "Pneumática e movimento linear",
+     "area": "Tecnologias",
+     "etiqueta": "Festo",
+     "descricao": "Válvulas, atuadores, eixos lineares e ilhas de válvulas.",
+     "beneficios": [],
+     "especificacoes": [
+      [
+       "Marcas",
+       "Festo"
+      ]
+     ],
+     "imagens": []
+    },
+    {
+     "nome": "Projeto, simulação e PLM",
+     "area": "Tecnologias",
+     "etiqueta": "Dassault Systèmes · SolidWorks · 3DEXPERIENCE",
+     "descricao": "Modelagem 3D, projeto mecânico e elétrico e gestão do ciclo de vida do produto.",
+     "beneficios": [],
+     "especificacoes": [
+      [
+       "Marcas",
+       "Dassault Systèmes, SolidWorks, 3DEXPERIENCE"
+      ]
+     ],
+     "imagens": []
+    },
+    {
+     "nome": "Robótica em campo: Spot",
+     "area": "Tecnologias",
+     "etiqueta": "Boston Dynamics",
+     "descricao": "O Spot, robô quadrúpede da Boston Dynamics, trabalha com scanner a laser dentro do Grupo Teagá: mapeamento 3D, inspeção em áreas de difícil acesso e rotas repetíveis. A Inthegra aloca o técnico que configura, opera e interpreta o que a máquina enxerga.",
+     "beneficios": [
+      "Mapeamento 3D",
+      "Inspeção em áreas de difícil acesso",
+      "Rotas repetíveis"
+     ],
+     "especificacoes": [],
+     "imagens": [
+      "https://inthegra.ind.br/img/spot-frente.jpg",
+      "https://inthegra.ind.br/img/spot-perfil.jpg",
+      "https://inthegra.ind.br/img/spot-corredor.jpg",
+      "https://inthegra.ind.br/img/spot-equipamento.jpg"
+     ]
+    }
+   ]
+  },
+  "vallenge": {
+   "frase": "Começo certo, caminho seguro.",
+   "chamada": "Cidade, meio ambiente e obra em um único caminho organizado.",
+   "sobre": "A Vallenge prepara o começo certo de cada empreendimento: traduz regras em passos claros, conecta estudos, projetos e licenças e acompanha cada etapa para que nada importante fique pelo caminho. Engenharia consultiva fundada em 2004, do diagnóstico e da viabilidade à aprovação, ao licenciamento e ao gerenciamento de obras.",
+   "capa": "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-banner-vallenge.webp",
+   "numeros": [
+    [
+     "1.000+",
+     "negócios no setor público e privado"
+    ],
+    [
+     "165+",
+     "municípios atendidos no Brasil"
+    ],
+    [
+     "R$ 6 bi",
+     "em investimentos nos projetos com participação"
+    ]
+   ],
+   "contato": {
+    "email": "contato@vallenge.com.br",
+    "telefone": "1236328318",
+    "telefone_texto": "(12) 3632-8318",
+    "site": "https://www.vallenge.com.br/",
+    "cidades": [
+     "Taubaté, SP"
+    ]
+   },
+   "itens": [
+    {
+     "nome": "Loteamento",
+     "area": "Desenvolvimento imobiliário",
+     "imagens": [
+      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-apoio-completo-seguranca.webp"
+     ],
+     "descricao": "Planejamento e desenvolvimento de áreas para criação de novos bairros, com infraestrutura adequada e acesso a serviços essenciais, visando o crescimento ordenado da cidade.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    },
+    {
+     "nome": "Condomínios",
+     "area": "Desenvolvimento imobiliário",
+     "imagens": [
+      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-apoio-completo-seguranca.webp"
+     ],
+     "descricao": "Planejamento e execução de empreendimentos residenciais ou comerciais com áreas comuns, assegurando a gestão eficiente dos recursos e o bem-estar dos moradores ou usuários.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    },
+    {
+     "nome": "Regularização fundiária",
+     "area": "Desenvolvimento imobiliário",
+     "imagens": [
+      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-inteligencia-publica.webp"
+     ],
+     "descricao": "Processo de legalização de terrenos e imóveis, garantindo a segurança jurídica e o acesso a serviços públicos essenciais, promovendo a inclusão social.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    },
+    {
+     "nome": "Plano Diretor",
+     "area": "Planos estratégicos",
+     "imagens": [
+      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-inteligencia-publica.webp"
+     ],
+     "descricao": "Instrumento legal que organiza o crescimento e o desenvolvimento sustentável de cidades, definindo diretrizes para o uso e ocupação do solo.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    },
+    {
+     "nome": "Plano de Saneamento e Macrodrenagem",
+     "area": "Planos estratégicos",
+     "imagens": [
+      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-inteligencia-publica.webp"
+     ],
+     "descricao": "Define diretrizes para a gestão de água, esgoto, resíduos e drenagem, prevenindo alagamentos e promovendo qualidade de vida.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    },
+    {
+     "nome": "Plano de Arborização",
+     "area": "Planos estratégicos",
+     "imagens": [
+      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-inteligencia-publica.webp"
+     ],
+     "descricao": "Planejamento, plantio e manejo das áreas verdes urbanas, promovendo o equilíbrio ambiental e a melhoria da qualidade de vida nas cidades.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    },
+    {
+     "nome": "Infraestrutura urbana",
+     "area": "Projetos e aprovações",
+     "imagens": [
+      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-corretor-viario.png"
+     ],
+     "descricao": "Planejamento e desenvolvimento de sistemas essenciais como redes de água, esgoto, drenagem, energia e mobilidade, garantindo o funcionamento adequado da cidade.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    },
+    {
+     "nome": "Projetos prediais",
+     "area": "Projetos e aprovações",
+     "imagens": [
+      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-corretor-viario.png"
+     ],
+     "descricao": "Projetos de construção e adequação de edificações, atendendo a normas técnicas e de segurança, com foco na funcionalidade e conforto dos espaços.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    },
+    {
+     "nome": "Parques urbanos",
+     "area": "Projetos e aprovações",
+     "imagens": [
+      "https://e-crop.com.br/clientes/vallenge/wp-content/uploads/2026/11/img-corretor-viario.png"
+     ],
+     "descricao": "Criação e implementação de áreas verdes e de lazer em ambientes urbanos, promovendo qualidade de vida e sustentabilidade ambiental.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    },
+    {
+     "nome": "Licenciamento ambiental",
+     "area": "Meio ambiente",
+     "imagens": [],
+     "descricao": "Processo legal e técnico que avalia e autoriza empreendimentos e atividades que possam impactar o meio ambiente, para que atendam às normas ambientais e minimizem impactos, em áreas urbanas ou rurais.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    },
+    {
+     "nome": "Outorga de recursos hídricos",
+     "area": "Meio ambiente",
+     "imagens": [],
+     "descricao": "Autorização para o uso de águas superficiais ou subterrâneas, garantindo que o uso seja sustentável e esteja em conformidade com as normas ambientais.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    },
+    {
+     "nome": "Gerenciamento e gestão de resíduos",
+     "area": "Meio ambiente",
+     "imagens": [],
+     "descricao": "Planejamento e implementação de estratégias para a gestão de resíduos sólidos, da construção civil e industriais, com foco na redução e destinação adequada.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    },
+    {
+     "nome": "Laudos de caracterização e supressão vegetal",
+     "area": "Meio ambiente",
+     "imagens": [],
+     "descricao": "Relatórios técnicos que avaliam a vegetação existente e autorizam a remoção ou compensação ambiental necessária para a execução de projetos.",
+     "etiqueta": "",
+     "beneficios": [],
+     "especificacoes": []
+    }
+   ]
+  }
+ }
+}

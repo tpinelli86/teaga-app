@@ -6,7 +6,12 @@ Regras conferidas em 27/11/2026, abrindo os sites:
 - Omron: o código do Omie vem sem os hífens do catálogo (NA57W001SV1 × NA5-7W001S-V1), mas a busca do site da Omron
   acha o produto e o datasheet nos dois formatos. Não há endereço direto pelo código; o link é a busca, e o comercial
   pode trocar pela página exata na revisão.
-- Lenze, Piab e as demais: sem regra por enquanto. O item fica sem datasheet até alguém informar o endereço.
+- Lenze, Fluke, Spirax Sarco, Wika, Qimarox e Impaqt: sem regra por enquanto. O item fica sem datasheet até alguém
+  informar o endereço.
+
+Marcas que a Autho distribui (site novo da Autho, 27/11/2026): Festo, Fluke, Impaqt, Lenze, Omron, Qimarox, Spirax
+Sarco e Wika. A Piab saiu do portfólio. O cadastro do Omie escreve algumas marcas de mais de um jeito (SPIRAXSARCO,
+QUIMAROX): a chave é o texto do Omie em maiúsculas; o valor, o nome que o portfólio mostra.
 
 O servidor não consegue conferir os links sozinho: o site da Festo recusa acesso automático (403). Por isso o vínculo
 automático é só uma sugestão, marcada como tal, e o item da Autho só vai ao ar depois da revisão.
@@ -17,7 +22,18 @@ from urllib.parse import quote
 
 from .models import ItemVitrine
 
-MARCAS_DO_PORTFOLIO = {"FESTO": "Festo", "OMRON": "Omron", "LENZE": "Lenze", "PIAB": "Piab"}
+MARCAS_DO_PORTFOLIO = {
+    "FESTO": "Festo",
+    "OMRON": "Omron",
+    "LENZE": "Lenze",
+    "FLUKE": "Fluke",
+    "SPIRAX SARCO": "Spirax Sarco",
+    "SPIRAXSARCO": "Spirax Sarco",
+    "WIKA": "Wika",
+    "QIMAROX": "Qimarox",
+    "QUIMAROX": "Qimarox",
+    "IMPAQT": "Impaqt",
+}
 
 
 def nome_da_marca(marca):
