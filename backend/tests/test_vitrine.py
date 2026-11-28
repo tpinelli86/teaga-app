@@ -2,7 +2,6 @@
 
 import gzip
 import json
-from urllib.parse import parse_qs, urlparse
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -191,33 +190,33 @@ def test_importa_a_autho_pelo_financeiro(settings, monkeypatch):
         def __exit__(self, *a):
             return False
 
-    bases = {
-        "AUTHO_CO_GO": {"9": {"codigo": "543306", "descricao": "PRODUTO DESCONTINUADO", "marca": "FESTO"}},
-        "AUTHO_VP": {"7": {"codigo": "543306", "descricao": "Cilindro compacto", "marca": "FESTO"}},
-    }
-
     def abrir(pedido, timeout, context):
         pedidos.append(pedido)
-        base = parse_qs(urlparse(pedido.full_url).query).get("base", [""])[0]
-        if not base:  # primeiro o índice: bases e vendidos
-            corpo = {"bases": list(bases), "vendidos_12m": ["543306"]}
-        else:
-            corpo = {"cadastros": {base: bases[base]}}
+        if pedido.full_url.endswith("/vendidos/"):
+            corpo = {"vendidos_12m": ["543306"]}
+        else:  # a lista já vem consolidada pelo financeiro: uma linha por marca e código
+            corpo = {
+                "campos": ["codigo", "descricao", "marca", "familia"],
+                "produtos": [
+                    ["543306", "Cilindro compacto", "FESTO", "Festo - Atuadores"],
+                    ["E39F1", "PRODUTO DESCONTINUADO", "OMRON", ""],
+                    ["X1", "Ventosa", "PIAB", ""],
+                ],
+            }
         return Resposta(json.dumps(corpo).encode())
 
     monkeypatch.setattr(financeiro.urllib.request, "urlopen", abrir)
     cadastros, vendidos = financeiro.produtos_autho()
-    assert pedidos[0].full_url == "https://financeiro.exemplo/api/app/produtos-autho/?"
+    assert [p.full_url for p in pedidos] == [
+        "https://financeiro.exemplo/api/app/produtos-autho/",
+        "https://financeiro.exemplo/api/app/produtos-autho/vendidos/",
+    ]
     assert pedidos[0].get_header("Authorization") == "Bearer chave-de-teste"
     assert pedidos[0].get_header("Accept-encoding") == "gzip"
-    r = autho.importar(cadastros, vendidos)  # uma base por pedido, a VP chega por último
-    assert [parse_qs(urlparse(p.full_url).query)["base"][0] for p in pedidos[1:]] == ["AUTHO_CO_GO", "AUTHO_VP"]
-    assert parse_qs(urlparse(pedidos[1].full_url).query)["marcas"] == [
-        "FESTO,OMRON,LENZE,FLUKE,SPIRAX SARCO,SPIRAXSARCO,WIKA,QIMAROX,QUIMAROX,IMPAQT"
-    ]
-    assert r["candidatos"] == 1 and r["vendidos_12m"] == 1
+    r = autho.importar(cadastros, vendidos)
+    assert r["candidatos"] == 1 and r["vendidos_12m"] == 1  # descontinuado e Piab fora
     item = ItemVitrine.objects.get(codigo="543306")
-    assert not item.publicado and item.nome == "Cilindro compacto"  # vale a VP, mesmo chegando depois
+    assert not item.publicado and item.familia == "Festo - Atuadores"
 
 
 def test_sem_conexao_com_o_financeiro_a_importacao_avisa(settings):
@@ -225,7 +224,7 @@ def test_sem_conexao_com_o_financeiro_a_importacao_avisa(settings):
     with pytest.raises(financeiro.FinanceiroIndisponivel):
         financeiro.produtos_autho()
     with pytest.raises(financeiro.FinanceiroIndisponivel):
-        financeiro.ler_resposta({"produtos": []})
+        financeiro.ler_resposta({"itens": []})
 
 
 @pytest.fixture
