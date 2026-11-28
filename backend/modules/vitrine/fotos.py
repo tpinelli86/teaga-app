@@ -78,6 +78,21 @@ def numeros_com_foto_festo(html=None):
     return numeros
 
 
+def baixar_foto_festo(numero):
+    """Bytes da foto da Festo pelo número de peça, com o certificado intermediário que o servidor da Festo não manda.
+
+    Existe para o Omie: ele baixa a foto da URL que recebe e não consegue abrir o servidor da Festo (falta o
+    intermediário; teste de 28/11/2026). O app serve a mesma foto num endereço próprio, só de números de peça."""
+    if not re.fullmatch(r"\d{3,9}", numero or ""):
+        raise FonteIndisponivel("Número de peça inválido.")
+    pedido = urllib.request.Request(f"{FESTO_PASTA}{numero}.jpg", headers={"User-Agent": _AGENTE})
+    try:
+        with urllib.request.urlopen(pedido, timeout=60, context=_contexto()) as resposta:
+            return resposta.read(5_000_000)
+    except OSError as e:
+        raise FonteIndisponivel(f"Foto da Festo indisponível: {e}") from None
+
+
 def _foto_do_robo(item):
     return not item.imagens or all(str(i).startswith(FESTO_PASTA) for i in item.imagens)
 

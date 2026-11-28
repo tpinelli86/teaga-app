@@ -366,6 +366,15 @@ def test_fotos_da_festo_pela_lista_do_servidor_sem_trocar_a_foto_do_comercial():
     assert sem_foto.imagens == [] and manual.imagens == ["https://exemplo.com/foto-do-comercial.jpg"]
     assert fotos.aplicar_festo(set())["mudaram"] == 1  # foto que sumiu do servidor sai do item
 
+    # para o Omie a foto da Festo sai pelo endereço do app (o Omie não abre o servidor da Festo)
+    fotos.aplicar_festo({"19208"})
+    lista = APIClient().get("/api/vitrine/fotos-autho/").json()["fotos"]
+    assert lista["19208"] == "http://testserver/api/vitrine/foto-festo/19208.jpg"
+    assert lista["184588"] == "https://exemplo.com/foto-do-comercial.jpg"
+    with pytest.raises(fotos.FonteIndisponivel):
+        fotos.baixar_foto_festo("../etc")  # só número de peça
+    assert APIClient().get("/api/vitrine/foto-festo/abc.jpg").status_code == 404
+
 
 SERIE_OMRON = """<h1 class="x">E3X-NA</h1>
 <img src="https://x.tinifycdn.com/images/e3x-na_img_prod.jpg?resize.width=450"><img src="https://x.tinifycdn.com/images/e3x-na_img_prod.jpg">

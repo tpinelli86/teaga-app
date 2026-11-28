@@ -16,4 +16,5 @@ urlpatterns = [
     path("api/vitrine/busca/", vitrine.busca, name="vitrine-busca"),
     path("api/vitrine/itens/<int:pk>/", vitrine.item, name="vitrine-item"),
     path("api/vitrine/fotos-autho/", vitrine.fotos_autho, name="vitrine-fotos-autho"),
+    path("api/vitrine/foto-festo/<str:numero>.jpg", vitrine.foto_festo, name="vitrine-foto-festo"),
 ]

@@ -1,12 +1,13 @@
 """API aberta do portfólio do grupo: sem login, só leitura, com limite de consultas por endereço."""
 
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
-from . import consulta
+from . import consulta, fotos
 from .models import EmpresaDoGrupo
 
 
@@ -62,4 +63,21 @@ def fotos_autho(request):
     """Foto de cada produto da Autho (código do Omie → endereço da foto), de todo o cadastro, publicado ou não: o
     financeiro lê esta lista para gravar a foto no cadastro do Omie das bases da Autho (decisão de 28/11/2026). Só
     endereços públicos de foto dos fabricantes; nada de preço ou estoque."""
-    return _cache(Response({"fotos": consulta.fotos_autho()}), segundos=3600)
+    # A foto da Festo vai pelo endereço do próprio app: o Omie não consegue baixar do servidor da Festo.
+    base = request.build_absolute_uri("/api/vitrine/foto-festo/")
+    fotos_ = {
+        codigo: (f"{base}{url[len(fotos.FESTO_PASTA) :]}" if url.startswith(fotos.FESTO_PASTA) else url)
+        for codigo, url in consulta.fotos_autho().items()
+    }
+    return _cache(Response({"fotos": fotos_}), segundos=3600)
+
+
+def foto_festo(request, numero):
+    """A foto da Festo servida pelo app (para o Omie conseguir baixar). Só número de peça; nada mais passa por aqui."""
+    try:
+        dados = fotos.baixar_foto_festo(numero)
+    except fotos.FonteIndisponivel:
+        raise Http404 from None
+    resposta = HttpResponse(dados, content_type="image/jpeg")
+    resposta["Cache-Control"] = "public, max-age=86400"
+    return resposta
