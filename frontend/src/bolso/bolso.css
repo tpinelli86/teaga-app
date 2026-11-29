@@ -1276,3 +1276,121 @@ body.b-com-abas .v-rodape {
 .b-sem-folga {
   padding-top: 0;
 }
+
+/* ---------- Comitês (Etapa 4): só leitura, o que foi fechado no financeiro ---------- */
+
+.b-pilha {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+a.b-lista-botao,
+a.b-recado-botao {
+  color: inherit;
+  text-decoration: none;
+}
+
+.b-selo.ruim {
+  background: var(--ruim-claro);
+  color: var(--ruim);
+}
+
+.b-selo.bom {
+  background: var(--verde-claro);
+  color: var(--verde-texto);
+}
+
+.b-selo.alerta {
+  background: var(--alerta-claro);
+  color: var(--alerta);
+}
+
+.b-lista-cab .b-selo {
+  align-self: center;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  padding: 1px 8px;
+}
+
+.b-linha-fraca {
+  color: var(--texto-2);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.b-cab-projeto {
+  display: grid;
+  gap: 2px;
+}
+
+.b-cab-projeto h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.b-cab-projeto p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.b-avanco {
+  display: grid;
+  gap: 6px;
+}
+
+.b-texto-livre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+
+.b-tocavel {
+  cursor: pointer;
+}
+
+.b-par-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borda-suave);
+  font-size: 0.92rem;
+}
+
+.b-cronograma {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--borda-suave);
+  background: #fff;
+}
+
+.b-comentario {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--azul);
+  border-radius: 0 10px 10px 0;
+  background: var(--fundo-alt);
+  font-size: 0.88rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.b-comentario small {
+  color: var(--texto-2);
+}
+
+@media (prefers-color-scheme: dark) {
+  .b-comentario {
+    border-left-color: var(--verde);
+  }
+}
+
+/* sete abas (Direção e Controladoria com os Comitês): rótulo um pouco menor para caber em 375 px */
+.b-abas[style*='repeat(7'] .b-aba {
+  font-size: 0.62rem;
+  letter-spacing: -0.01em;
+}

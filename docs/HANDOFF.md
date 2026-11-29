@@ -1,5 +1,54 @@
 # Handoff — App do Grupo Teagá
 
+## Entrega 4: comitês de Projetos e de S&OP (29/11/2026)
+
+Desenho aprovado pelo Thomaz em 29/11/2026: https://claude.ai/artifact/7Ez5Sfv3jDVsfAMpCnVo7S. Só leitura e só o que foi
+fechado no financeiro; nada se digita no app.
+
+**Implementado**
+- Aba "Comitês" (`#/comites`, a última das abas), para quem vê algum comitê no financeiro: Projetos (Direção,
+  Controladoria e papel Portfólio) e S&OP (Direção, Controladoria e papel S&OP). "Projetos | S&OP" no topo só para quem
+  vê os dois. A Direção fica com 7 abas: com 7, o rótulo fica um pouco menor e cabe em 375 px.
+  Tela em `frontend/src/bolso/Comites.tsx`, carregada só quando usada.
+- Comitê de Projetos (`#/comites/projetos[/<reunião>]`): troca por reunião (quinzenal), só as fechadas; 4 números
+  (faturado e gasto no mês, a investir, desvio da base 0 com quantos projetos acima), projetos detalhados com desvio
+  em cor, avanço e alerta, e os pequenos projetos numa lista à parte. Projeto
+  (`#/comites/projetos/<reunião>/<projeto>`): contrato, a faturar, total e desvio (com a variação desde a reunião
+  anterior), avanço, alertas, custos por componente (toque abre CMV, provisão, a aprovar, RCs e CMV não planejado), o
+  que mudou desde a reunião anterior, faturamento previsto × realizado, pedidos, cronograma (a imagem só abre quando
+  pedida, pode ter 3 MB), observações e "Acumulado de hoje ›".
+- Convive com a tela Projetos (Orçamento › Projetos) sem repetir números: o comitê mostra o que a reunião viu; a tela
+  Projetos, o acumulado de hoje. "Acumulado de hoje ›" abre `#/orcamento/projetos/<empresa>/<código>` (a tela Projetos
+  já com o projeto aberto) e o projeto na tela Projetos ganha "Última reunião: R12 · desvio … ›" para quem vê o comitê.
+- Comitê de S&OP (`#/comites/sop[/<AAAA-MM>]`): só os meses fechados; recorte (Autho BR por padrão, unidades, equipes,
+  vendedores); 4 números (faturado × orçamento vigente, vendido × planejado, carteira com o previsto no mês, em
+  atraso); faturado × orçamento por marca com o comentário do comitê; e cada parte do PDF numa folha que sobe de baixo
+  (vendas × planejamento, projeção, previsão e atrasos, refaturamentos, devoluções, fornecedores atrasados, lead time),
+  com os comentários.
+- Seta de voltar só no detalhe do projeto; trocar de comitê, reunião ou mês não é "entrar".
+- Repasse (`modules/bolso`): liberadas `app/bolso/comites/(projetos|sop)/` e
+  `app/bolso/comites/projetos/<n>/<n>/(cronograma/)`. Fechar e reabrir comitê não passam (testado).
+- No financeiro (branch `app/comites`): botão "Fechar o comitê" no S&OP, foto da reunião de projetos com a
+  configuração do dia e as rotas de leitura (ver o HANDOFF de lá).
+
+**Verificado (local)**: 54 testes no app (novos: rotas dos comitês passam; fechar comitê e caminho fora da lista não),
+ruff, `tsc -b`, build e oxlint. Ponta a ponta com financeiro local (branch `app/comites`) num banco vazio com dados
+fictícios (3 reuniões, a última aberta; S&OP de setembro e outubro fechados) e sessão de teste assinada por segredo
+local: telas em 375 px sem rolagem lateral, como Direção (7 abas, Projetos e S&OP) e como papel Portfólio (só
+Portfólio e Comitês, sem S&OP). Não conferi com os dados reais: a leitura da cópia local de produção foi bloqueada
+nesta sessão. O login Microsoft de verdade só dá para conferir depois de publicar.
+
+**Para publicar**
+1. App primeiro (ele só mostra a aba quando o financeiro a devolver em `/app/bolso/eu/`).
+2. Financeiro depois (branch `app/comites`: migração `sop.0004_comite_fechado`, rotas `api/app/bolso/comites/...` e
+   `api/sop/comite/<mês>/(fechar|reabrir)/`).
+3. Fechar no financeiro o comitê de S&OP de outubro (ou o último apresentado) para ele aparecer no app.
+
+**Falta**
+- Conferir com dados reais depois de publicar: as reuniões de projetos já fechadas aparecem, mas com o budget, a base 0
+  e a situação do cadastro atual (a foto só passa a guardá-los nas reuniões fechadas daqui para frente).
+- Os comitês de S&OP anteriores à entrega não têm foto: só aparecem se alguém os fechar agora (com os números de hoje).
+
 
 ## Todo o cadastro da Autho e famílias (28/11/2026)
 

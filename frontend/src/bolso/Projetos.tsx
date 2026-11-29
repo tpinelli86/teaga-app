@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Aviso, Carregando, Chip, Folha, Kpi, Lista, Origem, Secao } from './Comum'
 import { moeda, moedaCheia, num, quando, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
+import { useSessao } from './sessao'
 
 // Projetos de bolso (B&S, Multh, Vallenge…): o acumulado de cada projeto, sem budget, decisão do Thomaz (28/11/2026).
 // Gasto: o que foi lançado no centro de custo do projeto, a mesma base do Acompanhamento do orçamento, em todos os anos
@@ -39,10 +40,33 @@ const normalizar = (texto: string) =>
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
 
+type DoComite = {
+  reunioes: { id: number; numero: number }[]
+  reuniao: { reuniao: { id: number; numero: number }; projetos: { id: number; codigo: string; desvio: Valor }[] } | null
+}
+
+// Quem vê o comitê de Projetos: o projeto aponta para a última reunião fechada em que apareceu.
+function UltimaReuniao({ codigo }: { codigo: string }) {
+  const { dados } = useLeitura<DoComite>(enderecoDe('app/bolso/comites/projetos/'))
+  const r = dados?.reuniao
+  const no = r?.projetos.find((x) => x.codigo === codigo)
+  if (!r || !no) return null
+  const desvio = num(no.desvio)
+  return (
+    <a className="b-recado b-recado-botao" href={`#/comites/projetos/${r.reuniao.id}/${no.id}`}>
+      Última reunião: R{r.reuniao.numero}
+      {desvio !== null ? ` · desvio ${moeda(desvio)}` : ''} ›
+    </a>
+  )
+}
+
 function DetalheDoProjeto({ p, aoFechar }: { p: Projeto; aoFechar: () => void }) {
+  const sessao = useSessao()
+  const veComite = sessao.estado === 'dentro' && !!sessao.perfil.comites?.projetos
   return (
     <Folha titulo={p.nome} aoFechar={aoFechar}>
       <span className="b-rotulo">{p.codigo} · acumulado</span>
+      {veComite && <UltimaReuniao codigo={p.codigo} />}
       <div className="b-kpis">
         <Kpi rotulo="Faturado" valor={moeda(p.faturado)} nota="notas ligadas ao projeto" />
         <Kpi rotulo="Gasto" valor={moeda(p.gasto)} nota="lançado no centro de custo" />
@@ -98,8 +122,9 @@ function DetalheDoProjeto({ p, aoFechar }: { p: Projeto; aoFechar: () => void })
   )
 }
 
-export function TelaProjetos() {
-  const [empresa, definirEmpresa] = useState<string | undefined>()
+export function TelaProjetos({ empresaInicial, abrir }: { empresaInicial?: string; abrir?: string }) {
+  const [empresa, definirEmpresa] = useState<string | undefined>(empresaInicial)
+  const [pedidoAtendido, definirPedidoAtendido] = useState(!abrir)
   const [escolher, definirEscolher] = useState(false)
   const [busca, definirBusca] = useState('')
   const [quantos, definirQuantos] = useState(PASSO)
@@ -114,6 +139,9 @@ export function TelaProjetos() {
   }, [dados, busca])
 
   const desde = (ano?: number | null) => (ano ? `desde ${ano}` : 'sem dados')
+  // vindo do comitê: abre o projeto pedido assim que a lista chegar
+  const pedido = !pedidoAtendido ? (dados?.projetos?.find((p) => p.codigo === abrir) ?? null) : null
+  const exibido = aberto ?? pedido
 
   return (
     <main className="v-pagina b-tela">
@@ -195,7 +223,15 @@ export function TelaProjetos() {
           {carregando && <p className="v-nota">Atualizando…</p>}
         </>
       )}
-      {aberto && <DetalheDoProjeto p={aberto} aoFechar={() => definirAberto(null)} />}
+      {exibido && (
+        <DetalheDoProjeto
+          p={exibido}
+          aoFechar={() => {
+            definirAberto(null)
+            definirPedidoAtendido(true)
+          }}
+        />
+      )}
       {escolher && dados && (
         <Folha titulo="Projetos de" aoFechar={() => definirEscolher(false)}>
           <div className="b-opcoes">

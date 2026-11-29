@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
 // O endereço e a chave pública vêm do servidor do app (/api/bolso/configuracao/) e são feitos para ficar no navegador.
 // O token da pessoa vai junto em cada leitura; quem decide o que ela vê é o financeiro (abas em /app/bolso/eu/).
 
-export type Aba = 'dre' | 'orcamento' | 'metas' | 'vendas' | 'estoque'
+export type Aba = 'dre' | 'orcamento' | 'metas' | 'vendas' | 'estoque' | 'comites'
 
 export type Perfil = {
   nome: string
@@ -13,6 +13,7 @@ export type Perfil = {
   abas: Aba[]
   vendas_proprias: boolean
   projetos: boolean // vê a aba Projetos do financeiro (empresas por projeto)
+  comites?: { projetos: boolean; sop: boolean } // quais comitês fechados vê (Etapa 4)
   anos: number[] // anos orçamentários do financeiro, do mais recente
   ano_padrao: number
 }

@@ -63,6 +63,10 @@ def test_repassa_a_leitura_com_o_token_da_pessoa_e_sem_a_chave_do_app(financeiro
         "app/bolso/estoque/fichas/",
         "app/bolso/estoque/pedidos/",
         "app/bolso/estoque/pedido/",
+        "app/bolso/comites/projetos/",
+        "app/bolso/comites/projetos/12/345/",
+        "app/bolso/comites/projetos/12/345/cronograma/",
+        "app/bolso/comites/sop/",
     ],
 )
 def test_leituras_da_lista_passam(financeiro, caminho):
@@ -88,6 +92,9 @@ def test_repassa_os_filtros_da_consulta(financeiro):
         "app/produtos-autho/",  # rota da chave de serviço
         "app/bolso/eu/../../folha/2027/",
         "app/bolso/estoque/valores/",  # só as leituras de estoque da lista
+        "sop/comite/2026-10/fechar/",  # o app não fecha nem reabre comitê
+        "app/bolso/comites/projetos/12/",  # só a lista e o projeto da reunião
+        "app/bolso/comites/outro/",
     ],
 )
 def test_so_passam_as_leituras_da_lista(financeiro, caminho):
