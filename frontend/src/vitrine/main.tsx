@@ -7,6 +7,7 @@ import './vitrine.css'
 import '../bolso/bolso.css'
 import { iniciarSessao } from '../bolso/sessao'
 import { Vitrine } from './Vitrine'
+import { vigiarVersao } from './versao'
 
 // Sem sinal na visita: o aparelho guarda o que já foi visto (ver public/portfolio/sw.js).
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
@@ -15,6 +16,8 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 // Login Microsoft do Financeiro no bolso (some sem configuração: o app continua só portfólio)
 iniciarSessao()
+// ao voltar para o app, pega a versão nova se houver (sem precisar fechar o app)
+vigiarVersao()
 
 createRoot(document.getElementById('vitrine')!).render(
   <StrictMode>

@@ -13,12 +13,13 @@ import {
 } from './api'
 import { Abas, BotaoConta, ComLogin, NOMES_DAS_ABAS, TelaEntrar } from '../bolso/Comum'
 import { useSessao, type Aba } from '../bolso/sessao'
+import { carregarParte } from './versao'
 
 // Telas com login: baixadas só quando alguém entra nelas
-const TelaDre = lazy(() => import('../bolso/Dre').then((m) => ({ default: m.TelaDre })))
-const TelaOrcamento = lazy(() => import('../bolso/Orcamento').then((m) => ({ default: m.TelaOrcamento })))
-const TelaMetas = lazy(() => import('../bolso/Metas').then((m) => ({ default: m.TelaMetas })))
-const TelaVendas = lazy(() => import('../bolso/Vendas').then((m) => ({ default: m.TelaVendas })))
+const TelaDre = lazy(carregarParte(() => import('../bolso/Dre').then((m) => ({ default: m.TelaDre }))))
+const TelaOrcamento = lazy(carregarParte(() => import('../bolso/Orcamento').then((m) => ({ default: m.TelaOrcamento }))))
+const TelaMetas = lazy(carregarParte(() => import('../bolso/Metas').then((m) => ({ default: m.TelaMetas }))))
+const TelaVendas = lazy(carregarParte(() => import('../bolso/Vendas').then((m) => ({ default: m.TelaVendas }))))
 
 // Portfólio do grupo, aberto (sem login). Feito para o vendedor abrir na frente do cliente: busca grande na entrada,
 // empresas e áreas com foto, ficha do produto que abre no vídeo (ou na foto), código que se copia com um toque e a

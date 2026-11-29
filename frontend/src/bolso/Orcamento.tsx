@@ -3,6 +3,7 @@ import { Aviso, Barra, Carregando, Chip, Folha, Kpi, Origem, Secao, Segmentado }
 import { MESES, MESES_CURTOS, moeda, moedaCheia, num, pct, quando, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
 import { useSessao } from './sessao'
+import { carregarParte } from '../vitrine/versao'
 
 // Acompanhamento do orçamento de bolso: gastos realizados + comprometidos × budget vigente. É a rota da própria tela do
 // financeiro (Painel de custos), com o escopo de quem pergunta aplicado lá. Filtros num menu que sobe de baixo, cada
@@ -30,7 +31,7 @@ type Lancamentos = {
   grupos: { empresa: string; mes: string; area: string; fornecedor: string; tipo: string; total: string; itens: Lancamento[] }[]
 }
 
-const Projetos = lazy(() => import('./Projetos').then((m) => ({ default: m.TelaProjetos })))
+const Projetos = lazy(carregarParte(() => import('./Projetos').then((m) => ({ default: m.TelaProjetos }))))
 
 type Filtros = { empresas: string[]; areas: string[]; meses: number[] }
 type Favorito = { nome: string; filtros: Filtros }

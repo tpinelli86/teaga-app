@@ -69,6 +69,10 @@ Pedido do Thomaz: trazer do financeiro o que faltava, com o melhor critério de 
   faturado (canceladas e devoluções). O vendedor de empresa por projeto vê "Minha comissão no mês". Na Autho não há
   comissão: o financeiro não calcula comissão realizada lá, e o app não inventa regra.
 - Metas: empresas sem budget de faturamento nem faturado saem da lista e viram uma nota.
+- Versão nova sem fechar o app (`frontend/src/vitrine/versao.ts`): no iPhone o app da tela inicial fica aberto em
+  segundo plano e mostrava a versão antiga. Ao voltar para ele depois de 30 s, confere se a página publicada aponta
+  para outro pacote e recarrega (no máximo uma vez por minuto); parte carregada sob demanda que sumiu do servidor
+  também recarrega em vez de quebrar.
 - Repasse: mais duas leituras liberadas (`acompanhamento-orcamento/<ano>/lancamentos/`, `app/bolso/projetos/<ano>/`).
 
 **Verificado (local)**: 37 testes no app, suíte do financeiro inteira, ruff, `tsc -b`, build e oxlint; telas
