@@ -688,13 +688,16 @@ function TelaInicio() {
             Automação, distribuição e engenharia <span>num só lugar.</span>
           </h2>
           <CampoBusca q="" grande />
-          {dados && dados.marcas.length > 0 && (
+          {dados && dados.marcas.some((m) => m.itens > 0) && (
             <div className="v-sugestoes">
-              {dados.marcas.slice(0, 5).map((m) => (
-                <a key={m.nome} href={linkDaMarca(m)}>
-                  {m.nome}
-                </a>
-              ))}
+              {/* todas as marcas com produto, na ordem do grupo; a fila corre para o lado no celular */}
+              {dados.marcas
+                .filter((m) => m.itens > 0)
+                .map((m) => (
+                  <a key={m.nome} href={linkDaMarca(m)}>
+                    {m.nome}
+                  </a>
+                ))}
             </div>
           )}
           {dados && (

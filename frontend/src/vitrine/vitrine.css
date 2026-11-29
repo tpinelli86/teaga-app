@@ -247,12 +247,20 @@ img {
 
 .v-sugestoes {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin: 12px -16px 0;
+  padding: 0 16px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.v-sugestoes::-webkit-scrollbar {
+  display: none;
 }
 
 .v-sugestoes a {
+  flex: 0 0 auto;
+  white-space: nowrap;
   min-height: 36px;
   display: inline-flex;
   align-items: center;
