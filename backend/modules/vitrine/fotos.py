@@ -35,6 +35,7 @@ Lenze, Spirax Sarco e Wika não têm foto por código.
 import json
 import re
 import ssl
+import urllib.parse
 import urllib.request
 from functools import cache
 from pathlib import Path
@@ -91,6 +92,44 @@ def baixar_foto_festo(numero):
             return resposta.read(5_000_000)
     except OSError as e:
         raise FonteIndisponivel(f"Foto da Festo indisponível: {e}") from None
+
+
+# Fotos que o app entrega ao Omie (decisão de 28/11/2026). O Omie não baixou a foto da Festo (certificado) nem as da
+# Omron (3.840 px, PNG). O app baixa do fabricante, converte para JPEG de até 1.000 px e entrega num endereço próprio.
+HOSTS_PARA_OMIE = ("ftp.festo.com", "tinifycdn.com", "media.fluke.com", "files.omron.eu")
+LADO_MAXIMO = 1000
+
+
+def serve_para_omie(url):
+    """A foto é de um fabricante conhecido? (só essas passam pelo app; foto posta à mão vai como está)."""
+    host = urllib.parse.urlsplit(url or "").hostname or ""
+    return url.startswith("https://") and any(host == h or host.endswith("." + h) for h in HOSTS_PARA_OMIE)
+
+
+def foto_para_omie(url):
+    """Bytes JPEG (até 1.000 px, fundo branco onde era transparente) da foto do fabricante."""
+    from io import BytesIO
+
+    from PIL import Image
+
+    if not serve_para_omie(url):
+        raise FonteIndisponivel("Foto fora dos fabricantes conhecidos.")
+    pedido = urllib.request.Request(url, headers={"User-Agent": _AGENTE})
+    try:
+        with urllib.request.urlopen(pedido, timeout=60, context=_contexto()) as resposta:
+            dados = resposta.read(15_000_000)
+        imagem = Image.open(BytesIO(dados))
+        imagem.thumbnail((LADO_MAXIMO, LADO_MAXIMO))
+        if imagem.mode in ("RGBA", "LA", "P"):
+            imagem = imagem.convert("RGBA")
+            fundo = Image.new("RGB", imagem.size, (255, 255, 255))
+            fundo.paste(imagem, mask=imagem.getchannel("A"))
+            imagem = fundo
+        saida = BytesIO()
+        imagem.convert("RGB").save(saida, "JPEG", quality=85, optimize=True)
+        return saida.getvalue()
+    except (OSError, ValueError) as e:
+        raise FonteIndisponivel(f"Foto indisponível: {e}") from None
 
 
 def _foto_do_robo(item):

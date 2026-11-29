@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
 from . import consulta, fotos
-from .models import EmpresaDoGrupo
+from .models import EmpresaDoGrupo, ItemVitrine
 
 
 class ConsultaAberta(AnonRateThrottle):
@@ -63,13 +63,27 @@ def fotos_autho(request):
     """Foto de cada produto da Autho (código do Omie → endereço da foto), de todo o cadastro, publicado ou não: o
     financeiro lê esta lista para gravar a foto no cadastro do Omie das bases da Autho (decisão de 28/11/2026). Só
     endereços públicos de foto dos fabricantes; nada de preço ou estoque."""
-    # A foto da Festo vai pelo endereço do próprio app: o Omie não consegue baixar do servidor da Festo.
-    base = request.build_absolute_uri("/api/vitrine/foto-festo/")
+    # Foto de fabricante vai pelo endereço do próprio app, em JPEG de até 1.000 px: o Omie não baixou a da Festo
+    # (certificado) nem as grandes ou em PNG da Omron. Foto posta à mão pelo comercial vai como está.
+    base = request.build_absolute_uri("/api/vitrine/foto-omie/")
     fotos_ = {
-        codigo: (f"{base}{url[len(fotos.FESTO_PASTA) :]}" if url.startswith(fotos.FESTO_PASTA) else url)
-        for codigo, url in consulta.fotos_autho().items()
+        codigo: (f"{base}{pk}.jpg" if fotos.serve_para_omie(url) else url)
+        for codigo, (pk, url) in consulta.fotos_autho().items()
     }
     return _cache(Response({"fotos": fotos_}), segundos=3600)
+
+
+def foto_omie(request, pk):
+    """A foto do produto da Autho em JPEG de até 1.000 px, para o Omie baixar. Só itens da Autho com foto de fabricante."""
+    item = get_object_or_404(ItemVitrine.objects.only("imagens"), pk=pk, empresa=EmpresaDoGrupo.AUTHO)
+    url = item.imagens[0] if item.imagens else ""
+    try:
+        dados = fotos.foto_para_omie(url)
+    except fotos.FonteIndisponivel:
+        raise Http404 from None
+    resposta = HttpResponse(dados, content_type="image/jpeg")
+    resposta["Cache-Control"] = "public, max-age=86400"
+    return resposta
 
 
 def foto_festo(request, numero):

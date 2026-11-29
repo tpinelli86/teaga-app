@@ -14,7 +14,9 @@ import re
 import ssl
 import sys
 import time
+import urllib.parse
 import urllib.request
+from pathlib import Path
 
 AGENTE = "TeagaPortfolio/1.0 (portfolio do Grupo Teaga)"
 MAPA = "https://www.fluke.com/pt-br/sitemap-pt-br-products.xml"
@@ -30,6 +32,7 @@ def _contexto():
 
 
 def ler(url):
+    url = urllib.parse.quote(url, safe=":/?&=%#")  # há endereços com acento ou travessão no mapa do site
     pedido = urllib.request.Request(url, headers={"User-Agent": AGENTE})
     with urllib.request.urlopen(pedido, timeout=60, context=_contexto()) as r:
         return r.read().decode("utf-8", "replace")
@@ -60,19 +63,29 @@ def ler_pagina(url, pagina):
 
 
 def main(destino):
+    """Grava o andamento a cada 100 páginas em <destino>.parcial e retoma dele se a leitura cair no meio."""
+    parcial = Path(str(destino) + ".parcial")
+    estado = json.loads(parcial.read_text(encoding="utf-8")) if parcial.exists() else {"lidas": [], "indice": {}}
+    lidas, indice = set(estado["lidas"]), estado["indice"]
     urls = paginas_de_produto(ler(MAPA))
-    indice, falhas = {}, 0
+    falhas = 0
     for n, url in enumerate(urls, start=1):
+        if url in lidas:
+            continue
         try:
             for part, dados in ler_pagina(url, ler(url)):
                 indice.setdefault(part, dados)
-        except OSError:
+        except Exception as erro:  # noqa: BLE001 (uma página ruim não derruba a leitura)
             falhas += 1
+            print(f"falhou {url}: {erro}", flush=True)
+        lidas.add(url)
         if n % 100 == 0:
+            parcial.write_text(json.dumps({"lidas": sorted(lidas), "indice": indice}), encoding="utf-8")
             print(f"{n}/{len(urls)} páginas, {len(indice)} itens, {falhas} falhas", flush=True)
         time.sleep(1)
     with open(destino, "w", encoding="utf-8") as f:
         json.dump(dict(sorted(indice.items())), f, ensure_ascii=False, separators=(",", ":"))
+    parcial.unlink(missing_ok=True)
     print(f"{len(urls)} páginas, {len(indice)} itens, {falhas} falhas")
 
 
