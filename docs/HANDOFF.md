@@ -62,8 +62,10 @@ Pedido do Thomaz: trazer do financeiro o que faltava, com o melhor critério de 
   ponto vermelho ou verde ao lado da linha mostra se ela está pior ou melhor que o budget.
 - Orçamento: tocar numa área ou linha abre fornecedores e pedidos (realizado detalhado e pedidos de compra em aberto,
   marcados), com "Filtrar a tela por esta área". Quem vê projetos ganha "Gastos | Projetos" no topo.
-- Projetos (empresas por projeto): receita, custo incorrido e descarga no ano, por projeto, com barra contra o
-  budget até o mês; o detalhe abre os componentes (produto, pessoas, gerais). Custo incorrido e descarga separados.
+- Projetos (empresas por projeto), refeito no mesmo dia a pedido do Thomaz (os números do BES1925 não batiam): sem
+  budget, o acumulado de cada projeto em todos os anos que o financeiro tem. Gasto = o lançado no centro de custo do
+  projeto, a base do Acompanhamento do orçamento (não a DRE); faturado = notas ligadas ao projeto. Busca por código
+  ou nome; o detalhe abre por ano e o gasto por linha; o lançado sem de-para fica fora, à parte.
 - Vendas: a parte "Clientes" virou "Detalhes" (clientes, marcas ou projetos, vendedores, comissões do mês, prazos,
   estados, produto e serviço). O Resumo mostra o budget do mês em cada versão (quando houve revisão) e as notas fora do
   faturado (canceladas e devoluções). O vendedor de empresa por projeto vê "Minha comissão no mês". Na Autho não há
