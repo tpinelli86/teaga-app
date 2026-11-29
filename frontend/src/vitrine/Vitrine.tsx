@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
   vitrine,
   type Busca,
@@ -11,6 +11,14 @@ import {
   type ResumoItem,
   type Video,
 } from './api'
+import { Abas, BotaoConta, ComLogin, NOMES_DAS_ABAS, TelaEntrar } from '../bolso/Comum'
+import { useSessao, type Aba } from '../bolso/sessao'
+
+// Telas com login: baixadas só quando alguém entra nelas
+const TelaDre = lazy(() => import('../bolso/Dre').then((m) => ({ default: m.TelaDre })))
+const TelaOrcamento = lazy(() => import('../bolso/Orcamento').then((m) => ({ default: m.TelaOrcamento })))
+const TelaMetas = lazy(() => import('../bolso/Metas').then((m) => ({ default: m.TelaMetas })))
+const TelaVendas = lazy(() => import('../bolso/Vendas').then((m) => ({ default: m.TelaVendas })))
 
 // Portfólio do grupo, aberto (sem login). Feito para o vendedor abrir na frente do cliente: busca grande na entrada,
 // empresas e áreas com foto, ficha do produto que abre no vídeo (ou na foto), código que se copia com um toque e a
@@ -36,6 +44,10 @@ type Rota =
   | { tela: 'busca'; q: string; empresa: string; marca: string; area: string }
   | { tela: 'item'; id: number }
   | { tela: 'empresa'; empresa: Empresa }
+  | { tela: 'bolso'; aba: Aba } // Financeiro no bolso: telas com login Microsoft
+  | { tela: 'entrar' }
+
+const ABAS_DO_BOLSO: Aba[] = ['dre', 'orcamento', 'metas', 'vendas']
 
 function lerRota(): Rota {
   const hash = window.location.hash.replace(/^#\/?/, '')
@@ -43,6 +55,8 @@ function lerRota(): Rota {
   const partes = caminho.split('/').filter(Boolean)
   if (partes[0] === 'item' && Number(partes[1])) return { tela: 'item', id: Number(partes[1]) }
   if (partes[0] === 'empresa' && EMPRESAS.includes(partes[1] as Empresa)) return { tela: 'empresa', empresa: partes[1] as Empresa }
+  if (ABAS_DO_BOLSO.includes(partes[0] as Aba)) return { tela: 'bolso', aba: partes[0] as Aba }
+  if (partes[0] === 'entrar') return { tela: 'entrar' }
   if (partes[0] === 'busca') {
     const p = new URLSearchParams(consulta)
     return { tela: 'busca', q: p.get('q') ?? '', empresa: p.get('empresa') ?? '', marca: p.get('marca') ?? '', area: p.get('area') ?? '' }
@@ -132,7 +146,7 @@ function CampoBusca({ q, grande }: { q: string; grande?: boolean }) {
   )
 }
 
-function Topo({ q, comBusca, voltar }: { q: string; comBusca: boolean; voltar: boolean }) {
+function Topo({ q, comBusca, voltar, titulo = 'Portfólio' }: { q: string; comBusca: boolean; voltar: boolean; titulo?: string }) {
   return (
     <header className={`v-topo${comBusca ? '' : ' so-marca'}`}>
       <div className="v-topo-linha">
@@ -148,7 +162,8 @@ function Topo({ q, comBusca, voltar }: { q: string; comBusca: boolean; voltar: b
         <a href="#/" className="v-marca" aria-label="Início do portfólio">
           <img src="/marca/teaga-horizontal-fundo-escuro.png" alt="Grupo Teagá" />
         </a>
-        <span className="v-titulo">Portfólio</span>
+        <span className="v-titulo">{titulo}</span>
+        <span className="b-direita">{titulo !== 'Entrar' && <BotaoConta />}</span>
       </div>
       {comBusca && <CampoBusca q={q} />}
     </header>
@@ -1260,13 +1275,32 @@ function TelaItem({ id }: { id: number }) {
 
 export function Vitrine() {
   const rota = useRota()
+  const sessao = useSessao()
   const q = rota.tela === 'busca' ? rota.q : ''
+  const titulo = rota.tela === 'bolso' ? NOMES_DAS_ABAS[rota.aba] : rota.tela === 'entrar' ? 'Entrar' : 'Portfólio'
+  // abas embaixo só para quem entrou; somem na ficha do produto, que tem a barra "Enviar ao cliente"
+  const comAbas = sessao.estado === 'dentro' && rota.tela !== 'item' && rota.tela !== 'entrar'
   useEffect(() => {
-    if (rota.tela !== 'item' && rota.tela !== 'empresa') document.title = 'Portfólio — Grupo Teagá'
-  }, [rota])
+    if (rota.tela === 'bolso') document.title = `${titulo} — Grupo Teagá`
+    else if (rota.tela !== 'item' && rota.tela !== 'empresa') document.title = 'Portfólio — Grupo Teagá'
+  }, [rota, titulo])
+  useEffect(() => {
+    document.body.classList.toggle('b-com-abas', comAbas)
+  }, [comAbas])
   return (
     <>
-      <Topo q={q} comBusca={rota.tela === 'busca'} voltar={rota.tela !== 'inicio'} />
+      <Topo q={q} comBusca={rota.tela === 'busca'} voltar={rota.tela !== 'inicio' && rota.tela !== 'bolso'} titulo={titulo} />
+      {rota.tela === 'entrar' && <TelaEntrar />}
+      {rota.tela === 'bolso' && (
+        <ComLogin key={rota.aba} aba={rota.aba}>
+          <Suspense fallback={<Carregando />}>
+            {rota.aba === 'dre' && <TelaDre />}
+            {rota.aba === 'orcamento' && <TelaOrcamento />}
+            {rota.aba === 'metas' && <TelaMetas />}
+            {rota.aba === 'vendas' && <TelaVendas />}
+          </Suspense>
+        </ComLogin>
+      )}
       {rota.tela === 'inicio' && <TelaInicio />}
       {rota.tela === 'busca' && <TelaBusca q={rota.q} empresa={rota.empresa} marca={rota.marca} area={rota.area} />}
       {rota.tela === 'item' && <TelaItem key={rota.id} id={rota.id} />}
@@ -1274,6 +1308,7 @@ export function Vitrine() {
       <footer className={`v-rodape${rota.tela === 'item' ? ' com-barra' : ''}`}>
         Grupo Teagá · Inteligência aplicada; indústria conectada.
       </footer>
+      {comAbas && <Abas atual={rota.tela === 'bolso' ? rota.aba : 'portfolio'} />}
     </>
   )
 }

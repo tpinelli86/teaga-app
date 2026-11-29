@@ -23,3 +23,7 @@ services:
         sync: false
       - key: FINANCEIRO_CHAVE_APP # chave de serviço que o financeiro deu a este app (só leitura)
         sync: false
+      - key: SUPABASE_URL # login Microsoft: o mesmo projeto Supabase do financeiro (https://<projeto>.supabase.co)
+        sync: false
+      - key: SUPABASE_CHAVE_PUBLICA # chave pública (publishable) do Supabase do financeiro; não é segredo
+        sync: false

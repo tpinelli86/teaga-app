@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "modules.core",
     "modules.vitrine",
+    "modules.bolso",
 ]
 
 MIDDLEWARE = [
@@ -139,3 +140,8 @@ REST_FRAMEWORK = {
 # Sem as duas, a importação da Autho pede um arquivo (--arquivo-autho). A chave nunca vai para o navegador.
 FINANCEIRO_URL = env("FINANCEIRO_URL", "").rstrip("/")
 FINANCEIRO_CHAVE_APP = env("FINANCEIRO_CHAVE_APP", "")
+
+# Login Microsoft (entrega 2): o mesmo Supabase do financeiro. O endereço e a chave pública (publishable) são feitos
+# para ficar no navegador; nenhum segredo do Supabase fica neste app. Sem eles, o "Entrar" não aparece.
+SUPABASE_URL = env("SUPABASE_URL", "").rstrip("/")
+SUPABASE_CHAVE_PUBLICA = env("SUPABASE_CHAVE_PUBLICA", "")

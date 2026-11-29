@@ -1,5 +1,55 @@
 # Handoff — App do Grupo Teagá
 
+## Entrega 2: login Microsoft e Financeiro no bolso (28/11/2026)
+
+Navegação e login aprovados pelo Thomaz em 28/11/2026 (esboços: https://claude.ai/artifact/G77kDM2UKvBs7NW2qwQJju).
+
+**Implementado**
+- Entrada: o app continua abrindo no portfólio, sem login. No topo, um "Entrar" discreto; depois do login, as iniciais
+  da pessoa (toque: nome, e-mail e Sair). Abas embaixo só para quem entrou: Portfólio · DRE · Orçamento · Metas ·
+  Vendas, só as que o financeiro libera (vendedor: Portfólio, Metas e Vendas). Somem na ficha do produto, que tem a
+  barra "Enviar ao cliente". Rotas `#/dre`, `#/orcamento`, `#/metas`, `#/vendas`, `#/entrar`.
+- Login: o mesmo Supabase do financeiro (provedor Microsoft, contas da empresa), fluxo PKCE (a volta traz `?code=` e
+  não mexe nas rotas `#/`). `GET /api/bolso/configuracao/` dá ao navegador só o endereço e a chave pública do Supabase
+  (`SUPABASE_URL`, `SUPABASE_CHAVE_PUBLICA`); sem eles o "Entrar" nem aparece. A biblioteca do login e as telas novas só
+  são baixadas quando usadas: o portfólio aberto não ficou mais pesado.
+- `modules/bolso`: `GET /api/financeiro/<caminho>` repassa ao financeiro o token da própria pessoa, só GET, só uma
+  lista fechada de leituras (`app/bolso/...`, `acompanhamento-orcamento/<ano>/`, `vendas/...`). Sem a chave de serviço,
+  sem banco, `no-store`, sem registrar o corpo. Gravar pelo app é impossível. O service worker não guarda nada disso.
+- Telas (celular primeiro, 4 números grandes em cima e o detalhe embaixo), em `frontend/src/bolso/`:
+  - DRE: troca de mês deslizando ou nas setas; Mês, Acumulado e 12 meses; empresa ou consolidado no menu que sobe de
+    baixo; toque na linha mostra budget, diferença, variação e p.p.
+  - Orçamento: filtros (ano, empresa, área, meses) no menu de baixo, etiquetas com ×, favoritos guardados só no
+    aparelho; por mês, por área (toque filtra) e por linha da DRE, com a marca de onde o ano deveria estar.
+  - Metas: meta × faturado, falta e quanto precisa por mês até dezembro contra a média do ano; por empresa, com os
+    vendedores; o vendedor vê a dele.
+  - Vendas: Resumo (faturado, vendido × S&OP, carteira, budget e necessário por dia útil), Semanas (faturado na semana,
+    por dia, carteira por semana de previsão), Carteira (por mês de previsão e maiores pedidos), Clientes (clientes,
+    marcas ou projetos e vendedores, faturado ou vendido) e Ano (budget, faturado, S&OP e vendido). O vendedor vê só o
+    que é dele.
+- O que o financeiro devolve fica só na memória enquanto o app está aberto; "Sair" apaga a sessão do aparelho.
+
+**Verificado (local)**: 34 testes (9 novos do repasse: token da pessoa e não a chave, filtros repassados, só a lista,
+nada além de GET, sem login não sai, status do financeiro, financeiro fora do ar), ruff, `tsc -b` + build, oxlint.
+Ponta a ponta: financeiro local (branch `app/financeiro-no-bolso`, dados fictícios) + servidor do app + telas, com
+sessão de teste assinada por um segredo local; conferido em 375 px como Direção (DRE e acumulado batem com o
+acompanhamento do financeiro) e como vendedor (só as abas e os números dele; DRE fechada); sem rolagem lateral.
+O login Microsoft de verdade só dá para conferir depois de publicar (passos abaixo).
+
+**Para publicar**
+1. Financeiro primeiro (rotas `api/app/bolso/...`).
+2. Supabase do financeiro → Authentication → URL Configuration → Redirect URLs: incluir
+   `https://<endereço do app>/portfolio/` (o retorno do login). Nada muda no registro da Microsoft.
+3. Render, serviço `teaga-app`: `SUPABASE_URL` e `SUPABASE_CHAVE_PUBLICA` com os mesmos valores do financeiro
+   (`VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`). `FINANCEIRO_URL` já existe.
+4. Entrar com a conta da empresa e conferir as abas de cada papel.
+
+**Falta**
+- Login Microsoft de verdade em produção (depois dos passos acima).
+- "12 meses" da DRE só aparece quando o realizado do ano anterior estiver completo no financeiro.
+- Vendas: ainda fora da versão de bolso as comissões, prazos, estados, evolução do orçamento e notas fora do
+  faturamento da tela do financeiro.
+
 ## Entrega 1.2: folders, páginas de Multh, Inthegra e Vallenge, datasheet Festo e Omron (28/11/2026)
 
 - Folders oficiais em PDF (SharePoint Branding/Arquivos/Folders: Grupo Teagá, B&S, Autho, Multh, Inthegra, Vallenge)
