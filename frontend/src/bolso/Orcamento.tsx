@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Aviso, Barra, Carregando, Chip, Folha, Kpi, Origem, Secao } from './Comum'
-import { MESES_CURTOS, moeda, num, pct, quando, type Valor } from './formato'
+import { lazy, Suspense, useState } from 'react'
+import { Aviso, Barra, Carregando, Chip, Folha, Kpi, Origem, Secao, Segmentado } from './Comum'
+import { MESES, MESES_CURTOS, moeda, moedaCheia, num, pct, quando, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
 import { useSessao } from './sessao'
 
@@ -20,7 +20,17 @@ type Painel = {
   por_mes: (Soma & { mes: number })[]
   por_area: (Soma & { area: string })[]
   por_categoria: (Soma & { categoria: string })[]
+  matriz: { grupo: string; linhas: { linha: string; nome: string }[] }[]
 }
+
+type Lancamento = { tipo: string; categoria: string; competencia: string; fornecedor: string; pedido: string; documento: string; observacao: string; valor: string }
+type Lancamentos = {
+  total: string
+  cortado: boolean
+  grupos: { empresa: string; mes: string; area: string; fornecedor: string; tipo: string; total: string; itens: Lancamento[] }[]
+}
+
+const Projetos = lazy(() => import('./Projetos').then((m) => ({ default: m.TelaProjetos })))
 
 type Filtros = { empresas: string[]; areas: string[]; meses: number[] }
 type Favorito = { nome: string; filtros: Filtros }
@@ -116,7 +126,111 @@ function Meses({ por_mes }: { por_mes: Painel['por_mes'] }) {
   )
 }
 
+// O que forma um valor do painel: fornecedor, mês e pedido (só o realizado detalhado e as provisões têm esse detalhe).
+function DetalheDoGasto({ ano, filtros, recorte, titulo, aoFechar, aoFiltrar }: {
+  ano: number
+  filtros: Filtros
+  recorte: { areas?: string[]; linha?: string }
+  titulo: string
+  aoFechar: () => void
+  aoFiltrar?: () => void
+}) {
+  const [aberto, definirAberto] = useState<number | null>(null)
+  const { dados, erro, carregando, recarregar } = useLeitura<Lancamentos>(
+    enderecoDe(`acompanhamento-orcamento/${ano}/lancamentos/`, {
+      empresas: filtros.empresas,
+      areas: recorte.areas ?? filtros.areas,
+      meses: filtros.meses.map(String),
+      linha: recorte.linha,
+    }),
+  )
+  return (
+    <Folha titulo={titulo} aoFechar={aoFechar}>
+      {carregando && !dados && <Carregando />}
+      {erro && !dados && <Aviso texto={erro} tentar={recarregar} />}
+      {dados && (
+        <>
+          <div className="b-destaque">
+            <b className="b-num">{moeda(dados.total)}</b>
+            <span>gasto e comprometido neste recorte</span>
+          </div>
+          {dados.grupos.length === 0 ? (
+            <p className="v-nota">
+              Sem lançamentos detalhados neste recorte. O realizado que veio agregado do Omie não tem fornecedor nem pedido.
+            </p>
+          ) : (
+            <ul className="b-fornecedores">
+              {dados.grupos.slice(0, 40).map((g, i) => (
+                <li key={`${g.fornecedor}-${g.mes}-${g.area}-${g.tipo}`}>
+                  <button onClick={() => definirAberto(aberto === i ? null : i)} aria-expanded={aberto === i}>
+                    <span className="b-forn-nome">
+                      <strong>{g.fornecedor === '—' ? 'Sem fornecedor informado' : g.fornecedor}</strong>
+                      <small>
+                        {MESES[Number(g.mes.slice(5)) - 1]} · {g.area}
+                        {g.tipo === 'Provisão' && <em className="b-selo">pedido em aberto</em>}
+                      </small>
+                    </span>
+                    <span className="b-num">{moeda(g.total)}</span>
+                  </button>
+                  {aberto === i && (
+                    <ul className="b-itens">
+                      {g.itens.map((item, j) => (
+                        <li key={j}>
+                          <div className="b-lista-cab">
+                            <span>{item.pedido.startsWith('(') ? 'Sem pedido de compra' : `Pedido ${item.pedido}`}</span>
+                            <span className="b-num">{moedaCheia(item.valor)}</span>
+                          </div>
+                          <small>{[item.categoria, item.documento && `doc. ${item.documento}`, item.observacao].filter(Boolean).join(' · ')}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {dados.cortado && <p className="v-nota">Mostrando os maiores lançamentos. A lista completa está no financeiro.</p>}
+          <p className="v-nota">Folha, comissões e viagens não mostram fornecedor, como no financeiro.</p>
+        </>
+      )}
+      {aoFiltrar && (
+        <button className="v-botao secundario" onClick={aoFiltrar}>
+          Filtrar a tela por esta área
+        </button>
+      )}
+    </Folha>
+  )
+}
+
 export function TelaOrcamento() {
+  const sessao = useSessao()
+  const [parte, definirParte] = useState<'gastos' | 'projetos'>('gastos')
+  const comProjetos = sessao.estado === 'dentro' && sessao.perfil.projetos
+  if (!comProjetos) return <Gastos />
+  return (
+    <>
+      <div className="v-pagina b-tela b-tela-topo">
+        <Segmentado
+          valor={parte}
+          aoMudar={definirParte}
+          opcoes={[
+            { valor: 'gastos', nome: 'Gastos' },
+            { valor: 'projetos', nome: 'Projetos' },
+          ]}
+        />
+      </div>
+      {parte === 'gastos' ? (
+        <Gastos />
+      ) : (
+        <Suspense fallback={<Carregando />}>
+          <Projetos />
+        </Suspense>
+      )}
+    </>
+  )
+}
+
+function Gastos() {
   const sessao = useSessao()
   const perfil = sessao.estado === 'dentro' ? sessao.perfil : null
   const [ano, definirAno] = useState(() => perfil?.ano_padrao ?? new Date().getFullYear())
@@ -124,6 +238,7 @@ export function TelaOrcamento() {
   const [rascunho, definirRascunho] = useState<Filtros>(VAZIO)
   const [abrir, definirAbrir] = useState(false)
   const [favoritos, definirFavoritos] = useState<Favorito[]>(lerFavoritos)
+  const [detalhe, definirDetalhe] = useState<{ titulo: string; areas?: string[]; linha?: string; area?: string } | null>(null)
   const endereco = enderecoDe(`acompanhamento-orcamento/${ano}/`, {
     empresas: filtros.empresas,
     areas: filtros.areas,
@@ -204,12 +319,38 @@ export function TelaOrcamento() {
             itens={dados.por_area}
             marca={marca}
             nome={(i) => String(i.area)}
-            aoTocar={(area) => !filtros.areas.includes(area) && definirFiltros({ ...filtros, areas: [...filtros.areas, area] })}
+            aoTocar={(area) => definirDetalhe({ titulo: area, areas: [area], area })}
           />
           <Secao>Por linha da DRE</Secao>
-          <Linhas itens={dados.por_categoria} marca={marca} nome={(i) => String(i.categoria)} />
+          <Linhas
+            itens={dados.por_categoria}
+            marca={marca}
+            nome={(i) => String(i.categoria)}
+            aoTocar={(nome) => {
+              const linha = dados.matriz.flatMap((g) => g.linhas).find((l) => l.nome === nome)?.linha
+              if (linha !== undefined) definirDetalhe({ titulo: nome, linha })
+            }}
+          />
+          <p className="v-nota">Toque numa área ou linha para ver fornecedores e pedidos.</p>
           {carregando && <p className="v-nota">Atualizando…</p>}
         </>
+      )}
+      {detalhe && (
+        <DetalheDoGasto
+          ano={ano}
+          filtros={filtros}
+          recorte={{ areas: detalhe.areas, linha: detalhe.linha }}
+          titulo={detalhe.titulo}
+          aoFechar={() => definirDetalhe(null)}
+          aoFiltrar={
+            detalhe.area && !filtros.areas.includes(detalhe.area)
+              ? () => {
+                  definirFiltros({ ...filtros, areas: [...filtros.areas, detalhe.area!] })
+                  definirDetalhe(null)
+                }
+              : undefined
+          }
+        />
       )}
       {abrir && (
         <Folha titulo="Filtros" aoFechar={() => definirAbrir(false)}>

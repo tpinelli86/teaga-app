@@ -12,6 +12,7 @@ export type Perfil = {
   email: string
   abas: Aba[]
   vendas_proprias: boolean
+  projetos: boolean // vê a aba Projetos do financeiro (empresas por projeto)
   anos: number[] // anos orçamentários do financeiro, do mais recente
   ano_padrao: number
 }

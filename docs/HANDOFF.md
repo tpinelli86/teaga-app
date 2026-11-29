@@ -52,6 +52,28 @@ O login Microsoft de verdade só dá para conferir depois de publicar (passos ab
 - Vendas: ainda fora da versão de bolso as comissões, prazos, estados, evolução do orçamento e notas fora do
   faturamento da tela do financeiro.
 
+## Entrega 2.1: detalhe das telas do Financeiro no bolso (28/11/2026)
+
+Pedido do Thomaz: trazer do financeiro o que faltava, com o melhor critério de usabilidade.
+
+- DRE: a linha "Fora da DRE ou sem de-para" não aparece mais (como na tela do financeiro). Vira uma nota no fim
+  ("¹ Fora da DRE em abril: R$ 25 mil ›") que abre os grupos com o motivo e as categorias. Tocar numa linha abre um
+  painel com o valor, o budget, a diferença, a variação, os p.p. e as categorias que formam a linha (a soma bate). Um
+  ponto vermelho ou verde ao lado da linha mostra se ela está pior ou melhor que o budget.
+- Orçamento: tocar numa área ou linha abre fornecedores e pedidos (realizado detalhado e pedidos de compra em aberto,
+  marcados), com "Filtrar a tela por esta área". Quem vê projetos ganha "Gastos | Projetos" no topo.
+- Projetos (empresas por projeto): receita, custo incorrido e descarga no ano, por projeto, com barra contra o
+  budget até o mês; o detalhe abre os componentes (produto, pessoas, gerais). Custo incorrido e descarga separados.
+- Vendas: a parte "Clientes" virou "Detalhes" (clientes, marcas ou projetos, vendedores, comissões do mês, prazos,
+  estados, produto e serviço). O Resumo mostra o budget do mês em cada versão (quando houve revisão) e as notas fora do
+  faturado (canceladas e devoluções). O vendedor de empresa por projeto vê "Minha comissão no mês". Na Autho não há
+  comissão: o financeiro não calcula comissão realizada lá, e o app não inventa regra.
+- Metas: empresas sem budget de faturamento nem faturado saem da lista e viram uma nota.
+- Repasse: mais duas leituras liberadas (`acompanhamento-orcamento/<ano>/lancamentos/`, `app/bolso/projetos/<ano>/`).
+
+**Verificado (local)**: 37 testes no app, suíte do financeiro inteira, ruff, `tsc -b`, build e oxlint; telas
+conferidas em 375 px (sem rolagem lateral), como Direção e vendedor; o vendedor recebe 403 em projetos e lançamentos.
+
 ## Entrega 1.2: folders, páginas de Multh, Inthegra e Vallenge, datasheet Festo e Omron (28/11/2026)
 
 - Folders oficiais em PDF (SharePoint Branding/Arquivos/Folders: Grupo Teagá, B&S, Autho, Multh, Inthegra, Vallenge)

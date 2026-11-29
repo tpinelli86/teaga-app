@@ -28,6 +28,8 @@ ROTAS = [
     re.compile(r"app/bolso/metas/\d{4}/"),
     re.compile(r"app/bolso/minhas-vendas/\d{4}-\d{2}/"),
     re.compile(r"acompanhamento-orcamento/\d{4}/"),
+    re.compile(r"acompanhamento-orcamento/\d{4}/lancamentos/"),
+    re.compile(r"app/bolso/projetos/\d{4}/"),
     re.compile(r"vendas/unidades/"),
     re.compile(r"vendas/[A-Z0-9_]{1,40}/\d{4}-\d{2}/"),
 ]

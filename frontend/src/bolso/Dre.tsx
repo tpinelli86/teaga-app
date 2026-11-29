@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Aviso, Carregando, Chip, Folha, Kpi, Mes, Origem, Segmentado, useDeslize, type Tom } from './Comum'
+import { Aviso, Carregando, Chip, Folha, Kpi, Mes, Origem, Secao, Segmentado, useDeslize, type Tom } from './Comum'
 import { MESES, mil, moeda, num, pct, pctSinal, pp, quando, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
 
@@ -18,6 +18,7 @@ type Linha = {
   diferenca: Valor
   variacao_relativa: Valor
   pontos_percentuais: Valor
+  categorias?: Categoria[] | null
 }
 
 type Coluna = 'mes' | 'acumulado' | 'doze_meses'
@@ -36,6 +37,12 @@ type Dre = {
   motivo_doze_meses?: string | null
   budget?: string | null
   realizado_lido_em?: string | null
+  fora_da_dre?: ForaDaDre | null
+}
+
+type ForaDaDre = {
+  total: string
+  grupos: { codigo: string; nome: string; explicacao: string; valor: string; itens: Record<string, string>[] }[]
 }
 
 // custo, despesa e dedução: valor maior que o budget é ruim
@@ -65,9 +72,87 @@ function Indicadores({ linhas, coluna }: { linhas: Linha[]; coluna: Coluna }) {
   )
 }
 
-function Tabela({ linhas, comBudget }: { linhas: Linha[]; comBudget: boolean }) {
-  const [aberta, definirAberta] = useState<string | null>(null)
+type Categoria = Omit<Linha, 'subtotal' | 'categorias'>
+
+// Detalhe de uma linha: o budget e as categorias que formam o valor (a soma bate com a linha).
+function DetalheDaLinha({ linha, comBudget, periodo, base, aoFechar }: { linha: Linha; comBudget: boolean; periodo: string; base: string; aoFechar: () => void }) {
+  const [todas, definirTodas] = useState(false)
+  const categorias = linha.categorias ?? []
+  const visiveis = todas ? categorias : categorias.slice(0, 10)
+  return (
+    <Folha titulo={linha.nome} aoFechar={aoFechar}>
+      <span className="b-rotulo">{periodo}</span>
+      <div className="b-destaque">
+        <b className="b-num">{moeda(linha.real)}</b>
+        {linha.pct_real !== null && !['ROB', 'ROL'].includes(linha.codigo) && <span>{pct(linha.pct_real)} da {base}</span>}
+      </div>
+      {comBudget && (
+        <dl className="b-dre-detalhe">
+          <div>
+            <dt>Budget</dt>
+            <dd className="b-num">
+              {moeda(linha.orcado)} {linha.pct_orcado !== null && <small>({pct(linha.pct_orcado)})</small>}
+            </dd>
+          </div>
+          <div>
+            <dt>Diferença</dt>
+            <dd className={`b-num ${tomDoDesvio(linha) ?? ''}`}>{moeda(linha.diferenca)}</dd>
+          </div>
+          <div>
+            <dt>Variação</dt>
+            <dd className="b-num">{pctSinal(linha.variacao_relativa)}</dd>
+          </div>
+          <div>
+            <dt>Participação</dt>
+            <dd className="b-num">{pp(linha.pontos_percentuais)}</dd>
+          </div>
+        </dl>
+      )}
+      {linha.subtotal ? (
+        <p className="v-nota">Subtotal: é a soma das linhas acima dele na DRE.</p>
+      ) : linha.categorias === null ? (
+        <p className="v-nota">As categorias aparecem no mês e no acumulado.</p>
+      ) : categorias.length ? (
+        <>
+          <Secao>Categorias</Secao>
+          <ul className="b-categorias">
+            {visiveis.map((c: Categoria) => (
+              <li key={`${c.codigo}-${c.nome}`}>
+                <div className="b-lista-cab">
+                  <span>{c.nome}</span>
+                  <span className="b-num">{moeda(c.real)}</span>
+                </div>
+                {comBudget && (
+                  <div className="b-lista-pe">
+                    <span>budget {moeda(c.orcado)}</span>
+                    {num(c.diferenca) ? (
+                      <span className={tomDoDesvio({ ...c, subtotal: false, categorias: null }) ?? ''}>
+                        {num(c.diferenca)! > 0 ? '+' : ''}
+                        {moeda(c.diferenca)}
+                      </span>
+                    ) : null}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+          {categorias.length > visiveis.length && (
+            <button className="v-botao secundario" onClick={() => definirTodas(true)}>
+              Ver as {categorias.length} categorias
+            </button>
+          )}
+        </>
+      ) : (
+        <p className="v-nota">Sem categorias com valor neste período.</p>
+      )}
+    </Folha>
+  )
+}
+
+function Tabela({ linhas, comBudget, periodo }: { linhas: Linha[]; comBudget: boolean; periodo: string }) {
+  const [aberta, definirAberta] = useState<Linha | null>(null)
   const visiveis = linhas.filter((l) => l.subtotal || num(l.real) || num(l.orcado))
+  const posRol = linhas.findIndex((l) => l.codigo === 'ROL')
   return (
     <div className="b-dre">
       <div className="b-dre-cab">
@@ -77,39 +162,69 @@ function Tabela({ linhas, comBudget }: { linhas: Linha[]; comBudget: boolean }) 
       </div>
       {visiveis.map((l) => (
         <div key={l.codigo} className={`b-dre-linha${l.subtotal ? ' forte' : ''}`}>
-          <button onClick={() => definirAberta(aberta === l.codigo ? null : l.codigo)} aria-expanded={aberta === l.codigo}>
-            <span>{l.nome}</span>
+          <button onClick={() => definirAberta(l)} aria-haspopup="dialog">
+            <span>
+              {l.nome}
+              {comBudget && tomDoDesvio(l) && <i className={`b-ponto ${tomDoDesvio(l)}`} aria-label={tomDoDesvio(l) === 'ruim' ? 'pior que o budget' : 'melhor que o budget'} />}
+            </span>
             <span className="b-num">{mil(l.real)}</span>
             <span className="b-num b-fraco">{l.pct_real === null ? '' : pct(l.pct_real)}</span>
           </button>
-          {aberta === l.codigo && comBudget && (
-            <dl className="b-dre-detalhe">
-              <div>
-                <dt>Budget</dt>
-                <dd className="b-num">
-                  {mil(l.orcado)} {l.pct_orcado !== null && <small>({pct(l.pct_orcado)})</small>}
-                </dd>
-              </div>
-              <div>
-                <dt>Diferença</dt>
-                <dd className={`b-num ${tomDoDesvio(l) ?? ''}`}>{mil(l.diferenca)}</dd>
-              </div>
-              <div>
-                <dt>Variação</dt>
-                <dd className="b-num">{pctSinal(l.variacao_relativa)}</dd>
-              </div>
-              <div>
-                <dt>Participação</dt>
-                <dd className="b-num">{pp(l.pontos_percentuais)}</dd>
-              </div>
-            </dl>
-          )}
         </div>
       ))}
-      <p className="v-nota">
-        Toque numa linha para ver o budget. Custos e despesas aparecem como valores positivos, como no financeiro.
-      </p>
+      <p className="v-nota">Toque numa linha para ver o budget e as categorias. Custos aparecem positivos, como no financeiro.</p>
+      {aberta && (
+        <DetalheDaLinha
+          linha={aberta}
+          comBudget={comBudget}
+          periodo={periodo}
+          base={linhas.indexOf(aberta) < posRol ? 'receita bruta' : 'receita líquida'}
+          aoFechar={() => definirAberta(null)}
+        />
+      )}
     </div>
+  )
+}
+
+// "Fora da DRE ou sem de-para" não é linha da DRE: é uma nota do mês que abre o que ela soma, como no financeiro.
+function NotaForaDaDre({ fora, mes }: { fora: ForaDaDre; mes: string }) {
+  const [aberta, definirAberta] = useState(false)
+  return (
+    <>
+      <button className="b-recado b-recado-botao" onClick={() => definirAberta(true)}>
+        <span>
+          ¹ Fora da DRE em {mes.toLowerCase()}: <strong className="b-num">{moeda(fora.total)}</strong>
+        </span>
+        <span aria-hidden="true">›</span>
+      </button>
+      {aberta && (
+        <Folha titulo={`Fora da DRE em ${mes.toLowerCase()}`} aoFechar={() => definirAberta(false)}>
+          <p className="v-nota">Valores lançados no Omie neste mês que não entram no resultado. Cada grupo explica o motivo.</p>
+          {fora.grupos.map((g) => (
+            <section key={g.codigo} className="b-grupo-fora">
+              <div className="b-lista-cab">
+                <strong>{g.nome}</strong>
+                <span className="b-num">{moeda(g.valor)}</span>
+              </div>
+              {g.explicacao && <p className="v-nota">{g.explicacao}</p>}
+              {g.itens.length > 0 && (
+                <ul className="b-itens">
+                  {g.itens.slice(0, 15).map((i, k) => (
+                    <li key={k}>
+                      <div className="b-lista-cab">
+                        <span>{[i.codigo, i.nome ?? i.descricao ?? i.produto].filter(Boolean).join(' · ')}</span>
+                        <span className="b-num">{moeda(i.valor)}</span>
+                      </div>
+                    </li>
+                  ))}
+                  {g.itens.length > 15 && <li><small>e mais {g.itens.length - 15} no financeiro</small></li>}
+                </ul>
+              )}
+            </section>
+          ))}
+        </Folha>
+      )}
+    </>
   )
 }
 
@@ -166,9 +281,14 @@ export function TelaDre() {
           ) : (
             <>
               <Indicadores linhas={dados.indicadores[coluna] ?? []} coluna={coluna} />
-              <Tabela linhas={dados.colunas[coluna] ?? []} comBudget={coluna !== 'doze_meses'} />
+              <Tabela
+                linhas={dados.colunas[coluna] ?? []}
+                comBudget={coluna !== 'doze_meses'}
+                periodo={`${{ mes: MESES[atual - 1], acumulado: `Acumulado até ${MESES[atual - 1].toLowerCase()}`, doze_meses: `12 meses até ${MESES[atual - 1].toLowerCase()}` }[coluna]} ${dados.ano}`}
+              />
             </>
           )}
+          {dados.fora_da_dre && <NotaForaDaDre fora={dados.fora_da_dre} mes={MESES[atual - 1]} />}
           {erro && <p className="v-nota">Não foi possível atualizar agora: {erro}</p>}
           {carregando && <p className="v-nota">Atualizando…</p>}
         </>

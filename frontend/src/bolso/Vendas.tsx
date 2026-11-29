@@ -39,7 +39,14 @@ type Painel = {
     por_marca: Item[]
     por_vendedor?: Item[]
     por_projeto?: Item[]
+    por_prazo?: Item[]
+    por_estado?: Item[]
+    por_tipo?: Item[]
+    evolucao_do_orcamento?: { nome: string; valor: string; vigente: boolean }[]
+    fora?: { total: string; notas: { nota: string; data: string; cliente: string; situacao: string; valor: string }[] }
+    comissoes?: { por_vendedor: Item[]; sem_percentual: string }
   }
+  comissao?: { valor: Valor; sem_percentual: Valor } | null
   vendas?: { mes: Valor; pedidos: number; planejado: Valor; desvio: Valor; por_cliente: Item[]; por_marca: Item[]; por_vendedor: Item[]; por_projeto: Item[] }
   carteira: {
     total: Valor
@@ -62,6 +69,8 @@ const data = (iso: string | null) => (iso ? iso.split('-').reverse().slice(0, 2)
 function Resumo({ d }: { d: Painel }) {
   const f = d.faturamento
   const v = d.vendas
+  const [verFora, definirVerFora] = useState(false)
+  const evolucao = f.evolucao_do_orcamento ?? []
   const fracaoMes = num(f.orcamento_do_mes) ? (num(f.mes) ?? 0) / (num(f.orcamento_do_mes) ?? 1) : null
   const fracaoAno = num(f.orcamento_acumulado) ? (num(f.acumulado_do_ano) ?? 0) / (num(f.orcamento_acumulado) ?? 1) : null
   return (
@@ -89,7 +98,53 @@ function Resumo({ d }: { d: Painel }) {
       <div className="b-kpis">
         <Kpi rotulo="Faturado no ano" valor={moeda(f.acumulado_do_ano)} nota={fracaoAno !== null ? `${pct(fracaoAno)} do budget até o mês` : undefined} tom={fracaoAno === null ? undefined : fracaoAno >= 1 ? 'bom' : 'ruim'} />
         <Kpi rotulo="Budget do ano" valor={moeda(f.orcamento_do_ano)} />
+        {d.comissao && (
+          <Kpi
+            rotulo="Minha comissão no mês"
+            valor={moeda(d.comissao.valor)}
+            nota={num(d.comissao.sem_percentual) ? `${moeda(d.comissao.sem_percentual)} faturado sem % no projeto` : 'faturado × % do projeto'}
+          />
+        )}
       </div>
+      {evolucao.length > 1 && (
+        <>
+          <Secao>Budget do mês em cada versão</Secao>
+          <ul className="b-versoes">
+            {evolucao.map((e) => (
+              <li key={e.nome} className={e.vigente ? 'vigente' : ''}>
+                <span>
+                  {e.nome}
+                  {e.vigente && <em className="b-selo">vale hoje</em>}
+                </span>
+                <span className="b-num">{moeda(e.valor)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {f.fora && num(f.fora.total) ? (
+        <button className="b-recado b-recado-botao" onClick={() => definirVerFora(true)}>
+          {moeda(f.fora.total)} em notas fora do faturado (canceladas e devoluções) <span aria-hidden="true">›</span>
+        </button>
+      ) : null}
+      {verFora && f.fora && (
+        <Folha titulo="Notas fora do faturado" aoFechar={() => definirVerFora(false)}>
+          <p className="v-nota">Notas do mês que não entram no faturado: canceladas e devoluções (a devolução sai no mês em que ocorreu).</p>
+          <ul className="b-pedidos">
+            {f.fora.notas.map((n) => (
+              <li key={`${n.nota}-${n.data}-${n.situacao}`}>
+                <div>
+                  <strong>{n.cliente || 'Sem cliente'}</strong>
+                  <span>
+                    Nota {n.nota} · {data(n.data)} · {n.situacao}
+                  </span>
+                </div>
+                <span className="b-num">{moedaCheia(n.valor)}</span>
+              </li>
+            ))}
+          </ul>
+        </Folha>
+      )}
       {d.avisos?.map((a) => (
         <p key={a} className="v-nota">
           {a}
@@ -184,7 +239,7 @@ function Carteira({ d }: { d: Painel }) {
   )
 }
 
-function Cortes({ d }: { d: Painel }) {
+function Detalhes({ d }: { d: Painel }) {
   const [qual, definirQual] = useState<'faturado' | 'vendido'>('faturado')
   const fonte = qual === 'faturado' || !d.vendas ? d.faturamento : d.vendas
   const total = num(qual === 'faturado' || !d.vendas ? d.faturamento.mes : d.vendas.mes)
@@ -218,6 +273,37 @@ function Cortes({ d }: { d: Painel }) {
         <>
           <Secao>Vendedores</Secao>
           <Lista itens={fonte.por_vendedor} total={total} />
+        </>
+      )}
+      {qual === 'faturado' && (
+        <>
+          {d.faturamento.comissoes && d.faturamento.comissoes.por_vendedor.length > 0 && (
+            <>
+              <Secao>Comissões do mês</Secao>
+              <Lista itens={d.faturamento.comissoes.por_vendedor} />
+              {num(d.faturamento.comissoes.sem_percentual) ? (
+                <p className="v-nota">{moeda(d.faturamento.comissoes.sem_percentual)} faturado em projeto sem % de comissão no budget.</p>
+              ) : null}
+            </>
+          )}
+          {(d.faturamento.por_prazo?.length ?? 0) > 0 && (
+            <>
+              <Secao>Prazos de pagamento</Secao>
+              <Lista itens={d.faturamento.por_prazo!} total={total} />
+            </>
+          )}
+          {(d.faturamento.por_estado?.length ?? 0) > 0 && (
+            <>
+              <Secao>Estados</Secao>
+              <Lista itens={d.faturamento.por_estado!} total={total} />
+            </>
+          )}
+          {(d.faturamento.por_tipo?.length ?? 0) > 1 && (
+            <>
+              <Secao>Produto e serviço</Secao>
+              <Lista itens={d.faturamento.por_tipo!} total={total} />
+            </>
+          )}
         </>
       )}
     </>
@@ -308,7 +394,7 @@ export function TelaVendas() {
             ['resumo', 'Resumo'],
             ['semanas', 'Semanas'],
             ['carteira', 'Carteira'],
-            ['cortes', 'Clientes'],
+            ['cortes', 'Detalhes'],
             ['ano', 'Ano'],
           ] as [Parte, string][]
         ).map(([valor, rotulo]) => (
@@ -332,7 +418,7 @@ export function TelaVendas() {
           {parte === 'resumo' && <Resumo d={dados} />}
           {parte === 'semanas' && <Semanas d={dados} corrente={mes === mesAtual()} />}
           {parte === 'carteira' && <Carteira d={dados} />}
-          {parte === 'cortes' && <Cortes d={dados} />}
+          {parte === 'cortes' && <Detalhes d={dados} />}
           {parte === 'ano' && <Ano d={dados} />}
           {carregando && <p className="v-nota">Atualizando…</p>}
         </>

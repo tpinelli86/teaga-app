@@ -51,6 +51,14 @@ def test_repassa_a_leitura_com_o_token_da_pessoa_e_sem_a_chave_do_app(financeiro
     assert "chave-de-servico" not in str(pedido.header_items())
 
 
+@pytest.mark.parametrize(
+    "caminho",
+    ["acompanhamento-orcamento/2027/lancamentos/", "app/bolso/projetos/2027/", "vendas/AUTHO_VP/2027-04/"],
+)
+def test_leituras_da_lista_passam(financeiro, caminho):
+    assert Client().get(f"/api/financeiro/{caminho}", HTTP_AUTHORIZATION=TOKEN).status_code == 200
+
+
 def test_repassa_os_filtros_da_consulta(financeiro):
     Client().get(
         "/api/financeiro/acompanhamento-orcamento/2027/?empresas=Autho+VP&empresas=B%26S&meses=3",

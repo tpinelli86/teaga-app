@@ -122,6 +122,9 @@ export function TelaMetas() {
   const [escolherAno, definirEscolherAno] = useState(false)
   const [aberta, definirAberta] = useState<Meta | null>(null)
   const { dados, erro, carregando, recarregar } = useLeitura<Metas>(enderecoDe(`app/bolso/metas/${ano}/`))
+  const vazia = (m: Meta) => num(m.meta_ano) === null && !num(m.faturado)
+  const comMeta = (dados?.unidades ?? []).filter((m) => !vazia(m))
+  const semMeta = (dados?.unidades ?? []).filter(vazia)
   const principal = dados?.minhas[0] ?? dados?.grupo ?? (dados?.unidades.length === 1 ? dados.unidades[0] : null)
 
   return (
@@ -161,10 +164,13 @@ export function TelaMetas() {
             <>
               <Secao>Por empresa</Secao>
               <ul className="b-lista">
-                {dados.unidades.map((m) => (
+                {comMeta.map((m) => (
                   <Linha key={m.nome} m={m} aoTocar={() => definirAberta(m)} />
                 ))}
               </ul>
+              {semMeta.length > 0 && (
+                <p className="v-nota">Sem budget de faturamento nem faturado no ano: {semMeta.map((m) => m.nome).join(', ')}.</p>
+              )}
               <p className="v-nota">A marca verde é a meta esperada até agora. Toque numa empresa para ver os vendedores.</p>
             </>
           )}
