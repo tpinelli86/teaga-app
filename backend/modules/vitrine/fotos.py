@@ -32,9 +32,12 @@ navegador de quem toca resolve sozinho; o servidor não abre esse PDF.
 Lenze, Spirax Sarco e Wika não têm foto por código.
 """
 
+import hashlib
 import json
 import re
 import ssl
+import tempfile
+import threading
 import urllib.parse
 import urllib.request
 from functools import cache
@@ -106,6 +109,28 @@ def serve_para_omie(url):
     return url.startswith("https://") and any(host == h or host.endswith("." + h) for h in HOSTS_PARA_OMIE)
 
 
+# Converter foto grande ocupa dezenas de MB (uma PNG de 3.840 px aberta em RGBA passa de 30 MB): com a subida para o
+# Omie mais rápida, 4 conversões ao mesmo tempo estouraram os 512 MB do app (29/11/2026). Por isso: uma conversão por
+# vez em cada processo, a foto reduzida já na leitura quando é JPEG e o resultado guardado em disco (várias fotos da
+# Omron são a mesma imagem da série: converte uma vez só).
+_CONVERSAO = threading.Lock()
+# Uma foto da Omron tinha 8.000 × 4.583 px em JPEG progressivo: só abrir passa de 200 MB. O servidor de imagens da
+# Omron (tinify) entrega já reduzida pelo endereço; o que não puder ser pedido reduzido e passar disto, não converte.
+MAXIMO_DE_PIXELS = 12_000_000
+
+
+def _ja_reduzida(url):
+    """Endereço da foto já no tamanho do Omie quando o servidor do fabricante sabe reduzir (tinify, da Omron)."""
+    host = urllib.parse.urlsplit(url).hostname or ""
+    if host.endswith("tinifycdn.com"):
+        base = url.split("?", 1)[0]
+        return f"{base}?resize.method=fit&resize.width={LADO_MAXIMO}&resize.height={LADO_MAXIMO}"
+    return url
+
+
+_PASTA_CONVERTIDAS = Path(tempfile.gettempdir()) / "fotos-para-omie"
+
+
 def foto_para_omie(url):
     """Bytes JPEG (até 1.000 px, fundo branco onde era transparente) da foto do fabricante."""
     from io import BytesIO
@@ -114,22 +139,40 @@ def foto_para_omie(url):
 
     if not serve_para_omie(url):
         raise FonteIndisponivel("Foto fora dos fabricantes conhecidos.")
-    pedido = urllib.request.Request(url, headers={"User-Agent": _AGENTE})
-    try:
-        with urllib.request.urlopen(pedido, timeout=60, context=_contexto()) as resposta:
-            dados = resposta.read(15_000_000)
-        imagem = Image.open(BytesIO(dados))
-        imagem.thumbnail((LADO_MAXIMO, LADO_MAXIMO))
-        if imagem.mode in ("RGBA", "LA", "P"):
-            imagem = imagem.convert("RGBA")
-            fundo = Image.new("RGB", imagem.size, (255, 255, 255))
-            fundo.paste(imagem, mask=imagem.getchannel("A"))
-            imagem = fundo
-        saida = BytesIO()
-        imagem.convert("RGB").save(saida, "JPEG", quality=85, optimize=True)
-        return saida.getvalue()
-    except (OSError, ValueError) as e:
-        raise FonteIndisponivel(f"Foto indisponível: {e}") from None
+    guardada = _PASTA_CONVERTIDAS / (hashlib.sha256(url.encode()).hexdigest() + ".jpg")
+    if guardada.exists():
+        return guardada.read_bytes()
+    with _CONVERSAO:
+        if guardada.exists():
+            return guardada.read_bytes()
+        pedido = urllib.request.Request(_ja_reduzida(url), headers={"User-Agent": _AGENTE})
+        try:
+            with urllib.request.urlopen(pedido, timeout=60, context=_contexto()) as resposta:
+                dados = resposta.read(15_000_000)
+            imagem = Image.open(BytesIO(dados))  # só lê o cabeçalho: o tamanho vem antes de abrir a imagem inteira
+            if imagem.size[0] * imagem.size[1] > MAXIMO_DE_PIXELS:
+                raise FonteIndisponivel(f"Foto grande demais para converter ({imagem.size[0]}×{imagem.size[1]}).")
+            imagem.draft("RGB", (LADO_MAXIMO, LADO_MAXIMO))  # JPEG: já lê reduzida (as outras ignoram)
+            imagem.thumbnail((LADO_MAXIMO, LADO_MAXIMO))
+            if imagem.mode in ("RGBA", "LA", "P"):
+                imagem = imagem.convert("RGBA")
+                fundo = Image.new("RGB", imagem.size, (255, 255, 255))
+                fundo.paste(imagem, mask=imagem.getchannel("A"))
+                imagem = fundo
+            saida = BytesIO()
+            imagem.convert("RGB").save(saida, "JPEG", quality=85, optimize=True)
+            del imagem, dados
+        except (OSError, ValueError, Image.DecompressionBombError) as e:
+            raise FonteIndisponivel(f"Foto indisponível: {e}") from None
+        conteudo = saida.getvalue()
+        try:
+            _PASTA_CONVERTIDAS.mkdir(parents=True, exist_ok=True)
+            temporario = guardada.with_suffix(".tmp")
+            temporario.write_bytes(conteudo)
+            temporario.replace(guardada)
+        except OSError:
+            pass  # sem disco, só não guarda
+        return conteudo
 
 
 def _foto_do_robo(item):

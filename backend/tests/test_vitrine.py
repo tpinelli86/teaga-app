@@ -545,3 +545,15 @@ def test_todo_o_cadastro_da_autho_publicado_e_familias_da_marca():
     assert busca["total"] == 2
     assert APIClient().get("/api/vitrine/busca/", {"marca": "Festo", "familia": "-"}).json()["total"] == 1
     assert consulta.nome_da_familia("Fluke", "Fluke - POM: acessórios da Pomona") == "Acessórios da Pomona"
+
+
+def test_foto_da_omron_pedida_ja_reduzida_ao_servidor_de_imagens():
+    """Uma foto da Omron tinha 8.000 × 4.583 px e estourou a memória do app ao converter (29/11/2026)."""
+    from modules.vitrine import fotos
+
+    url = "https://8z1xg04k.tinifycdn.com/images/ipf_240_prod.jpg?resize.width=194"
+    assert fotos._ja_reduzida(url) == (
+        "https://8z1xg04k.tinifycdn.com/images/ipf_240_prod.jpg?resize.method=fit&resize.width=1000&resize.height=1000"
+    )
+    festo = "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Pictures/pic/19208.jpg"
+    assert fotos._ja_reduzida(festo) == festo  # o servidor da Festo não reduz: vai como está
