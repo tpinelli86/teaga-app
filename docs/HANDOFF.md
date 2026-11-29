@@ -11,6 +11,32 @@
   (`/api/vitrine/familias/?marca=`), e a busca filtra por `familia` ("-" = sem família, mostrado como "Outros").
   Limite conhecido: na Festo, 19 mil itens estão em "Outros Equip Pneumaticos" e quase 5 mil sem família no Omie.
 
+## Entrega 3.1: quando cada pedido de venda fica pronto (29/11/2026)
+
+Pedido do Thomaz: "o importante é saber quando um pedido será entregue", cruzando pelo pedido/cotação e não só pelo
+produto.
+
+- Aba Estoque ganha "Estoque e a chegar | Pedidos de venda". Pedidos de venda: os pedidos em carteira (vendidos e não
+  faturados, as etapas da tela Vendas) com 4 números (meus pedidos ou pedidos em carteira, prontos, atrasados, sem
+  compra) e a lista agrupada: sem estoque nem compra primeiro, depois atrasados, a caminho e prontos.
+- A busca aceita o número do pedido ou da cotação ("10534", "671/1"): aparece "Pedidos de venda" acima dos produtos.
+- Tela do pedido (`#/estoque/pedido/<número>`): "Pronto em dd/mm" (quando o último item chega na Teagá), a previsão de
+  faturamento do Omie (avisa quando o material chega depois dela), itens com a situação (na Teagá, a caminho,
+  atrasado, sem compra) e, tocando, o pedido de compra, o status no follow-up e a data.
+- Ficha do produto da Autho: abaixo do estoque, os pedidos em carteira com aquele produto ("Pedido 11075 · cliente ·
+  chega 13/11"), até 5; o vendedor vê os dele.
+- Como o item fica pronto (no financeiro): linha do follow-up da mesma cotação e do mesmo código ligada ao pedido de
+  compra em aberto → data dela; follow-up "Recebido" ou "Estoque/…" ou saldo físico no Omie suficiente → na Teagá;
+  saldo menor → falta parte; nada disso → sem compra. O vendedor só vê os pedidos dele (a mesma regra da tela Vendas).
+- Repasse: liberadas `app/bolso/estoque/pedidos/` e `app/bolso/estoque/pedido/`.
+
+**Verificado (local)**: 47 testes no app, 663 no financeiro (6 novos: pronto quando chega o último item, situações e
+ordem, busca e unidade, vendedor só os dele, rotas, pedidos na ficha), ruff, `tsc -b`, build e oxlint. Na cópia local
+com a carteira e o follow-up reais, 269 das 276 linhas abertas do follow-up casam com pedidos em carteira pela
+cotação; telas conferidas em 375 px como vendedor (27 pedidos dele) e como Direção (ficha com o pedido do cliente).
+O saldo completo do Omie só existe no servidor: localmente muitos pedidos aparecem "sem compra" porque o item sairia
+do estoque.
+
 ## Entrega 3: estoque e "a chegar" (28/11/2026)
 
 Desenho aprovado pelo Thomaz em 28/11/2026: https://claude.ai/artifact/9knrcdfTCGkP3weGmvGz6V. Só a Autho (VP e CO);

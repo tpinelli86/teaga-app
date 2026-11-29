@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Aviso, Carregando, Chip, Folha, Kpi, Origem, Secao } from './Comum'
+import { Aviso, Carregando, Chip, Folha, Kpi, Origem, Secao, Segmentado } from './Comum'
 import { quando } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
 
@@ -33,7 +33,12 @@ export type Chegada = {
   fator?: number
 }
 
-type Followup = { data: string; dias: number; velha: boolean; origem: string } | null
+type Followup = {
+  data: string
+  dias: number
+  velha: boolean
+  origem: string
+} | null
 
 type Cabecalho = {
   unidades: { codigo: string; nome: string }[]
@@ -69,7 +74,13 @@ type Busca = { produtos: Numeros[]; mais: number }
 
 type Produto = Cabecalho & {
   produto: Numeros
-  por_base: { base: string; unidade: string; fisico: number; reservado: number; disponivel: number }[]
+  por_base: {
+    base: string
+    unidade: string
+    fisico: number
+    reservado: number
+    disponivel: number
+  }[]
   chegadas: Chegada[]
 }
 
@@ -92,7 +103,11 @@ function semanaDe(iso: string) {
   return segunda.toISOString().slice(0, 10)
 }
 
-const ROTULO: Record<Situacao, string> = { livre: 'livre', vendido: 'vendido', sem_followup: 'sem follow-up' }
+const ROTULO: Record<Situacao, string> = {
+  livre: 'livre',
+  vendido: 'vendido',
+  sem_followup: 'sem follow-up',
+}
 
 function Etiqueta({ c }: { c: Chegada }) {
   if (c.atrasado) return <span className="b-pill atrasado">atrasado</span>
@@ -142,8 +157,18 @@ function LinhaChegada({ c, aoTocar, mostrarCodigo }: { c: Chegada; aoTocar: () =
 
 function DetalheChegada({ c, aoFechar }: { c: Chegada; aoFechar: () => void }) {
   const linhas: [string, string][] = [
-    ['Chega', `${dia(c.data)}${c.fonte_da_data === 'omie' ? ' (previsão do Omie)' : c.fonte_da_data === 'followup' ? ' (follow-up de Compras)' : ''}`],
-    ['Para', c.situacao === 'vendido' ? c.cliente || 'Já vendido (cliente de outro vendedor)' : c.situacao === 'livre' ? 'Estoque (livre)' : 'Sem linha no follow-up: conta como livre'],
+    [
+      'Chega',
+      `${dia(c.data)}${c.fonte_da_data === 'omie' ? ' (previsão do Omie)' : c.fonte_da_data === 'followup' ? ' (follow-up de Compras)' : ''}`,
+    ],
+    [
+      'Para',
+      c.situacao === 'vendido'
+        ? c.cliente || 'Já vendido (cliente de outro vendedor)'
+        : c.situacao === 'livre'
+          ? 'Estoque (livre)'
+          : 'Sem linha no follow-up: conta como livre',
+    ],
     ['Quantidade', quantidade(c.quantidade)],
     ['Pedido de compra', `${c.pedido} · ${c.unidade}`],
     ['No pedido', `${quantidade(c.pedida)} pedidas, ${quantidade(c.recebida)} recebidas`],
@@ -185,16 +210,48 @@ function useAtrasado<T>(valor: T, ms: number) {
   return v
 }
 
-function Resultados({ q, unidade }: { q: string; unidade: string }) {
-  const { dados, erro, carregando, recarregar } = useLeitura<Busca>(
-    enderecoDe('app/bolso/estoque/busca/', { q, unidade }),
-  )
-  if (carregando && !dados) return <Carregando />
-  if (erro && !dados) return <Aviso texto={erro} tentar={recarregar} />
-  if (!dados) return null
-  if (!dados.produtos.length) return <Aviso texto={`Nada com "${q}" no estoque nem a caminho.`} />
+// Número de pedido ou cotação: só dígitos, com "/" opcional ("10534", "671/1")
+const pareceNumeroDePedido = (q: string) => /^\d{3,}(\/\d*)?$/.test(q.replace(/\s/g, ''))
+
+function PedidosDaBusca({ q, unidade }: { q: string; unidade: string }) {
+  const { dados } = useLeitura<ListaDePedidos>(enderecoDe('app/bolso/estoque/pedidos/', { q, unidade }))
+  if (!dados?.pedidos.length) return null
   return (
     <>
+      <Secao>Pedidos de venda</Secao>
+      <ul className="b-produtos">
+        {dados.pedidos.slice(0, 8).map((p) => (
+          <LinhaPedido key={`${p.empresa}-${p.numero}`} p={p} />
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function Resultados({ q, unidade }: { q: string; unidade: string }) {
+  const { dados, erro, carregando, recarregar } = useLeitura<Busca>(enderecoDe('app/bolso/estoque/busca/', { q, unidade }))
+  const numero = pareceNumeroDePedido(q)
+  const pedidosDaBusca = numero ? <PedidosDaBusca q={q} unidade={unidade} /> : null
+  if (carregando && !dados)
+    return (
+      <>
+        {pedidosDaBusca}
+        <Carregando />
+      </>
+    )
+  if (erro && !dados) return <Aviso texto={erro} tentar={recarregar} />
+  if (!dados) return null
+  if (!dados.produtos.length)
+    return (
+      <>
+        {pedidosDaBusca}
+        {!numero && <Aviso texto={`Nada com "${q}" no estoque nem a caminho.`} />}
+      </>
+    )
+  return (
+    <>
+      {pedidosDaBusca}
+      {numero && <Secao>Produtos</Secao>}
       <ul className="b-produtos">
         {dados.produtos.map((p) => (
           <li key={p.codigo}>
@@ -229,6 +286,7 @@ function Abertura() {
   const [filtro, definirFiltro] = useState<Filtro>('tudo')
   const [aberta, definirAberta] = useState<Chegada | null>(null)
   const [todosAtrasados, definirTodosAtrasados] = useState(false)
+  const [vista, definirVista] = useState<'chegar' | 'pedidos'>('chegar')
   const q = useAtrasado(texto.trim(), 300)
   const buscando = q.replace(/[^0-9a-z]/gi, '').length >= 2 || q.length >= 3
   const { dados, erro, carregando, recarregar } = useLeitura<Resumo>(enderecoDe('app/bolso/estoque/', { unidade }))
@@ -261,7 +319,7 @@ function Abertura() {
           type="search"
           inputMode="search"
           autoComplete="off"
-          placeholder="Código ou nome do produto"
+          placeholder="Produto, código ou nº do pedido"
           aria-label="Buscar produto no estoque"
           value={texto}
           onChange={(e) => definirTexto(e.target.value)}
@@ -284,8 +342,20 @@ function Abertura() {
           ))}
         </div>
       )}
+      {!buscando && (
+        <Segmentado
+          opcoes={[
+            { valor: 'chegar', nome: 'Estoque e a chegar' },
+            { valor: 'pedidos', nome: 'Pedidos de venda' },
+          ]}
+          valor={vista}
+          aoMudar={definirVista}
+        />
+      )}
       {buscando ? (
         <Resultados q={q} unidade={unidade} />
+      ) : vista === 'pedidos' ? (
+        <Pedidos unidade={unidade} />
       ) : (
         <>
           {carregando && !dados && <Carregando />}
@@ -293,7 +363,11 @@ function Abertura() {
           {dados && (
             <>
               <div className="b-kpis">
-                <Kpi rotulo="Códigos com saldo" valor={quantidade(dados.numeros.codigos_com_saldo)} nota={unidade ? undefined : 'em todas as bases'} />
+                <Kpi
+                  rotulo="Códigos com saldo"
+                  valor={quantidade(dados.numeros.codigos_com_saldo)}
+                  nota={unidade ? undefined : 'em todas as bases'}
+                />
                 <Kpi
                   rotulo="A chegar"
                   valor={quantidade(dados.numeros.itens_a_chegar)}
@@ -345,8 +419,8 @@ function Abertura() {
                 )
               })}
               <p className="v-nota">
-                Livre: compra para estoque (cliente "ESTOQUE" no follow-up). Sem follow-up: o Omie tem a compra e a planilha não;
-                conta como livre, com a previsão do Omie.
+                Livre: compra para estoque (cliente "ESTOQUE" no follow-up). Sem follow-up: o Omie tem a compra e a planilha não; conta como
+                livre, com a previsão do Omie.
               </p>
             </>
           )}
@@ -365,7 +439,12 @@ function TelaProduto({ codigo }: { codigo: string }) {
   useEffect(() => {
     window.scrollTo(0, 0) // sem devolver nada: no Chrome novo o scrollTo devolve uma promessa
   }, [codigo])
-  if (carregando && !dados) return <main className="v-pagina b-tela"><Carregando /></main>
+  if (carregando && !dados)
+    return (
+      <main className="v-pagina b-tela">
+        <Carregando />
+      </main>
+    )
   if (erro && !dados)
     return (
       <main className="v-pagina b-tela">
@@ -428,5 +507,302 @@ function TelaProduto({ codigo }: { codigo: string }) {
 }
 
 export function TelaEstoque({ codigo }: { codigo?: string }) {
+  if (codigo?.startsWith('pedido/')) {
+    const numero = codigo.slice('pedido/'.length)
+    return <TelaPedido key={numero} numero={numero} />
+  }
   return codigo ? <TelaProduto key={codigo} codigo={codigo} /> : <Abertura />
+}
+
+// ---------- Pedidos de venda: quando cada um fica pronto ----------
+// A carteira do financeiro cruzada pela cotação com o follow-up: cada item chega por um pedido de compra, já está na
+// Teagá (estoque, recebido ou separado) ou ainda não tem compra. O pedido fica pronto quando chega o último item.
+
+type SituacaoDoItem = 'sem_compra' | 'parte' | 'atrasado' | 'chega' | 'em_estoque'
+
+type ItemDoPedido = {
+  codigo: string
+  descricao: string
+  marca: string
+  quantidade: number
+  em_estoque: number
+  situacao: SituacaoDoItem
+  data: string | null
+  chega: number
+  na_casa?: string
+  compras: {
+    pedido: string
+    unidade: string
+    quantidade: number
+    data: string | null
+    status: string
+    fornecedor: string
+    fonte_da_data: string | null
+  }[]
+}
+
+type PedidoDeVenda = {
+  numero: string
+  empresa: string
+  unidade: string
+  cliente: string
+  previsao_omie: string | null
+  data_venda: string | null
+  situacao: SituacaoDoItem
+  pronto_em: string | null
+  faltam: number
+  n_itens?: number
+  itens?: ItemDoPedido[]
+}
+
+type ListaDePedidos = Cabecalho & {
+  proprios: boolean
+  numeros: Record<SituacaoDoItem | 'pedidos', number>
+  pedidos: PedidoDeVenda[]
+}
+
+type UmPedido = Cabecalho & {
+  pedidos: (PedidoDeVenda & { itens: ItemDoPedido[] })[]
+}
+
+const NOME_DA_SITUACAO: Record<SituacaoDoItem, string> = {
+  sem_compra: 'sem compra',
+  parte: 'falta parte',
+  atrasado: 'atrasado',
+  chega: 'a caminho',
+  em_estoque: 'na Teagá',
+}
+
+const TOM_DA_SITUACAO: Record<SituacaoDoItem, string> = {
+  sem_compra: 'atrasado',
+  parte: 'atrasado',
+  atrasado: 'atrasado',
+  chega: 'vendido',
+  em_estoque: 'livre',
+}
+
+function EtiquetaDoPedido({ s }: { s: SituacaoDoItem }) {
+  return <span className={`b-pill ${TOM_DA_SITUACAO[s]}`}>{NOME_DA_SITUACAO[s]}</span>
+}
+
+const hojeIso = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// "Pronto em 09/12" · "Pronto: tudo na Teagá" · "Sem data: 1 item sem compra"
+function quandoFicaPronto(p: PedidoDeVenda) {
+  if (p.situacao === 'sem_compra' || p.situacao === 'parte')
+    return `Sem data: ${p.faltam} ${p.faltam === 1 ? 'item sem compra' : 'itens sem compra'}`
+  if (!p.pronto_em) return 'Sem data no follow-up'
+  if (p.pronto_em <= hojeIso() && p.situacao === 'em_estoque') return 'Pronto: tudo na Teagá'
+  return `${p.situacao === 'atrasado' ? 'Atrasado, previsto' : 'Pronto'} em ${dia(p.pronto_em)}`
+}
+
+function LinhaPedido({ p }: { p: PedidoDeVenda }) {
+  return (
+    <li>
+      <a href={`#/estoque/pedido/${encodeURIComponent(p.numero)}`} className="b-produto">
+        <span className="b-chegada-txt">
+          <code>{p.numero}</code>
+          <small>
+            {p.cliente || '—'} · {p.unidade}
+          </small>
+          <small>{quandoFicaPronto(p)}</small>
+        </span>
+        <EtiquetaDoPedido s={p.situacao} />
+      </a>
+    </li>
+  )
+}
+
+function Pedidos({ unidade }: { unidade: string }) {
+  const { dados, erro, carregando, recarregar } = useLeitura<ListaDePedidos>(enderecoDe('app/bolso/estoque/pedidos/', { unidade }))
+  if (carregando && !dados) return <Carregando />
+  if (erro && !dados) return <Aviso texto={erro} tentar={recarregar} />
+  if (!dados) return null
+  const n = dados.numeros
+  const grupos: [string, PedidoDeVenda[]][] = [
+    ['Sem estoque nem compra', dados.pedidos.filter((p) => p.situacao === 'sem_compra' || p.situacao === 'parte')],
+    ['Atrasados', dados.pedidos.filter((p) => p.situacao === 'atrasado')],
+    ['A caminho', dados.pedidos.filter((p) => p.situacao === 'chega')],
+    ['Prontos: tudo na Teagá', dados.pedidos.filter((p) => p.situacao === 'em_estoque')],
+  ]
+  return (
+    <>
+      <div className="b-kpis">
+        <Kpi
+          rotulo={dados.proprios ? 'Meus pedidos' : 'Pedidos em carteira'}
+          valor={quantidade(n.pedidos)}
+          nota="vendidos, não faturados"
+        />
+        <Kpi rotulo="Prontos" valor={quantidade(n.em_estoque)} nota="tudo na Teagá" />
+        <Kpi rotulo="Atrasados" valor={quantidade(n.atrasado)} nota="compra com previsão vencida" tom={n.atrasado ? 'ruim' : undefined} />
+        <Kpi
+          rotulo="Sem compra"
+          valor={quantidade(n.sem_compra + n.parte)}
+          nota="item sem estoque nem compra"
+          tom={n.sem_compra + n.parte ? 'ruim' : undefined}
+        />
+      </div>
+      <DeQuando c={dados} />
+      {!dados.pedidos.length && <Aviso texto="Nenhum pedido em carteira neste recorte." />}
+      {grupos
+        .filter(([, lista]) => lista.length)
+        .map(([nome, lista]) => (
+          <section key={nome} className="b-grupo">
+            <h3 className="b-rotulo">
+              {nome} · {quantidade(lista.length)}
+            </h3>
+            <ul className="b-produtos">
+              {lista.map((p) => (
+                <LinhaPedido key={`${p.empresa}-${p.numero}`} p={p} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      <p className="v-nota">
+        Pronto é quando o último item está na Teagá: pela data do follow-up de Compras de cada item, ou já em estoque. A entrega ao cliente
+        vem depois (separação e transporte).
+      </p>
+    </>
+  )
+}
+
+function DetalheDoItem({ i, aoFechar }: { i: ItemDoPedido; aoFechar: () => void }) {
+  return (
+    <Folha titulo={i.codigo} aoFechar={aoFechar}>
+      <p className="v-nota">{i.descricao}</p>
+      <dl className="b-ficha">
+        <div>
+          <dt>Situação</dt>
+          <dd>
+            {i.situacao === 'em_estoque'
+              ? i.na_casa
+                ? `Na Teagá (follow-up: ${i.na_casa})`
+                : 'Na Teagá (saldo no Omie)'
+              : i.situacao === 'sem_compra'
+                ? 'Sem estoque e sem pedido de compra no follow-up'
+                : i.situacao === 'parte'
+                  ? 'Parte em estoque; o resto sem pedido de compra'
+                  : `${NOME_DA_SITUACAO[i.situacao]}, ${dia(i.data)}`}
+          </dd>
+        </div>
+        <div>
+          <dt>Quantidade no pedido</dt>
+          <dd>{quantidade(i.quantidade)}</dd>
+        </div>
+        <div>
+          <dt>Em estoque (físico)</dt>
+          <dd>{quantidade(i.em_estoque)}</dd>
+        </div>
+      </dl>
+      {i.compras.length > 0 && (
+        <>
+          <Secao>Pedidos de compra</Secao>
+          <dl className="b-ficha">
+            {i.compras.map((c, n) => (
+              <div key={`${c.pedido}-${n}`}>
+                <dt>
+                  PC {c.pedido}
+                  {c.fornecedor && ` · ${c.fornecedor}`}
+                  <br />
+                  <small>{c.status || (c.fonte_da_data === 'omie' ? 'previsão do Omie' : '')}</small>
+                </dt>
+                <dd>
+                  {quantidade(c.quantidade)} em {dia(c.data)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+      <a className="v-botao secundario" href={`#/estoque/${encodeURIComponent(i.codigo)}`} onClick={aoFechar}>
+        Ver o produto
+      </a>
+    </Folha>
+  )
+}
+
+function TelaPedido({ numero }: { numero: string }) {
+  const [aberto, definirAberto] = useState<ItemDoPedido | null>(null)
+  const { dados, erro, carregando, recarregar } = useLeitura<UmPedido>(enderecoDe('app/bolso/estoque/pedido/', { numero }))
+  useEffect(() => {
+    window.scrollTo(0, 0) // sem devolver nada: no Chrome novo o scrollTo devolve uma promessa
+  }, [numero])
+  if (carregando && !dados)
+    return (
+      <main className="v-pagina b-tela">
+        <Carregando />
+      </main>
+    )
+  if (erro && !dados)
+    return (
+      <main className="v-pagina b-tela">
+        <Aviso texto={erro} tentar={recarregar} />
+      </main>
+    )
+  if (!dados) return null
+  return (
+    <main className="v-pagina b-tela">
+      {dados.pedidos.map((p) => {
+        const conta = (s: SituacaoDoItem[]) => p.itens.filter((i) => s.includes(i.situacao)).length
+        const depoisDoOmie = p.pronto_em && p.previsao_omie && p.pronto_em > p.previsao_omie
+        return (
+          <section key={`${p.empresa}-${p.numero}`} className="b-tela b-sem-folga">
+            <div className="b-cabeca-produto">
+              <code>Pedido {p.numero}</code>
+              <h1 className="b-titulo">{p.cliente || 'Cliente'}</h1>
+              <span className="b-fraco">{p.unidade}</span>
+            </div>
+            <p className={`b-recado ${p.situacao === 'em_estoque' ? 'bom' : p.situacao === 'chega' ? '' : 'ruim'}`}>
+              <b>{quandoFicaPronto(p)}</b>
+              {p.previsao_omie && (
+                <>
+                  <br />
+                  Previsão de faturamento no Omie: {dia(p.previsao_omie)}
+                  {depoisDoOmie && ' (o material chega depois dela)'}
+                </>
+              )}
+            </p>
+            <div className="b-kpis">
+              <Kpi rotulo="Itens" valor={quantidade(p.itens.length)} />
+              <Kpi rotulo="Na Teagá" valor={quantidade(conta(['em_estoque']))} />
+              <Kpi
+                rotulo="A caminho"
+                valor={quantidade(conta(['chega', 'atrasado']))}
+                nota={conta(['atrasado']) ? `${conta(['atrasado'])} ${conta(['atrasado']) === 1 ? 'atrasado' : 'atrasados'}` : undefined}
+                tom={conta(['atrasado']) ? 'ruim' : undefined}
+              />
+              <Kpi
+                rotulo="Sem compra"
+                valor={quantidade(conta(['sem_compra', 'parte']))}
+                tom={conta(['sem_compra', 'parte']) ? 'ruim' : undefined}
+              />
+            </div>
+            <Secao>Itens</Secao>
+            <ul className="b-chegadas">
+              {p.itens.map((i, n) => (
+                <li key={`${i.codigo}-${n}`}>
+                  <button className="b-chegada" onClick={() => definirAberto(i)}>
+                    <span className="b-chegada-txt">
+                      <code>{i.codigo}</code>
+                      <small>{i.descricao || '—'}</small>
+                    </span>
+                    <EtiquetaDoPedido s={i.situacao} />
+                    <span className="b-chegada-qtd">
+                      {quantidade(i.quantidade)}
+                      <small>{i.situacao === 'em_estoque' ? 'pronto' : i.data ? dia(i.data) : 'sem data'}</small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })}
+      <DeQuando c={dados} />
+      {aberto && <DetalheDoItem i={aberto} aoFechar={() => definirAberto(null)} />}
+    </main>
+  )
 }

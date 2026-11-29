@@ -61,6 +61,8 @@ def test_repassa_a_leitura_com_o_token_da_pessoa_e_sem_a_chave_do_app(financeiro
         "app/bolso/estoque/busca/",
         "app/bolso/estoque/produto/",
         "app/bolso/estoque/fichas/",
+        "app/bolso/estoque/pedidos/",
+        "app/bolso/estoque/pedido/",
     ],
 )
 def test_leituras_da_lista_passam(financeiro, caminho):

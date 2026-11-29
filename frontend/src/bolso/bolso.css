@@ -1272,3 +1272,7 @@ body.b-com-abas .v-rodape {
 .b-campo input::-webkit-search-cancel-button {
   display: none; /* o × do próprio campo já limpa */
 }
+
+.b-sem-folga {
+  padding-top: 0;
+}
