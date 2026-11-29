@@ -1,5 +1,44 @@
 # Handoff — App do Grupo Teagá
 
+## Entrega 3: estoque e "a chegar" (28/11/2026)
+
+Desenho aprovado pelo Thomaz em 28/11/2026: https://claude.ai/artifact/9knrcdfTCGkP3weGmvGz6V. Só a Autho (VP e CO);
+vê quem tem visão completa ou algum papel na Autho no financeiro; só quantidades; o vendedor vê o nome do cliente só
+nas chegadas dele; follow-up de Compras com mais de 7 dias ganha aviso amarelo.
+
+**Implementado**
+- Aba Estoque (`#/estoque`, `#/estoque/<código>`), logo depois do Portfólio nas abas de baixo, carregada só quando
+  usada (`frontend/src/bolso/Estoque.tsx`):
+  - abertura: busca por código ou nome (com ou sem hífen), unidade (Toda a Autho, Autho CO, Autho VP), 4 números
+    (códigos com saldo, a chegar, chegam em 7 dias, atrasados), de quando é o dado (amarelo se o follow-up está velho)
+    e tudo o que chega por semana, atrasados primeiro (5 e "Ver todos os atrasados"), com Livre, Já vendido e Atrasado;
+  - produto: disponível, reservado, chega livre e chega vendido; saldo por base; cada chegada com data, livre ou de
+    quem é; tocar abre pedido, quantidades pedida e recebida, status do follow-up, etapa no Omie, cotação e vendedor.
+- Ficha do produto da Autho no portfólio: para quem entrou e tem a aba Estoque, uma faixa "● N em estoque em …" e
+  "+N livres chegam em dd/mm" (só o livre conta como promessa), ou "Sem estoque · consultar Compras", com "ver
+  estoque ›" (`FaixaEstoque.tsx`). A API aberta `/api/vitrine/` não mudou: nada de estoque sem login.
+- Repasse (`modules/bolso`): liberadas `app/bolso/estoque/` e `app/bolso/estoque/(busca|produto|fichas)/`.
+- No financeiro (branch `app/estoque-a-chegar`): leitura diária do saldo e dos pedidos de compra de revenda da Autho,
+  ligação com o follow-up e as rotas (ver o HANDOFF de lá).
+
+**Verificado (local)**: 45 testes no app (novos: rotas de estoque passam, rota fora da lista não, a busca e o código vão
+inteiros), ruff, `tsc -b`, build e oxlint; 657 testes no financeiro. Ponta a ponta: financeiro local numa cópia de
+produção (usuários e papéis reais), planilha de follow-up real de 18/11, pedidos de compra da última leitura local e
+uma amostra real de saldo da Autho VP; app local com sessão de teste assinada por segredo local; telas em 375 px sem
+rolagem lateral, como Direção (6 abas, todos os clientes) e como vendedor da Autho VP (4 abas; nome do cliente em 29
+das 196 chegadas vendidas, as dele); sem login a faixa da ficha não aparece. O login Microsoft de verdade e o saldo
+completo do Omie só dá para conferir depois de publicar (não há chave do Omie fora do servidor).
+
+**Para publicar**
+1. App primeiro: ele só mostra a aba quando o financeiro a devolver em `/app/bolso/eu/` (o app antigo, ao receber
+   uma aba que não conhece, mostraria um botão sem nome).
+2. Financeiro depois (branch `app/estoque-a-chegar`: migração `actuals.0037`, rotas `api/app/bolso/estoque/...`).
+   Em seguida, no Shell do financeiro: `python manage.py rotina_omie --so estoque` (ou esperar as 6h).
+
+**Falta**
+- Conferir com o saldo e os pedidos completos do Omie depois de publicar (os números locais usam uma amostra).
+- Multh e B&S (estoque de projeto e matéria-prima, outra lógica); valor do estoque para a direção (fora por ora).
+
 ## Entrega 2: login Microsoft e Financeiro no bolso (28/11/2026)
 
 Navegação e login aprovados pelo Thomaz em 28/11/2026 (esboços: https://claude.ai/artifact/G77kDM2UKvBs7NW2qwQJju).

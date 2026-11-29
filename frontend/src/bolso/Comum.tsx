@@ -28,6 +28,12 @@ const ICONES: Record<Aba | 'portfolio', ReactNode> = {
     </>
   ),
   vendas: <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />,
+  estoque: (
+    <>
+      <path d="M3 8l9-5 9 5v8l-9 5-9-5z" />
+      <path d="M3 8l9 5 9-5M12 13v8" />
+    </>
+  ),
 }
 
 export const NOMES_DAS_ABAS: Record<Aba | 'portfolio', string> = {
@@ -36,12 +42,16 @@ export const NOMES_DAS_ABAS: Record<Aba | 'portfolio', string> = {
   orcamento: 'Orçamento',
   metas: 'Metas',
   vendas: 'Vendas',
+  estoque: 'Estoque',
 }
+
+// Ordem das abas embaixo: o Estoque logo depois do Portfólio (é o que o vendedor mais abre na rua)
+const ORDEM: Aba[] = ['estoque', 'dre', 'orcamento', 'metas', 'vendas']
 
 export function Abas({ atual }: { atual: Aba | 'portfolio' }) {
   const sessao = useSessao()
   if (sessao.estado !== 'dentro') return null
-  const abas: (Aba | 'portfolio')[] = ['portfolio', ...sessao.perfil.abas]
+  const abas: (Aba | 'portfolio')[] = ['portfolio', ...ORDEM.filter((a) => sessao.perfil.abas.includes(a))]
   return (
     <nav className="b-abas" aria-label="Partes do app" style={{ gridTemplateColumns: `repeat(${abas.length}, 1fr)` }}>
       {abas.map((aba) => (

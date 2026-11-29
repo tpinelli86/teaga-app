@@ -12,6 +12,7 @@ import {
   type Video,
 } from './api'
 import { Abas, BotaoConta, ComLogin, NOMES_DAS_ABAS, TelaEntrar } from '../bolso/Comum'
+import { FaixaEstoque } from '../bolso/FaixaEstoque'
 import { useSessao, type Aba } from '../bolso/sessao'
 import { carregarParte } from './versao'
 
@@ -20,6 +21,7 @@ const TelaDre = lazy(carregarParte(() => import('../bolso/Dre').then((m) => ({ d
 const TelaOrcamento = lazy(carregarParte(() => import('../bolso/Orcamento').then((m) => ({ default: m.TelaOrcamento }))))
 const TelaMetas = lazy(carregarParte(() => import('../bolso/Metas').then((m) => ({ default: m.TelaMetas }))))
 const TelaVendas = lazy(carregarParte(() => import('../bolso/Vendas').then((m) => ({ default: m.TelaVendas }))))
+const TelaEstoque = lazy(carregarParte(() => import('../bolso/Estoque').then((m) => ({ default: m.TelaEstoque }))))
 
 // Portfólio do grupo, aberto (sem login). Feito para o vendedor abrir na frente do cliente: busca grande na entrada,
 // empresas e áreas com foto, ficha do produto que abre no vídeo (ou na foto), código que se copia com um toque e a
@@ -45,10 +47,10 @@ type Rota =
   | { tela: 'busca'; q: string; empresa: string; marca: string; area: string }
   | { tela: 'item'; id: number }
   | { tela: 'empresa'; empresa: Empresa }
-  | { tela: 'bolso'; aba: Aba } // Financeiro no bolso: telas com login Microsoft
+  | { tela: 'bolso'; aba: Aba; codigo?: string } // Financeiro no bolso: telas com login Microsoft
   | { tela: 'entrar' }
 
-const ABAS_DO_BOLSO: Aba[] = ['dre', 'orcamento', 'metas', 'vendas']
+const ABAS_DO_BOLSO: Aba[] = ['dre', 'orcamento', 'metas', 'vendas', 'estoque']
 
 function lerRota(): Rota {
   const hash = window.location.hash.replace(/^#\/?/, '')
@@ -56,6 +58,7 @@ function lerRota(): Rota {
   const partes = caminho.split('/').filter(Boolean)
   if (partes[0] === 'item' && Number(partes[1])) return { tela: 'item', id: Number(partes[1]) }
   if (partes[0] === 'empresa' && EMPRESAS.includes(partes[1] as Empresa)) return { tela: 'empresa', empresa: partes[1] as Empresa }
+  if (partes[0] === 'estoque' && partes[1]) return { tela: 'bolso', aba: 'estoque', codigo: decodeURIComponent(partes.slice(1).join('/')) }
   if (ABAS_DO_BOLSO.includes(partes[0] as Aba)) return { tela: 'bolso', aba: partes[0] as Aba }
   if (partes[0] === 'entrar') return { tela: 'entrar' }
   if (partes[0] === 'busca') {
@@ -1181,6 +1184,7 @@ function TelaItem({ id }: { id: number }) {
             Código do catálogo {item.marca}: <code>{item.codigo_catalogo}</code>
           </p>
         )}
+        {item.empresa === 'autho' && <FaixaEstoque codigo={item.codigo} />}
         {item.etiqueta && <p className="v-etiqueta">{item.etiqueta}</p>}
 
         {item.destaques.length > 0 && (
@@ -1290,7 +1294,7 @@ export function Vitrine() {
   }, [comAbas])
   return (
     <>
-      <Topo q={q} comBusca={rota.tela === 'busca'} voltar={rota.tela !== 'inicio' && rota.tela !== 'bolso'} titulo={titulo} />
+      <Topo q={q} comBusca={rota.tela === 'busca'} voltar={(rota.tela !== 'inicio' && rota.tela !== 'bolso') || (rota.tela === 'bolso' && !!rota.codigo)} titulo={titulo} />
       {rota.tela === 'entrar' && <TelaEntrar />}
       {rota.tela === 'bolso' && (
         <ComLogin key={rota.aba} aba={rota.aba}>
@@ -1299,6 +1303,7 @@ export function Vitrine() {
             {rota.aba === 'orcamento' && <TelaOrcamento />}
             {rota.aba === 'metas' && <TelaMetas />}
             {rota.aba === 'vendas' && <TelaVendas />}
+            {rota.aba === 'estoque' && <TelaEstoque codigo={rota.codigo} />}
           </Suspense>
         </ComLogin>
       )}

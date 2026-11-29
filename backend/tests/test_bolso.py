@@ -53,7 +53,15 @@ def test_repassa_a_leitura_com_o_token_da_pessoa_e_sem_a_chave_do_app(financeiro
 
 @pytest.mark.parametrize(
     "caminho",
-    ["acompanhamento-orcamento/2027/lancamentos/", "app/bolso/projetos/", "vendas/AUTHO_VP/2027-04/"],
+    [
+        "acompanhamento-orcamento/2027/lancamentos/",
+        "app/bolso/projetos/",
+        "vendas/AUTHO_VP/2027-04/",
+        "app/bolso/estoque/",
+        "app/bolso/estoque/busca/",
+        "app/bolso/estoque/produto/",
+        "app/bolso/estoque/fichas/",
+    ],
 )
 def test_leituras_da_lista_passam(financeiro, caminho):
     assert Client().get(f"/api/financeiro/{caminho}", HTTP_AUTHORIZATION=TOKEN).status_code == 200
@@ -77,6 +85,7 @@ def test_repassa_os_filtros_da_consulta(financeiro):
         "folha/2027/",
         "app/produtos-autho/",  # rota da chave de serviço
         "app/bolso/eu/../../folha/2027/",
+        "app/bolso/estoque/valores/",  # só as leituras de estoque da lista
     ],
 )
 def test_so_passam_as_leituras_da_lista(financeiro, caminho):
@@ -90,6 +99,11 @@ def test_nada_de_gravar_pelo_app(financeiro):
         resposta = getattr(Client(), metodo)("/api/financeiro/app/bolso/eu/", HTTP_AUTHORIZATION=TOKEN)
         assert resposta.status_code == 405
     assert financeiro == []
+
+
+def test_estoque_repassa_a_busca_e_o_codigo(financeiro):
+    Client().get("/api/financeiro/app/bolso/estoque/produto/?codigo=DSBC-32-100%2FX", HTTP_AUTHORIZATION=TOKEN)
+    assert financeiro[0].full_url == "https://financeiro.exemplo/api/app/bolso/estoque/produto/?codigo=DSBC-32-100%2FX"
 
 
 def test_sem_login_nao_sai_daqui(financeiro):

@@ -32,6 +32,8 @@ ROTAS = [
     re.compile(r"app/bolso/projetos/"),
     re.compile(r"vendas/unidades/"),
     re.compile(r"vendas/[A-Z0-9_]{1,40}/\d{4}-\d{2}/"),
+    re.compile(r"app/bolso/estoque/"),  # estoque e a chegar (Etapa 3): só quantidades
+    re.compile(r"app/bolso/estoque/(busca|produto|fichas)/"),
 ]
 TOKEN = re.compile(r"Bearer [A-Za-z0-9._~+/=-]{20,4096}")
 
