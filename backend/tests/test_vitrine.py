@@ -366,10 +366,10 @@ def test_fotos_da_festo_pela_lista_do_servidor_sem_trocar_a_foto_do_comercial():
     assert sem_foto.imagens == [] and manual.imagens == ["https://exemplo.com/foto-do-comercial.jpg"]
     assert fotos.aplicar_festo(set())["mudaram"] == 1  # foto que sumiu do servidor sai do item
 
-    # para o Omie a foto da Festo sai pelo endereço do app (o Omie não abre o servidor da Festo)
+    # para o Omie a foto do fabricante sai pelo endereço do app, em JPEG (o Omie não abre o servidor da Festo)
     fotos.aplicar_festo({"19208"})
     lista = APIClient().get("/api/vitrine/fotos-autho/").json()["fotos"]
-    assert lista["19208"] == "http://testserver/api/vitrine/foto-festo/19208.jpg"
+    assert lista["19208"] == f"http://testserver/api/vitrine/foto-omie/{cilindro.pk}.jpg"
     assert lista["184588"] == "https://exemplo.com/foto-do-comercial.jpg"
     with pytest.raises(fotos.FonteIndisponivel):
         fotos.baixar_foto_festo("../etc")  # só número de peça
@@ -483,4 +483,42 @@ def test_fluke_pelo_numero_de_item_do_indice():
 
     # a lista que o financeiro lê para gravar a foto no Omie: todo o cadastro da Autho com foto, publicado ou não
     lista = APIClient().get("/api/vitrine/fotos-autho/").json()["fotos"]
-    assert lista == {"2074974": "https://media.fluke.com/87v.jpg", "2674315": "https://exemplo.com/foto.jpg"}
+    assert lista == {
+        "2074974": f"http://testserver/api/vitrine/foto-omie/{multimetro.pk}.jpg",  # fabricante: pelo app
+        "2674315": "https://exemplo.com/foto.jpg",  # foto posta à mão: como está
+    }
+
+
+@pytest.mark.django_db
+def test_foto_para_o_omie_sai_em_jpeg_de_ate_1000_px(monkeypatch):
+    """O Omie não baixou fotos da Omron grandes (3.840 px) nem em PNG (28/11/2026): o app converte."""
+    import io
+
+    from PIL import Image
+
+    from modules.vitrine import fotos
+
+    png = io.BytesIO()
+    Image.new("RGBA", (3840, 2200), (6, 22, 68, 0)).save(png, "PNG")
+
+    class Resposta(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    pedidos = []
+    monkeypatch.setattr(
+        fotos.urllib.request, "urlopen", lambda p, **k: pedidos.append(p.full_url) or Resposta(png.getvalue())
+    )
+    item = ItemVitrine.objects.create(
+        chave="autho:omron:IPF240", origem="omie", empresa="autho", tipo="produto", codigo="IPF240", nome="x",
+        marca="Omron", area="Omron", imagens=["https://8z1xg04k.tinifycdn.com/images/ipf_240_prod.png"],
+    )  # fmt: skip
+    resposta = APIClient().get(f"/api/vitrine/foto-omie/{item.pk}.jpg")
+    assert resposta.status_code == 200 and resposta["Content-Type"] == "image/jpeg"
+    imagem = Image.open(io.BytesIO(resposta.content))
+    assert imagem.format == "JPEG" and max(imagem.size) == 1000 and imagem.getpixel((5, 5)) == (255, 255, 255)
+    assert not fotos.serve_para_omie("https://site-qualquer.com/x.jpg")  # só fabricantes conhecidos passam pelo app
+    assert not fotos.serve_para_omie("http://media.fluke.com/x.jpg")

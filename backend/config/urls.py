@@ -18,6 +18,7 @@ urlpatterns = [
     path("api/vitrine/itens/<int:pk>/", vitrine.item, name="vitrine-item"),
     path("api/vitrine/fotos-autho/", vitrine.fotos_autho, name="vitrine-fotos-autho"),
     path("api/vitrine/foto-festo/<str:numero>.jpg", vitrine.foto_festo, name="vitrine-foto-festo"),
+    path("api/vitrine/foto-omie/<int:pk>.jpg", vitrine.foto_omie, name="vitrine-foto-omie"),
     # Financeiro no bolso (com login Microsoft): só repassa leituras ao financeiro, com o token da pessoa.
     path("api/bolso/configuracao/", bolso.configuracao, name="bolso-configuracao"),
     path("api/financeiro/<path:caminho>", bolso.repassar, name="bolso-repassar"),

@@ -149,6 +149,10 @@ def inicio():
 
 
 def fotos_autho():
-    """{código do Omie: endereço da primeira foto} dos produtos da Autho que têm foto."""
+    """{código do Omie: (id do item, endereço da primeira foto)} dos produtos da Autho que têm foto."""
     itens = ItemVitrine.objects.filter(empresa=EmpresaDoGrupo.AUTHO, fora_da_origem=False).exclude(imagens=[])
-    return {codigo: imagens[0] for codigo, imagens in itens.values_list("codigo", "imagens") if codigo and imagens}
+    return {
+        codigo: (pk, imagens[0])
+        for pk, codigo, imagens in itens.values_list("pk", "codigo", "imagens")
+        if codigo and imagens
+    }
