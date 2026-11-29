@@ -111,7 +111,7 @@ def _cadastro(**produtos):
 
 
 @pytest.mark.django_db
-def test_candidatos_da_autho_entram_despublicados_e_a_revisao_nao_se_perde():
+def test_candidatos_da_autho_entram_publicados_e_a_revisao_nao_se_perde():
     cadastros = {
         "produtos_omie_AUTHO_VP.json": {
             "1": {
@@ -135,15 +135,15 @@ def test_candidatos_da_autho_entram_despublicados_e_a_revisao_nao_se_perde():
     r = autho.importar(cadastros, vendidos={"19208"})
     assert r["candidatos"] == 2 and r["novos"] == 2 and r["vendidos_12m"] == 1  # Piab fora; VP e GO juntos
     ihm = ItemVitrine.objects.get(chave="autho:omron:NA57W001SV1")
-    assert not ihm.publicado and ihm.nome == "IHM 7 POLEGADAS"  # sem repetir o código no nome
-    ihm.datasheet_url, ihm.datasheet_situacao, ihm.publicado = "https://exemplo.omron/na5", "revisado", True
+    assert ihm.publicado and ihm.nome == "IHM 7 POLEGADAS"  # todo o cadastro vai ao portfólio (28/11/2026)
+    ihm.datasheet_url, ihm.datasheet_situacao, ihm.publicado = "https://exemplo.omron/na5", "revisado", False
     ihm.save()
 
     r = autho.importar(
         {"produtos_omie_AUTHO_VP.json": dict(list(cadastros["produtos_omie_AUTHO_VP.json"].items())[1:])}, set()
     )
     ihm.refresh_from_db()
-    assert ihm.publicado and ihm.datasheet_url == "https://exemplo.omron/na5"  # a reimportação não desfaz a revisão
+    assert not ihm.publicado and ihm.datasheet_url == "https://exemplo.omron/na5"  # a reimportação não desfaz a revisão
     assert r["sumiram"] == 1 and ItemVitrine.objects.get(chave="autho:festo:19208").fora_da_origem
 
 
@@ -219,7 +219,7 @@ def test_importa_a_autho_pelo_financeiro(settings, monkeypatch):
     r = autho.importar(cadastros, vendidos)
     assert r["candidatos"] == 1 and r["vendidos_12m"] == 1  # descontinuado e Piab fora
     item = ItemVitrine.objects.get(codigo="543306")
-    assert not item.publicado and item.familia == "Festo - Atuadores"
+    assert item.publicado and item.familia == "Festo - Atuadores"
 
 
 def test_sem_conexao_com_o_financeiro_a_importacao_avisa(settings):
@@ -522,3 +522,26 @@ def test_foto_para_o_omie_sai_em_jpeg_de_ate_1000_px(monkeypatch):
     assert imagem.format == "JPEG" and max(imagem.size) == 1000 and imagem.getpixel((5, 5)) == (255, 255, 255)
     assert not fotos.serve_para_omie("https://site-qualquer.com/x.jpg")  # só fabricantes conhecidos passam pelo app
     assert not fotos.serve_para_omie("http://media.fluke.com/x.jpg")
+
+
+@pytest.mark.django_db
+def test_todo_o_cadastro_da_autho_publicado_e_familias_da_marca():
+    from modules.vitrine import consulta
+
+    autho.importar(
+        {"produtos_omie_AUTHO_VP.json": {
+            "1": {"codigo": "19208", "descricao": "CILINDRO", "marca": "FESTO", "familia": "Festo - Atuadores"},
+            "2": {"codigo": "543306", "descricao": "VALVULA", "marca": "FESTO", "familia": "Festo- Valvulas e Terminais"},
+            "3": {"codigo": "8086629", "descricao": "SENSOR", "marca": "FESTO", "familia": ""},
+            "4": {"codigo": "1234", "descricao": "CILINDRO 2", "marca": "FESTO", "familia": "Festo - Atuadores"},
+        }},
+        set(),
+    )  # fmt: skip
+    assert ItemVitrine.objects.filter(empresa="autho", publicado=True).count() == 4  # nada vendido, tudo publicado
+
+    familias = APIClient().get("/api/vitrine/familias/", {"marca": "Festo"}).json()["familias"]
+    assert [(f["nome"], f["itens"]) for f in familias] == [("Atuadores", 2), ("Valvulas e Terminais", 1), ("Outros", 1)]
+    busca = APIClient().get("/api/vitrine/busca/", {"marca": "Festo", "familia": "Festo - Atuadores"}).json()
+    assert busca["total"] == 2
+    assert APIClient().get("/api/vitrine/busca/", {"marca": "Festo", "familia": "-"}).json()["total"] == 1
+    assert consulta.nome_da_familia("Fluke", "Fluke - POM: acessórios da Pomona") == "Acessórios da Pomona"

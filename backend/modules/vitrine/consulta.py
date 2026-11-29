@@ -4,6 +4,8 @@ Só itens publicados e ainda presentes na origem. Só os campos de vitrine: nada
 últimos 12 meses" (é informação comercial) nem da situação interna do datasheet.
 """
 
+import re
+
 from django.db.models import Count, Min, Q
 
 from . import conteudo, fotos
@@ -64,9 +66,50 @@ def _termos(texto):
     return [t for t in normalizar_busca(texto).split() if t][:MAX_TERMOS]
 
 
-def buscar(texto="", empresa="", marca="", area="", pagina=1):
+SEM_FAMILIA = "-"  # valor do filtro para os itens sem família no Omie
+
+
+def nome_da_familia(marca, familia):
+    """O nome da família do Omie como o portfólio mostra: sem a marca na frente nem a sigla interna.
+
+    "Fluke - POM: acessórios da Pomona" → "Acessórios da Pomona"; "Festo- Garras" → "Garras";
+    "Lenze - Inversor de Frequência i500" → "Inversor de Frequência i500". Vazio → "Outros"."""
+    texto = (familia or "").strip()
+    if not texto:
+        return "Outros"
+    texto = re.sub(rf"^{re.escape(marca or '')}\s*-\s*", "", texto, flags=re.IGNORECASE)
+    if ":" in texto:
+        texto = texto.rsplit(":", 1)[1]
+    texto = re.sub(r"^[A-Z]{2,6}\s*-\s*", "", texto.strip())  # "FIBER -Certificadores..." → "Certificadores..."
+    texto = texto.strip(" -")
+    return texto[:1].upper() + texto[1:] if texto else "Outros"
+
+
+def familias(marca):
+    """[{familia, nome, itens}] da marca, da mais cheia para a mais vazia. A família é a do Omie (a da base VP vale
+    quando as bases divergem: a importação já escolhe assim); itens sem família ficam em "Outros"."""
+    linhas = (
+        visiveis()
+        .filter(marca__iexact=marca)
+        .exclude(tipo=ItemVitrine.Tipo.MATERIAL)
+        .order_by()
+        .values("familia")
+        .annotate(n=Count("id"))
+    )
+    juntas = {}
+    for linha in linhas:
+        valor = linha["familia"] or SEM_FAMILIA
+        nome = nome_da_familia(marca, linha["familia"])
+        atual = juntas.setdefault(valor, {"familia": valor, "nome": nome, "itens": 0})
+        atual["itens"] += linha["n"]
+    return sorted(juntas.values(), key=lambda f: (f["familia"] == SEM_FAMILIA, -f["itens"], f["nome"]))
+
+
+def buscar(texto="", empresa="", marca="", area="", pagina=1, familia=""):
     """Cada palavra digitada precisa aparecer no item (no texto normal ou no código sem hífens e espaços)."""
     itens = visiveis()
+    if familia:
+        itens = itens.filter(familia="" if familia == SEM_FAMILIA else familia)
     if empresa:
         itens = itens.filter(empresa=empresa)
     if marca:

@@ -5,6 +5,7 @@ import {
   type DetalheItem,
   type Empresa,
   type EmpresaInicio,
+  type Familia,
   type Grupo,
   type Inicio,
   type MarcaDoGrupo,
@@ -44,7 +45,7 @@ const EMPRESAS = Object.keys(NOMES) as Empresa[]
 
 type Rota =
   | { tela: 'inicio' }
-  | { tela: 'busca'; q: string; empresa: string; marca: string; area: string }
+  | { tela: 'busca'; q: string; empresa: string; marca: string; area: string; familia: string }
   | { tela: 'item'; id: number }
   | { tela: 'empresa'; empresa: Empresa }
   | { tela: 'bolso'; aba: Aba; codigo?: string } // Financeiro no bolso: telas com login Microsoft
@@ -63,7 +64,14 @@ function lerRota(): Rota {
   if (partes[0] === 'entrar') return { tela: 'entrar' }
   if (partes[0] === 'busca') {
     const p = new URLSearchParams(consulta)
-    return { tela: 'busca', q: p.get('q') ?? '', empresa: p.get('empresa') ?? '', marca: p.get('marca') ?? '', area: p.get('area') ?? '' }
+    return {
+      tela: 'busca',
+      q: p.get('q') ?? '',
+      empresa: p.get('empresa') ?? '',
+      marca: p.get('marca') ?? '',
+      area: p.get('area') ?? '',
+      familia: p.get('familia') ?? '',
+    }
   }
   return { tela: 'inicio' }
 }
@@ -72,7 +80,7 @@ function irPara(destino: string) {
   window.location.hash = destino
 }
 
-function linkDaBusca(filtros: { q?: string; empresa?: string; marca?: string; area?: string }) {
+function linkDaBusca(filtros: { q?: string; empresa?: string; marca?: string; area?: string; familia?: string }) {
   const p = new URLSearchParams()
   for (const [k, v] of Object.entries(filtros)) if (v) p.set(k, v)
   return `#/busca?${p}`
@@ -832,7 +840,49 @@ function TelaInicio() {
 
 // ---------- Resultados ----------
 
-function TelaBusca({ q, empresa, marca, area }: { q: string; empresa: string; marca: string; area: string }) {
+// Famílias da marca (do Omie, a da Autho VP quando as bases divergem): etiquetas que correm para o lado.
+function FamiliasDaMarca({ marca, atual, q }: { marca: string; atual: string; q: string }) {
+  const [familias, definir] = useState<Familia[]>([])
+  useEffect(() => {
+    let vivo = true
+    vitrine.familias(marca).then((f) => vivo && definir(f), () => vivo && definir([]))
+    return () => {
+      vivo = false
+    }
+  }, [marca])
+  if (familias.length < 2) return null
+  return (
+    <nav className="v-familias" aria-label={`Famílias de ${marca}`}>
+      <a className={!atual ? 'ativa' : ''} href={linkDaBusca({ q, marca })}>
+        Todas
+      </a>
+      {familias.map((f) => (
+        <a
+          key={f.familia}
+          className={atual === f.familia ? 'ativa' : ''}
+          href={linkDaBusca({ q, marca, familia: f.familia })}
+          aria-current={atual === f.familia ? 'true' : undefined}
+        >
+          {f.nome} <small>{f.itens.toLocaleString('pt-BR')}</small>
+        </a>
+      ))}
+    </nav>
+  )
+}
+
+function TelaBusca({
+  q,
+  empresa,
+  marca,
+  area,
+  familia,
+}: {
+  q: string
+  empresa: string
+  marca: string
+  area: string
+  familia: string
+}) {
   const [paginas, definirPaginas] = useState<Busca[]>([])
   const [erro, definirErro] = useState('')
   const [carregando, definirCarregando] = useState(true)
@@ -847,8 +897,8 @@ function TelaBusca({ q, empresa, marca, area }: { q: string; empresa: string; ma
     () =>
       busca
         ? { q: [q, busca].filter(Boolean).join(' '), empresa: dona, area }
-        : { q, empresa, marca, area },
-    [busca, dona, q, empresa, marca, area],
+        : { q, empresa, marca, area, familia },
+    [busca, dona, q, empresa, marca, area, familia],
   )
 
   useEffect(() => {
@@ -878,14 +928,15 @@ function TelaBusca({ q, empresa, marca, area }: { q: string; empresa: string; ma
 
   // Cada filtro aplicado vira uma etiqueta; tocar nela tira só aquele filtro.
   const filtros: { rotulo: string; sem: Record<string, string> }[] = []
-  if (empresa) filtros.push({ rotulo: NOMES[empresa as Empresa] ?? empresa, sem: { q, marca, area } })
-  if (area) filtros.push({ rotulo: area, sem: { q, empresa, marca } })
+  if (empresa) filtros.push({ rotulo: NOMES[empresa as Empresa] ?? empresa, sem: { q, marca, area, familia } })
+  if (area) filtros.push({ rotulo: area, sem: { q, empresa, marca, familia } })
   if (marca) filtros.push({ rotulo: marca, sem: { q, empresa, area } })
-  if (q) filtros.push({ rotulo: `“${q}”`, sem: { empresa, marca, area } })
+  if (q) filtros.push({ rotulo: `“${q}”`, sem: { empresa, marca, area, familia } })
 
   return (
     <main className="v-pagina">
       {marca && <CabecaDaMarca nome={marca} />}
+      {marca && !busca && <FamiliasDaMarca marca={marca} atual={familia} q={q} />}
       <div className="v-busca-cabeca">
         {ultima && (
           <p className="v-contagem">
@@ -1308,7 +1359,7 @@ export function Vitrine() {
         </ComLogin>
       )}
       {rota.tela === 'inicio' && <TelaInicio />}
-      {rota.tela === 'busca' && <TelaBusca q={rota.q} empresa={rota.empresa} marca={rota.marca} area={rota.area} />}
+      {rota.tela === 'busca' && <TelaBusca q={rota.q} empresa={rota.empresa} marca={rota.marca} area={rota.area} familia={rota.familia} />}
       {rota.tela === 'item' && <TelaItem key={rota.id} id={rota.id} />}
       {rota.tela === 'empresa' && <TelaEmpresa key={rota.empresa} empresa={rota.empresa} />}
       <footer className={`v-rodape${rota.tela === 'item' ? ' com-barra' : ''}`}>

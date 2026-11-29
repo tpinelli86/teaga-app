@@ -1,5 +1,16 @@
 # Handoff — App do Grupo Teagá
 
+
+## Todo o cadastro da Autho e famílias (28/11/2026)
+
+- Decisão do Thomaz: todo o cadastro da Autho vai ao portfólio, não só o vendido em 12 meses. A migração
+  `0003_publica_todo_o_cadastro_da_autho` publica o que estava em rascunho; a importação cria já publicado. Quem
+  despublicar no admin continua despublicado (a importação não republica). Descontinuado em todas as bases segue fora.
+- Famílias: a família do Omie (a da base VP quando as bases divergem; a importação já escolhe assim), com o nome limpo
+  ("Fluke - POM: acessórios da Pomona" → "Acessórios da Pomona"). A página da marca mostra as famílias como etiquetas
+  (`/api/vitrine/familias/?marca=`), e a busca filtra por `familia` ("-" = sem família, mostrado como "Outros").
+  Limite conhecido: na Festo, 19 mil itens estão em "Outros Equip Pneumaticos" e quase 5 mil sem família no Omie.
+
 ## Entrega 3: estoque e "a chegar" (28/11/2026)
 
 Desenho aprovado pelo Thomaz em 28/11/2026: https://claude.ai/artifact/9knrcdfTCGkP3weGmvGz6V. Só a Autho (VP e CO);

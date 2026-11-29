@@ -15,6 +15,7 @@ urlpatterns = [
     # Portfólio do grupo, aberto (sem login): só leitura, só itens publicados.
     path("api/vitrine/", vitrine.inicio, name="vitrine-inicio"),
     path("api/vitrine/busca/", vitrine.busca, name="vitrine-busca"),
+    path("api/vitrine/familias/", vitrine.familias, name="vitrine-familias"),
     path("api/vitrine/itens/<int:pk>/", vitrine.item, name="vitrine-item"),
     path("api/vitrine/fotos-autho/", vitrine.fotos_autho, name="vitrine-fotos-autho"),
     path("api/vitrine/foto-festo/<str:numero>.jpg", vitrine.foto_festo, name="vitrine-foto-festo"),
