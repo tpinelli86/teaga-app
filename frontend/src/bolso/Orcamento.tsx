@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Aviso, Barra, Carregando, Chip, Folha, Kpi, Secao } from './Comum'
-import { MESES_CURTOS, moeda, num, pct, type Valor } from './formato'
+import { Aviso, Barra, Carregando, Chip, Folha, Kpi, Origem, Secao } from './Comum'
+import { MESES_CURTOS, moeda, num, pct, quando, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
 import { useSessao } from './sessao'
 
@@ -13,6 +13,8 @@ type Painel = {
   ano: number
   ano_escolhido: number
   com_orcado: boolean
+  fonte_orcado?: string
+  atualizado?: { realizado: string | null; provisoes: string | null }
   opcoes: { anos: number[]; empresas: string[]; meses: number[]; areas: string[] }
   indicadores: { periodo: Soma; acumulado: Soma }
   por_mes: (Soma & { mes: number })[]
@@ -172,6 +174,13 @@ export function TelaOrcamento() {
       {erro && !dados && <Aviso texto={erro} tentar={recarregar} />}
       {dados && p && (
         <>
+          <Origem
+            partes={[
+              quando(dados.atualizado?.realizado) && `Gasto lido ${quando(dados.atualizado?.realizado)}`,
+              quando(dados.atualizado?.provisoes) && `pedidos de compra ${quando(dados.atualizado?.provisoes)}`,
+              dados.com_orcado && dados.fonte_orcado && `Orçado: ${dados.fonte_orcado}`,
+            ]}
+          />
           <div className="b-kpis">
             <Kpi rotulo={filtros.meses.length ? 'Orçado no período' : 'Orçado no ano'} valor={moeda(p.orcado)} />
             <Kpi

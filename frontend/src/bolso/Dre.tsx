@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Aviso, Carregando, Chip, Folha, Kpi, Mes, Segmentado, useDeslize, type Tom } from './Comum'
-import { MESES, mil, moeda, num, pct, pctSinal, pp, type Valor } from './formato'
+import { Aviso, Carregando, Chip, Folha, Kpi, Mes, Origem, Segmentado, useDeslize, type Tom } from './Comum'
+import { MESES, mil, moeda, num, pct, pctSinal, pp, quando, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
 
 // DRE de bolso: realizado × budget vigente, por competência, em três colunas (mês, acumulado do ano, 12 meses).
@@ -34,6 +34,8 @@ type Dre = {
   colunas?: Record<Coluna, Linha[] | null>
   indicadores?: Record<Coluna, Linha[] | null>
   motivo_doze_meses?: string | null
+  budget?: string | null
+  realizado_lido_em?: string | null
 }
 
 // custo, despesa e dedução: valor maior que o budget é ruim
@@ -142,6 +144,13 @@ export function TelaDre() {
       {dados && !dados.disponivel && <Aviso texto={dados.motivo || 'Sem realizado neste ano.'} />}
       {dados?.disponivel && dados.colunas && dados.indicadores && atual && (
         <>
+          <Origem
+            partes={[
+              meses.length > 0 && `Realizado até ${MESES[meses[meses.length - 1] - 1].toLowerCase()}`,
+              quando(dados.realizado_lido_em) && `lido do Omie ${quando(dados.realizado_lido_em)}`,
+              dados.budget && `Budget: ${dados.budget}`,
+            ]}
+          />
           <Mes titulo={`${MESES[atual - 1]} ${dados.ano}`} anterior={anterior} proximo={proximo} />
           <Segmentado
             valor={coluna}

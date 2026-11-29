@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Aviso, Carregando, Chip, Folha, Kpi, Lista, Mes, Secao, Segmentado, useDeslize } from './Comum'
-import { MESES_CURTOS, mesAtual, moeda, moedaCheia, nomeDoMes, num, pct, somarMes, type Valor } from './formato'
+import { Aviso, Carregando, Chip, Folha, Kpi, Lista, Mes, Origem, Secao, Segmentado, useDeslize } from './Comum'
+import { MESES_CURTOS, mesAtual, moeda, moedaCheia, nomeDoMes, num, pct, quando, somarMes, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
 import { useSessao } from './sessao'
 
@@ -18,6 +18,8 @@ type Painel = {
   modo?: 'vendedor' | 'projeto' | 'produto'
   avisos?: string[]
   previa?: boolean
+  lido_em?: string | null
+  budget?: string
   faturamento: {
     mes: Valor
     previa?: boolean
@@ -321,6 +323,12 @@ export function TelaVendas() {
       {erro && !dados && <Aviso texto={erro} tentar={recarregar} />}
       {dados && (
         <>
+          <Origem
+            partes={[
+              quando(dados.lido_em) && `Pedidos e notas lidos do Omie ${quando(dados.lido_em)}`,
+              dados.budget && `Budget: ${dados.budget}`,
+            ]}
+          />
           {parte === 'resumo' && <Resumo d={dados} />}
           {parte === 'semanas' && <Semanas d={dados} corrente={mes === mesAtual()} />}
           {parte === 'carteira' && <Carteira d={dados} />}

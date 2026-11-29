@@ -323,6 +323,12 @@ export function Barra({ fracao, marca, estouro }: { fracao: number | null; marca
   )
 }
 
+// De quando é o dado e qual budget vale: uma linha pequena, sem tirar espaço dos números.
+export function Origem({ partes }: { partes: (string | null | undefined | false)[] }) {
+  const texto = partes.filter(Boolean).join(' · ')
+  return texto ? <p className="b-origem">{texto}</p> : null
+}
+
 export function Secao({ children }: { children: ReactNode }) {
   return <h2 className="v-secao">{children}</h2>
 }

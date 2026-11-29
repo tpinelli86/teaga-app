@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Aviso, Barra, Carregando, Chip, Folha, Kpi, Secao } from './Comum'
-import { MESES_CURTOS, moeda, num, pct, type Valor } from './formato'
+import { Aviso, Barra, Carregando, Chip, Folha, Kpi, Origem, Secao } from './Comum'
+import { MESES_CURTOS, moeda, num, pct, quando, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
 import { useSessao } from './sessao'
 
@@ -22,7 +22,14 @@ type Meta = {
   vendedores?: Meta[]
 }
 
-type Metas = { ano: number; minhas: Meta[]; grupo: Meta | null; unidades: Meta[] }
+type Metas = {
+  ano: number
+  minhas: Meta[]
+  grupo: Meta | null
+  unidades: Meta[]
+  budget?: string
+  lido_em?: string | null
+}
 
 function Frase({ m }: { m: Meta }) {
   const falta = num(m.falta)
@@ -128,6 +135,12 @@ export function TelaMetas() {
       {erro && !dados && <Aviso texto={erro} tentar={recarregar} />}
       {dados && (
         <>
+          <Origem
+            partes={[
+              quando(dados.lido_em) && `Notas lidas do Omie ${quando(dados.lido_em)}`,
+              dados.budget && `Meta: budget ${dados.budget.charAt(0).toLowerCase()}${dados.budget.slice(1)}`,
+            ]}
+          />
           {principal && (
             <>
               <h1 className="b-titulo">{principal.nome}</h1>

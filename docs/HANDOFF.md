@@ -28,6 +28,8 @@ Navegação e login aprovados pelo Thomaz em 28/11/2026 (esboços: https://claud
     marcas ou projetos e vendedores, faturado ou vendido) e Ano (budget, faturado, S&OP e vendido). O vendedor vê só o
     que é dele.
 - O que o financeiro devolve fica só na memória enquanto o app está aberto; "Sair" apaga a sessão do aparelho.
+- Cada tela mostra, numa linha pequena embaixo dos filtros, de quando é o dado e qual budget vale (ex.: "Realizado
+  até outubro · lido do Omie hoje às 06:00 · Budget: Original vigente, com os ajustes diretos"), vindo do financeiro.
 
 **Verificado (local)**: 34 testes (9 novos do repasse: token da pessoa e não a chave, filtros repassados, só a lista,
 nada além de GET, sem login não sai, status do financeiro, financeiro fora do ar), ruff, `tsc -b` + build, oxlint.
