@@ -23,11 +23,13 @@ function PedidosDoProduto({ pedidos }: { pedidos: NonNullable<Ficha['pedidos']>[
   const quando = (p: (typeof pedidos)[number]) =>
     p.situacao === 'em_estoque'
       ? 'na Teagá'
-      : p.situacao === 'sem_compra' || p.situacao === 'parte'
-        ? 'sem compra'
-        : p.data
-          ? `${p.situacao === 'atrasado' ? 'atrasado, previsto' : 'chega'} ${dia(p.data)}`
-          : 'sem data'
+      : p.situacao === 'nao_aprovada'
+        ? 'compra não aprovada'
+        : p.situacao === 'sem_compra' || p.situacao === 'parte'
+          ? 'sem compra'
+          : p.data
+            ? `${p.situacao === 'atrasado' ? 'atrasado, previsto' : 'chega'} ${dia(p.data)}`
+            : 'sem data'
   return (
     <p className="b-faixa vazia">
       {pedidos.map((p, i) => (
