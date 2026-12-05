@@ -55,8 +55,29 @@ type Resumo = Cabecalho & {
     chegam_em_7_dias: number
     ate: string
     atrasados: number
+    nao_aprovadas?: number
   }
   chegadas: Chegada[]
+  nao_aprovadas?: NaoAprovada[] // desde 02/12/2026 (D145 no financeiro); ausente na versão anterior
+}
+
+// Item de revenda em pedido de compra ainda não aprovado (em aprovação ou reprovado: o Omie não separa) ou em
+// requisição: não tem data, não chega nem atrasa. Cliente e cotação vêm do follow-up quando a planilha liga o pedido.
+type NaoAprovada = {
+  unidade: string
+  empresa: string
+  base: string
+  pedido: string
+  etapa: string
+  requisicao: boolean
+  codigo: string
+  descricao: string
+  fornecedor: string
+  quantidade: number
+  previsao_omie: string | null
+  cliente: string
+  vendedor: string
+  cotacao: string
 }
 
 type Numeros = {
@@ -82,7 +103,11 @@ type Produto = Cabecalho & {
     disponivel: number
   }[]
   chegadas: Chegada[]
+  nao_aprovadas?: NaoAprovada[]
 }
+
+type PedidosDoCodigo = { numero: string; cliente: string; situacao: string; data: string | null }[]
+type Fichas = { pedidos?: Record<string, PedidosDoCodigo> }
 
 // ---------- Formatos ----------
 
@@ -152,6 +177,48 @@ function LinhaChegada({ c, aoTocar, mostrarCodigo }: { c: Chegada; aoTocar: () =
         </span>
       </button>
     </li>
+  )
+}
+
+function LinhaNaoAprovada({ c, mostrarCodigo }: { c: NaoAprovada; mostrarCodigo: boolean }) {
+  const para = c.cliente || (c.cotacao ? 'Já vendido' : '')
+  return (
+    <li>
+      <div className="b-chegada b-sem-toque">
+        <span className="b-chegada-txt">
+          {mostrarCodigo ? <code>{c.codigo}</code> : <b>{c.requisicao ? 'Requisição' : `PC ${c.pedido}`}</b>}
+          <small>{[mostrarCodigo && (c.requisicao ? 'Requisição' : `PC ${c.pedido}`), para, c.unidade].filter(Boolean).join(' · ')}</small>
+        </span>
+        <span className="b-pill alerta">{c.requisicao ? 'requisição' : 'não aprovada'}</span>
+        <span className="b-chegada-qtd">
+          {quantidade(c.quantidade)}
+          <small>sem data</small>
+        </span>
+      </div>
+    </li>
+  )
+}
+
+// Compras ainda não aprovadas: à parte das chegadas, sem data (só o pedido aprovado no Omie chega).
+function NaoAprovadas({ lista, mostrarCodigo, primeiros }: { lista: NaoAprovada[]; mostrarCodigo: boolean; primeiros?: number }) {
+  const [todas, definirTodas] = useState(false)
+  if (!lista.length) return null
+  const resumir = !!primeiros && !todas && lista.length > primeiros
+  return (
+    <section className="b-grupo">
+      <Secao>Compras ainda não aprovadas · {quantidade(lista.length)}</Secao>
+      <p className="v-nota">Pedido de compra em aprovação ou reprovado, ou requisição: ainda não tem data e não conta como a caminho.</p>
+      <ul className="b-chegadas">
+        {(resumir ? lista.slice(0, primeiros) : lista).map((c, i) => (
+          <LinhaNaoAprovada key={`${c.base}-${c.pedido}-${c.codigo}-${i}`} c={c} mostrarCodigo={mostrarCodigo} />
+        ))}
+      </ul>
+      {resumir && (
+        <button className="v-botao secundario b-mais" onClick={() => definirTodas(true)}>
+          Ver todas
+        </button>
+      )}
+    </section>
   )
 }
 
@@ -418,6 +485,7 @@ function Abertura() {
                   </section>
                 )
               })}
+              <NaoAprovadas lista={dados.nao_aprovadas ?? []} mostrarCodigo primeiros={5} />
               <p className="v-nota">
                 Livre: compra para estoque (cliente "ESTOQUE" no follow-up). Sem follow-up: o Omie tem a compra e a planilha não; conta como
                 livre, com a previsão do Omie.
@@ -499,10 +567,44 @@ function TelaProduto({ codigo }: { codigo: string }) {
           ))}
         </ul>
       ) : (
-        <p className="v-nota">Nenhum pedido de compra em aberto deste produto.</p>
+        <p className="v-nota">Nenhum pedido de compra aprovado a caminho deste produto.</p>
       )}
+      <NaoAprovadas lista={dados.nao_aprovadas ?? []} mostrarCodigo={false} />
+      <PedidosDoProduto codigo={p.codigo} />
       {aberta && <DetalheChegada c={aberta} aoFechar={() => definirAberta(null)} />}
     </main>
+  )
+}
+
+// Pedidos de venda em carteira com este produto (até 5; o vendedor vê os dele), como na ficha do portfólio.
+function PedidosDoProduto({ codigo }: { codigo: string }) {
+  const { dados } = useLeitura<Fichas>(enderecoDe('app/bolso/estoque/fichas/', { codigos: codigo }))
+  const lista = Object.values(dados?.pedidos ?? {})[0] ?? []
+  if (!dados) return null
+  return (
+    <>
+      <Secao>Pedidos de venda com este produto</Secao>
+      {lista.length ? (
+        <ul className="b-produtos">
+          {lista.map((p) => (
+            <li key={p.numero}>
+              <a href={`#/estoque/pedido/${encodeURIComponent(p.numero)}`} className="b-produto">
+                <span className="b-chegada-txt">
+                  <code>{p.numero}</code>
+                  <small>{p.cliente || '—'}</small>
+                </span>
+                <EtiquetaDoPedido s={p.situacao as SituacaoDoItem} />
+                <span className="b-chegada-qtd">
+                  <small>{p.situacao === 'em_estoque' ? 'pronto' : p.data ? dia(p.data) : 'sem data'}</small>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="v-nota">Nenhum pedido em carteira com este produto.</p>
+      )}
+    </>
   )
 }
 
@@ -518,7 +620,7 @@ export function TelaEstoque({ codigo }: { codigo?: string }) {
 // A carteira do financeiro cruzada pela cotação com o follow-up: cada item chega por um pedido de compra, já está na
 // Teagá (estoque, recebido ou separado) ou ainda não tem compra. O pedido fica pronto quando chega o último item.
 
-type SituacaoDoItem = 'sem_compra' | 'parte' | 'atrasado' | 'chega' | 'em_estoque'
+type SituacaoDoItem = 'sem_compra' | 'nao_aprovada' | 'parte' | 'atrasado' | 'chega' | 'em_estoque'
 
 type ItemDoPedido = {
   codigo: string
@@ -567,6 +669,7 @@ type UmPedido = Cabecalho & {
 
 const NOME_DA_SITUACAO: Record<SituacaoDoItem, string> = {
   sem_compra: 'sem compra',
+  nao_aprovada: 'compra não aprovada',
   parte: 'falta parte',
   atrasado: 'atrasado',
   chega: 'a caminho',
@@ -575,6 +678,7 @@ const NOME_DA_SITUACAO: Record<SituacaoDoItem, string> = {
 
 const TOM_DA_SITUACAO: Record<SituacaoDoItem, string> = {
   sem_compra: 'atrasado',
+  nao_aprovada: 'alerta',
   parte: 'atrasado',
   atrasado: 'atrasado',
   chega: 'vendido',
@@ -592,6 +696,7 @@ const hojeIso = () => {
 
 // "Pronto em 09/12" · "Pronto: tudo na Teagá" · "Sem data: 1 item sem compra"
 function quandoFicaPronto(p: PedidoDeVenda) {
+  if (p.situacao === 'nao_aprovada') return 'Sem data: compra ainda não aprovada'
   if (p.situacao === 'sem_compra' || p.situacao === 'parte')
     return `Sem data: ${p.faltam} ${p.faltam === 1 ? 'item sem compra' : 'itens sem compra'}`
   if (!p.pronto_em) return 'Sem data no follow-up'
@@ -624,6 +729,7 @@ function Pedidos({ unidade }: { unidade: string }) {
   const n = dados.numeros
   const grupos: [string, PedidoDeVenda[]][] = [
     ['Sem estoque nem compra', dados.pedidos.filter((p) => p.situacao === 'sem_compra' || p.situacao === 'parte')],
+    ['Compra ainda não aprovada', dados.pedidos.filter((p) => p.situacao === 'nao_aprovada')],
     ['Atrasados', dados.pedidos.filter((p) => p.situacao === 'atrasado')],
     ['A caminho', dados.pedidos.filter((p) => p.situacao === 'chega')],
     ['Prontos: tudo na Teagá', dados.pedidos.filter((p) => p.situacao === 'em_estoque')],
@@ -639,10 +745,10 @@ function Pedidos({ unidade }: { unidade: string }) {
         <Kpi rotulo="Prontos" valor={quantidade(n.em_estoque)} nota="tudo na Teagá" />
         <Kpi rotulo="Atrasados" valor={quantidade(n.atrasado)} nota="compra com previsão vencida" tom={n.atrasado ? 'ruim' : undefined} />
         <Kpi
-          rotulo="Sem compra"
-          valor={quantidade(n.sem_compra + n.parte)}
-          nota="item sem estoque nem compra"
-          tom={n.sem_compra + n.parte ? 'ruim' : undefined}
+          rotulo="Sem data"
+          valor={quantidade(n.sem_compra + n.parte + (n.nao_aprovada ?? 0))}
+          nota="sem compra ou compra não aprovada"
+          tom={n.sem_compra + n.parte + (n.nao_aprovada ?? 0) ? 'ruim' : undefined}
         />
       </div>
       <DeQuando c={dados} />
@@ -681,11 +787,13 @@ function DetalheDoItem({ i, aoFechar }: { i: ItemDoPedido; aoFechar: () => void 
               ? i.na_casa
                 ? `Na Teagá (follow-up: ${i.na_casa})`
                 : 'Na Teagá (saldo no Omie)'
-              : i.situacao === 'sem_compra'
-                ? 'Sem estoque e sem pedido de compra no follow-up'
-                : i.situacao === 'parte'
-                  ? 'Parte em estoque; o resto sem pedido de compra'
-                  : `${NOME_DA_SITUACAO[i.situacao]}, ${dia(i.data)}`}
+              : i.situacao === 'nao_aprovada'
+                ? 'Depende de pedido de compra ainda não aprovado (em aprovação ou reprovado): sem data'
+                : i.situacao === 'sem_compra'
+                  ? 'Sem estoque e sem pedido de compra no follow-up'
+                  : i.situacao === 'parte'
+                    ? 'Parte em estoque; o resto sem pedido de compra'
+                    : `${NOME_DA_SITUACAO[i.situacao]}, ${dia(i.data)}`}
           </dd>
         </div>
         <div>
@@ -709,9 +817,7 @@ function DetalheDoItem({ i, aoFechar }: { i: ItemDoPedido; aoFechar: () => void 
                   <br />
                   <small>{c.status || (c.fonte_da_data === 'omie' ? 'previsão do Omie' : '')}</small>
                 </dt>
-                <dd>
-                  {quantidade(c.quantidade)} em {dia(c.data)}
-                </dd>
+                <dd>{c.data ? `${quantidade(c.quantidade)} em ${dia(c.data)}` : `${quantidade(c.quantidade)}, sem data`}</dd>
               </div>
             ))}
           </dl>
@@ -775,9 +881,10 @@ function TelaPedido({ numero }: { numero: string }) {
                 tom={conta(['atrasado']) ? 'ruim' : undefined}
               />
               <Kpi
-                rotulo="Sem compra"
-                valor={quantidade(conta(['sem_compra', 'parte']))}
-                tom={conta(['sem_compra', 'parte']) ? 'ruim' : undefined}
+                rotulo="Sem data"
+                valor={quantidade(conta(['sem_compra', 'parte', 'nao_aprovada']))}
+                nota={conta(['nao_aprovada']) ? `${conta(['nao_aprovada'])} em compra não aprovada` : 'sem compra'}
+                tom={conta(['sem_compra', 'parte', 'nao_aprovada']) ? 'ruim' : undefined}
               />
             </div>
             <Secao>Itens</Secao>

@@ -60,6 +60,27 @@ nesta sessão. O login Microsoft de verdade só dá para conferir depois de publ
   (`/api/vitrine/familias/?marca=`), e a busca filtra por `familia` ("-" = sem família, mostrado como "Outros").
   Limite conhecido: na Festo, 19 mil itens estão em "Outros Equip Pneumaticos" e quase 5 mil sem família no Omie.
 
+## Entrega 3.2: compras não aprovadas e pedidos na tela do produto (02/12/2026)
+
+O financeiro (D145, 02/12/2026) passou a contar como "a chegar" só o pedido de compra aprovado no Omie (etapa 15). O
+pedido em aprovação ou reprovado (etapa 10, o Omie não separa) e a requisição vêm à parte, em `nao_aprovadas`, e o item
+de venda que depende deles ganha a situação `nao_aprovada`, sem data.
+
+- Aba Estoque: bloco "Compras ainda não aprovadas" no fim de "Estoque e a chegar" (5 primeiros e "Ver todas") e na tela
+  do produto, com o pedido ou "Requisição", o cliente quando o follow-up liga, a unidade e "sem data".
+- Pedidos de venda: situação "compra não aprovada" (etiqueta amarela), grupo próprio depois de "Sem estoque nem
+  compra", "Sem data: compra ainda não aprovada" e o número "Sem data" (sem compra ou compra não aprovada) no lugar de
+  "Sem compra"; no item, o pedido de compra sem data. A faixa da ficha do portfólio diz "compra não aprovada".
+- Tela do produto ganha "Pedidos de venda com este produto" (até 5, a mesma leitura da ficha do portfólio), como a
+  tela Planejamento > Estoque do financeiro.
+- Funciona com o financeiro de antes e de depois do D145 (sem as chaves novas, o bloco não aparece). Nenhuma rota nova
+  no repasse.
+
+**Verificado (local)**: `tsc -b`, build, oxlint; testes do app. Telas em 375 px contra o financeiro local no commit do
+D145 (976423a), na cópia local com dados reais: 6 itens em compra não aprovada (PC 3488 da Autho VP), resumo e tela do
+produto sem rolagem lateral. Nenhum pedido de venda da cópia local cai em `nao_aprovada`, então essa etiqueta só foi
+vista no código e no build.
+
 ## Entrega 3.1: quando cada pedido de venda fica pronto (29/11/2026)
 
 Pedido do Thomaz: "o importante é saber quando um pedido será entregue", cruzando pelo pedido/cotação e não só pelo

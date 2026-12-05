@@ -1394,3 +1394,12 @@ a.b-recado-botao {
   font-size: 0.62rem;
   letter-spacing: -0.01em;
 }
+
+.b-pill.alerta {
+  background: var(--alerta-claro);
+  color: var(--alerta);
+}
+
+.b-sem-toque {
+  cursor: default;
+}
