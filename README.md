@@ -10,7 +10,8 @@ do financeiro.
   YouTube e catálogo) e produtos da Autho (Festo, Fluke, Impaqt, Lenze, Omron, Qimarox, Spirax Sarco e Wika) com link para o datasheet do fabricante.
   Busca por código com ou sem hífens, "Enviar ao cliente", modo apresentação, instalável no celular e com o que já foi
   visto disponível sem sinal. Nada de estoque, preço, custo ou cliente.
-- **Revisão** em `/admin/`: os produtos da Autho entram despublicados; o comercial escolhe e publica (ação em lote,
+- **Revisão** em `/admin/`: todo o cadastro da Autho entra publicado (decisão de 28/11/2026); o comercial despublica o que não
+  quiser mostrar e revisa o datasheet (ação em lote,
   filtro "vendido nos últimos 12 meses"), confere o datasheet e corrige o endereço quando precisa.
 
 Próximas entregas (com login Microsoft, dados pela API do financeiro, mesmas permissões dele): financeiro no celular,

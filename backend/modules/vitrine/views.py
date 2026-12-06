@@ -49,8 +49,15 @@ def busca(request):
         (request.query_params.get("marca") or "")[:80],
         (request.query_params.get("area") or "")[:120],
         pagina,
+        (request.query_params.get("familia") or "")[:200],
     )
     return _cache(Response(dados), 120)
+
+
+@_aberta
+def familias(request):
+    marca = (request.query_params.get("marca") or "")[:80]
+    return _cache(Response({"familias": consulta.familias(marca) if marca else []}), 600)
 
 
 @_aberta

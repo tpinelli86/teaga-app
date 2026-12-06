@@ -6,12 +6,18 @@
   --ruim: #b42318;
   --ruim-claro: #fdecea;
   --abas-altura: 62px;
+  --alerta: #6b4500;
+  --alerta-claro: #fff4d6;
+  --vendido-claro: #e6ebf7;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --ruim: #ff8a7a;
     --ruim-claro: #3a1414;
+    --alerta: #ffd27a;
+    --alerta-claro: #3a2c08;
+    --vendido-claro: #1b2f6e;
   }
 }
 
@@ -1060,4 +1066,340 @@ body.b-com-abas .v-rodape {
 
 .b-par b {
   font-size: 1.05rem;
+}
+
+/* ---------- Estoque e a chegar (Etapa 3) ---------- */
+
+.b-campo {
+  width: 100%;
+  margin: 0;
+  border-color: var(--borda);
+}
+
+.b-campo button {
+  background: var(--fundo-alt);
+  color: var(--azul);
+  font-size: 1.3rem;
+}
+
+.b-recado.alerta {
+  background: var(--alerta-claro);
+  color: var(--alerta);
+  font-size: 0.85rem;
+}
+
+.b-grupo {
+  display: grid;
+  gap: 6px;
+}
+
+.b-grupo h3 {
+  margin: 4px 0 0;
+}
+
+.b-chegadas,
+.b-produtos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--cartao);
+  border: 1px solid var(--borda-suave);
+  border-radius: var(--raio);
+  overflow: hidden;
+}
+
+.b-chegadas > li + li,
+.b-produtos > li + li {
+  border-top: 1px solid var(--borda-suave);
+}
+
+.b-chegada,
+.b-produto,
+.b-base {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.b-base {
+  cursor: default;
+  justify-content: space-between;
+}
+
+.b-chegada-txt {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.b-chegada-txt code {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.b-chegada-txt small {
+  color: var(--texto-2);
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.b-chegada-qtd {
+  text-align: right;
+  font-weight: 700;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.b-chegada-qtd small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.74rem;
+  color: var(--texto-2);
+}
+
+.b-pill {
+  flex: none;
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.b-pill.livre {
+  background: var(--verde-claro);
+  color: var(--verde-texto);
+}
+
+.b-pill.vendido {
+  background: var(--vendido-claro);
+  color: var(--texto);
+}
+
+.b-pill.sem_followup {
+  background: var(--fundo-alt);
+  color: var(--texto-2);
+}
+
+.b-pill.atrasado {
+  background: var(--ruim-claro);
+  color: var(--ruim);
+}
+
+.b-cabeca-produto {
+  display: grid;
+  gap: 2px;
+}
+
+.b-cabeca-produto code {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.b-cabeca-produto a {
+  font-size: 0.85rem;
+  color: var(--texto-2);
+}
+
+.b-ficha {
+  margin: 0 0 14px;
+  display: grid;
+  gap: 0;
+}
+
+.b-ficha > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--borda-suave);
+  font-size: 0.9rem;
+}
+
+.b-ficha dt {
+  color: var(--texto-2);
+}
+
+.b-ficha dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Faixa de estoque na ficha do produto (só com login) */
+.b-faixa {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--verde);
+  background: var(--verde-claro);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.b-faixa.vazia {
+  border-color: var(--borda);
+  background: var(--fundo-alt);
+}
+
+.b-faixa-link {
+  color: inherit;
+  font-weight: 500;
+}
+
+.b-mais {
+  justify-self: start;
+}
+
+.b-campo input::-webkit-search-cancel-button {
+  display: none; /* o × do próprio campo já limpa */
+}
+
+.b-sem-folga {
+  padding-top: 0;
+}
+
+/* ---------- Comitês (Etapa 4): só leitura, o que foi fechado no financeiro ---------- */
+
+.b-pilha {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+a.b-lista-botao,
+a.b-recado-botao {
+  color: inherit;
+  text-decoration: none;
+}
+
+.b-selo.ruim {
+  background: var(--ruim-claro);
+  color: var(--ruim);
+}
+
+.b-selo.bom {
+  background: var(--verde-claro);
+  color: var(--verde-texto);
+}
+
+.b-selo.alerta {
+  background: var(--alerta-claro);
+  color: var(--alerta);
+}
+
+.b-lista-cab .b-selo {
+  align-self: center;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  padding: 1px 8px;
+}
+
+.b-linha-fraca {
+  color: var(--texto-2);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.b-cab-projeto {
+  display: grid;
+  gap: 2px;
+}
+
+.b-cab-projeto h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.b-cab-projeto p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.b-avanco {
+  display: grid;
+  gap: 6px;
+}
+
+.b-texto-livre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+
+.b-tocavel {
+  cursor: pointer;
+}
+
+.b-par-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borda-suave);
+  font-size: 0.92rem;
+}
+
+.b-cronograma {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--borda-suave);
+  background: #fff;
+}
+
+.b-comentario {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--azul);
+  border-radius: 0 10px 10px 0;
+  background: var(--fundo-alt);
+  font-size: 0.88rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.b-comentario small {
+  color: var(--texto-2);
+}
+
+@media (prefers-color-scheme: dark) {
+  .b-comentario {
+    border-left-color: var(--verde);
+  }
+}
+
+/* sete abas (Direção e Controladoria com os Comitês): rótulo um pouco menor para caber em 375 px */
+.b-abas[style*='repeat(7'] .b-aba {
+  font-size: 0.62rem;
+  letter-spacing: -0.01em;
+}
+
+.b-pill.alerta {
+  background: var(--alerta-claro);
+  color: var(--alerta);
+}
+
+.b-sem-toque {
+  cursor: default;
 }

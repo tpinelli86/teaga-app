@@ -104,7 +104,12 @@ if env("DATABASE_URL", ""):
             "PASSWORD": unquote(_url.password or ""),
             "HOST": _url.hostname or "",
             "PORT": str(_url.port or 5432),
-            "OPTIONS": {"sslmode": env("DB_SSLMODE", "require")},
+            # connect_timeout: se o banco cair (o Render reiniciou o Postgres em 05/12/2026, 00:52), a conexão desiste
+            # em poucos segundos em vez de prender os workers e derrubar a verificação de funcionamento.
+            "OPTIONS": {
+                "sslmode": env("DB_SSLMODE", "require"),
+                "connect_timeout": int(env("DB_CONNECT_TIMEOUT", "5")),
+            },
         }
     )
 

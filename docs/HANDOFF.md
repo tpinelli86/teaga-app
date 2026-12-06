@@ -1,5 +1,151 @@
 # Handoff — App do Grupo Teagá
 
+## Entrega 4: comitês de Projetos e de S&OP (29/11/2026)
+
+Desenho aprovado pelo Thomaz em 29/11/2026: https://claude.ai/artifact/7Ez5Sfv3jDVsfAMpCnVo7S. Só leitura e só o que foi
+fechado no financeiro; nada se digita no app.
+
+**Implementado**
+- Aba "Comitês" (`#/comites`, a última das abas), para quem vê algum comitê no financeiro: Projetos (Direção,
+  Controladoria e papel Portfólio) e S&OP (Direção, Controladoria e papel S&OP). "Projetos | S&OP" no topo só para quem
+  vê os dois. A Direção fica com 7 abas: com 7, o rótulo fica um pouco menor e cabe em 375 px.
+  Tela em `frontend/src/bolso/Comites.tsx`, carregada só quando usada.
+- Comitê de Projetos (`#/comites/projetos[/<reunião>]`): troca por reunião (quinzenal), só as fechadas; 4 números
+  (faturado e gasto no mês, a investir, desvio da base 0 com quantos projetos acima), projetos detalhados com desvio
+  em cor, avanço e alerta, e os pequenos projetos numa lista à parte. Projeto
+  (`#/comites/projetos/<reunião>/<projeto>`): contrato, a faturar, total e desvio (com a variação desde a reunião
+  anterior), avanço, alertas, custos por componente (toque abre CMV, provisão, a aprovar, RCs e CMV não planejado), o
+  que mudou desde a reunião anterior, faturamento previsto × realizado, pedidos, cronograma (a imagem só abre quando
+  pedida, pode ter 3 MB), observações e "Acumulado de hoje ›".
+- Convive com a tela Projetos (Orçamento › Projetos) sem repetir números: o comitê mostra o que a reunião viu; a tela
+  Projetos, o acumulado de hoje. "Acumulado de hoje ›" abre `#/orcamento/projetos/<empresa>/<código>` (a tela Projetos
+  já com o projeto aberto) e o projeto na tela Projetos ganha "Última reunião: R12 · desvio … ›" para quem vê o comitê.
+- Comitê de S&OP (`#/comites/sop[/<AAAA-MM>]`): só os meses fechados; recorte (Autho BR por padrão, unidades, equipes,
+  vendedores); 4 números (faturado × orçamento vigente, vendido × planejado, carteira com o previsto no mês, em
+  atraso); faturado × orçamento por marca com o comentário do comitê; e cada parte do PDF numa folha que sobe de baixo
+  (vendas × planejamento, projeção, previsão e atrasos, refaturamentos, devoluções, fornecedores atrasados, lead time),
+  com os comentários.
+- Seta de voltar só no detalhe do projeto; trocar de comitê, reunião ou mês não é "entrar".
+- Repasse (`modules/bolso`): liberadas `app/bolso/comites/(projetos|sop)/` e
+  `app/bolso/comites/projetos/<n>/<n>/(cronograma/)`. Fechar e reabrir comitê não passam (testado).
+- No financeiro (branch `app/comites`): botão "Fechar o comitê" no S&OP, foto da reunião de projetos com a
+  configuração do dia e as rotas de leitura (ver o HANDOFF de lá).
+
+**Verificado (local)**: 54 testes no app (novos: rotas dos comitês passam; fechar comitê e caminho fora da lista não),
+ruff, `tsc -b`, build e oxlint. Ponta a ponta com financeiro local (branch `app/comites`) num banco vazio com dados
+fictícios (3 reuniões, a última aberta; S&OP de setembro e outubro fechados) e sessão de teste assinada por segredo
+local: telas em 375 px sem rolagem lateral, como Direção (7 abas, Projetos e S&OP) e como papel Portfólio (só
+Portfólio e Comitês, sem S&OP). Não conferi com os dados reais: a leitura da cópia local de produção foi bloqueada
+nesta sessão. O login Microsoft de verdade só dá para conferir depois de publicar.
+
+**Para publicar**
+1. App primeiro (ele só mostra a aba quando o financeiro a devolver em `/app/bolso/eu/`).
+2. Financeiro depois (branch `app/comites`: migração `sop.0004_comite_fechado`, rotas `api/app/bolso/comites/...` e
+   `api/sop/comite/<mês>/(fechar|reabrir)/`).
+3. Fechar no financeiro o comitê de S&OP de outubro (ou o último apresentado) para ele aparecer no app.
+
+**Falta**
+- Conferir com dados reais depois de publicar: as reuniões de projetos já fechadas aparecem, mas com o budget, a base 0
+  e a situação do cadastro atual (a foto só passa a guardá-los nas reuniões fechadas daqui para frente).
+- Os comitês de S&OP anteriores à entrega não têm foto: só aparecem se alguém os fechar agora (com os números de hoje).
+
+
+## Todo o cadastro da Autho e famílias (28/11/2026)
+
+- Decisão do Thomaz: todo o cadastro da Autho vai ao portfólio, não só o vendido em 12 meses. A migração
+  `0003_publica_todo_o_cadastro_da_autho` publica o que estava em rascunho; a importação cria já publicado. Quem
+  despublicar no admin continua despublicado (a importação não republica). Descontinuado em todas as bases segue fora.
+- Famílias: a família do Omie (a da base VP quando as bases divergem; a importação já escolhe assim), com o nome limpo
+  ("Fluke - POM: acessórios da Pomona" → "Acessórios da Pomona"). A página da marca mostra as famílias como etiquetas
+  (`/api/vitrine/familias/?marca=`), e a busca filtra por `familia` ("-" = sem família, mostrado como "Outros").
+  Limite conhecido: na Festo, 19 mil itens estão em "Outros Equip Pneumaticos" e quase 5 mil sem família no Omie.
+
+## Entrega 3.2: compras não aprovadas e pedidos na tela do produto (02/12/2026)
+
+O financeiro (D145, 02/12/2026) passou a contar como "a chegar" só o pedido de compra aprovado no Omie (etapa 15). O
+pedido em aprovação ou reprovado (etapa 10, o Omie não separa) e a requisição vêm à parte, em `nao_aprovadas`, e o item
+de venda que depende deles ganha a situação `nao_aprovada`, sem data.
+
+- Aba Estoque: bloco "Compras ainda não aprovadas" no fim de "Estoque e a chegar" (5 primeiros e "Ver todas") e na tela
+  do produto, com o pedido ou "Requisição", o cliente quando o follow-up liga, a unidade e "sem data".
+- Pedidos de venda: situação "compra não aprovada" (etiqueta amarela), grupo próprio depois de "Sem estoque nem
+  compra", "Sem data: compra ainda não aprovada" e o número "Sem data" (sem compra ou compra não aprovada) no lugar de
+  "Sem compra"; no item, o pedido de compra sem data. A faixa da ficha do portfólio diz "compra não aprovada".
+- Tela do produto ganha "Pedidos de venda com este produto" (até 5, a mesma leitura da ficha do portfólio), como a
+  tela Planejamento > Estoque do financeiro.
+- Funciona com o financeiro de antes e de depois do D145 (sem as chaves novas, o bloco não aparece). Nenhuma rota nova
+  no repasse.
+
+**Verificado (local)**: `tsc -b`, build, oxlint; testes do app. Telas em 375 px contra o financeiro local no commit do
+D145 (976423a), na cópia local com dados reais: 6 itens em compra não aprovada (PC 3488 da Autho VP), resumo e tela do
+produto sem rolagem lateral. Nenhum pedido de venda da cópia local cai em `nao_aprovada`, então essa etiqueta só foi
+vista no código e no build.
+
+## Entrega 3.1: quando cada pedido de venda fica pronto (29/11/2026)
+
+Pedido do Thomaz: "o importante é saber quando um pedido será entregue", cruzando pelo pedido/cotação e não só pelo
+produto.
+
+- Aba Estoque ganha "Estoque e a chegar | Pedidos de venda". Pedidos de venda: os pedidos em carteira (vendidos e não
+  faturados, as etapas da tela Vendas) com 4 números (meus pedidos ou pedidos em carteira, prontos, atrasados, sem
+  compra) e a lista agrupada: sem estoque nem compra primeiro, depois atrasados, a caminho e prontos.
+- A busca aceita o número do pedido ou da cotação ("10534", "671/1"): aparece "Pedidos de venda" acima dos produtos.
+- Tela do pedido (`#/estoque/pedido/<número>`): "Pronto em dd/mm" (quando o último item chega na Teagá), a previsão de
+  faturamento do Omie (avisa quando o material chega depois dela), itens com a situação (na Teagá, a caminho,
+  atrasado, sem compra) e, tocando, o pedido de compra, o status no follow-up e a data.
+- Ficha do produto da Autho: abaixo do estoque, os pedidos em carteira com aquele produto ("Pedido 11075 · cliente ·
+  chega 13/11"), até 5; o vendedor vê os dele.
+- Como o item fica pronto (no financeiro): linha do follow-up da mesma cotação e do mesmo código ligada ao pedido de
+  compra em aberto → data dela; follow-up "Recebido" ou "Estoque/…" ou saldo físico no Omie suficiente → na Teagá;
+  saldo menor → falta parte; nada disso → sem compra. O vendedor só vê os pedidos dele (a mesma regra da tela Vendas).
+- Repasse: liberadas `app/bolso/estoque/pedidos/` e `app/bolso/estoque/pedido/`.
+
+**Verificado (local)**: 47 testes no app, 663 no financeiro (6 novos: pronto quando chega o último item, situações e
+ordem, busca e unidade, vendedor só os dele, rotas, pedidos na ficha), ruff, `tsc -b`, build e oxlint. Na cópia local
+com a carteira e o follow-up reais, 269 das 276 linhas abertas do follow-up casam com pedidos em carteira pela
+cotação; telas conferidas em 375 px como vendedor (27 pedidos dele) e como Direção (ficha com o pedido do cliente).
+O saldo completo do Omie só existe no servidor: localmente muitos pedidos aparecem "sem compra" porque o item sairia
+do estoque.
+
+## Entrega 3: estoque e "a chegar" (28/11/2026)
+
+Desenho aprovado pelo Thomaz em 28/11/2026: https://claude.ai/artifact/9knrcdfTCGkP3weGmvGz6V. Só a Autho (VP e CO);
+vê quem tem visão completa ou algum papel na Autho no financeiro; só quantidades; o vendedor vê o nome do cliente só
+nas chegadas dele; follow-up de Compras com mais de 7 dias ganha aviso amarelo.
+
+**Implementado**
+- Aba Estoque (`#/estoque`, `#/estoque/<código>`), logo depois do Portfólio nas abas de baixo, carregada só quando
+  usada (`frontend/src/bolso/Estoque.tsx`):
+  - abertura: busca por código ou nome (com ou sem hífen), unidade (Toda a Autho, Autho CO, Autho VP), 4 números
+    (códigos com saldo, a chegar, chegam em 7 dias, atrasados), de quando é o dado (amarelo se o follow-up está velho)
+    e tudo o que chega por semana, atrasados primeiro (5 e "Ver todos os atrasados"), com Livre, Já vendido e Atrasado;
+  - produto: disponível, reservado, chega livre e chega vendido; saldo por base; cada chegada com data, livre ou de
+    quem é; tocar abre pedido, quantidades pedida e recebida, status do follow-up, etapa no Omie, cotação e vendedor.
+- Ficha do produto da Autho no portfólio: para quem entrou e tem a aba Estoque, uma faixa "● N em estoque em …" e
+  "+N livres chegam em dd/mm" (só o livre conta como promessa), ou "Sem estoque · consultar Compras", com "ver
+  estoque ›" (`FaixaEstoque.tsx`). A API aberta `/api/vitrine/` não mudou: nada de estoque sem login.
+- Repasse (`modules/bolso`): liberadas `app/bolso/estoque/` e `app/bolso/estoque/(busca|produto|fichas)/`.
+- No financeiro (branch `app/estoque-a-chegar`): leitura diária do saldo e dos pedidos de compra de revenda da Autho,
+  ligação com o follow-up e as rotas (ver o HANDOFF de lá).
+
+**Verificado (local)**: 45 testes no app (novos: rotas de estoque passam, rota fora da lista não, a busca e o código vão
+inteiros), ruff, `tsc -b`, build e oxlint; 657 testes no financeiro. Ponta a ponta: financeiro local numa cópia de
+produção (usuários e papéis reais), planilha de follow-up real de 18/11, pedidos de compra da última leitura local e
+uma amostra real de saldo da Autho VP; app local com sessão de teste assinada por segredo local; telas em 375 px sem
+rolagem lateral, como Direção (6 abas, todos os clientes) e como vendedor da Autho VP (4 abas; nome do cliente em 29
+das 196 chegadas vendidas, as dele); sem login a faixa da ficha não aparece. O login Microsoft de verdade e o saldo
+completo do Omie só dá para conferir depois de publicar (não há chave do Omie fora do servidor).
+
+**Para publicar**
+1. App primeiro: ele só mostra a aba quando o financeiro a devolver em `/app/bolso/eu/` (o app antigo, ao receber
+   uma aba que não conhece, mostraria um botão sem nome).
+2. Financeiro depois (branch `app/estoque-a-chegar`: migração `actuals.0037`, rotas `api/app/bolso/estoque/...`).
+   Em seguida, no Shell do financeiro: `python manage.py rotina_omie --so estoque` (ou esperar as 6h).
+
+**Falta**
+- Conferir com o saldo e os pedidos completos do Omie depois de publicar (os números locais usam uma amostra).
+- Multh e B&S (estoque de projeto e matéria-prima, outra lógica); valor do estoque para a direção (fora por ora).
+
 ## Entrega 2: login Microsoft e Financeiro no bolso (28/11/2026)
 
 Navegação e login aprovados pelo Thomaz em 28/11/2026 (esboços: https://claude.ai/artifact/G77kDM2UKvBs7NW2qwQJju).

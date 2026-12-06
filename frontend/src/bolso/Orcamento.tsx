@@ -203,9 +203,11 @@ function DetalheDoGasto({ ano, filtros, recorte, titulo, aoFechar, aoFiltrar }: 
   )
 }
 
-export function TelaOrcamento() {
+// caminho "projetos/<empresa>/<código>": abre direto o projeto (vindo do comitê de Projetos)
+export function TelaOrcamento({ caminho }: { caminho?: string }) {
   const sessao = useSessao()
-  const [parte, definirParte] = useState<'gastos' | 'projetos'>('gastos')
+  const [, empresa, codigo] = caminho?.startsWith('projetos/') ? caminho.split('/') : []
+  const [parte, definirParte] = useState<'gastos' | 'projetos'>(caminho?.startsWith('projetos') ? 'projetos' : 'gastos')
   const comProjetos = sessao.estado === 'dentro' && sessao.perfil.projetos
   if (!comProjetos) return <Gastos />
   return (
@@ -224,7 +226,7 @@ export function TelaOrcamento() {
         <Gastos />
       ) : (
         <Suspense fallback={<Carregando />}>
-          <Projetos />
+          <Projetos empresaInicial={empresa} abrir={codigo} />
         </Suspense>
       )}
     </>

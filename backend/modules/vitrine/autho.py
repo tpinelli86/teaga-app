@@ -111,9 +111,10 @@ def importar(cadastros, vendidos):
                 dados = novos[chave]
                 item = atuais.get(chave)
                 if item is None:
+                    # Decisão de 28/11/2026: todo o cadastro da Autho vai ao portfólio (não só o vendido em 12 meses).
                     item = ItemVitrine(
                         origem=ItemVitrine.Origem.OMIE, empresa=EmpresaDoGrupo.AUTHO, tipo=ItemVitrine.Tipo.PRODUTO,
-                        **dados,
+                        publicado=True, **dados,
                     )  # fmt: skip
                     item.texto_busca = item.montar_texto_busca()
                     criar.append(item)

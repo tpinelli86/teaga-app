@@ -104,6 +104,8 @@ export type Inicio = {
   folders?: Folder[]
 }
 
+export type Familia = { familia: string; nome: string; itens: number }
+
 export type Busca = { total: number; pagina: number; paginas: number; itens: ResumoItem[] }
 
 async function ler<T>(caminho: string): Promise<T> {
@@ -124,7 +126,16 @@ export const vitrine = {
     return inicioGuardado
   },
   item: (id: number) => ler<DetalheItem>(`/api/vitrine/itens/${id}/`),
-  buscar: (filtros: { q?: string; empresa?: string; marca?: string; area?: string; pagina?: number }) => {
+  familias: (marca: string) =>
+    ler<{ familias: Familia[] }>(`/api/vitrine/familias/?marca=${encodeURIComponent(marca)}`).then((r) => r.familias),
+  buscar: (filtros: {
+    q?: string
+    empresa?: string
+    marca?: string
+    area?: string
+    familia?: string
+    pagina?: number
+  }) => {
     const p = new URLSearchParams()
     for (const [k, v] of Object.entries(filtros)) if (v) p.set(k, String(v))
     return ler<Busca>(`/api/vitrine/busca/?${p}`)

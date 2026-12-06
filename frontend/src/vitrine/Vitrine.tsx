@@ -5,6 +5,7 @@ import {
   type DetalheItem,
   type Empresa,
   type EmpresaInicio,
+  type Familia,
   type Grupo,
   type Inicio,
   type MarcaDoGrupo,
@@ -12,6 +13,7 @@ import {
   type Video,
 } from './api'
 import { Abas, BotaoConta, ComLogin, NOMES_DAS_ABAS, TelaEntrar } from '../bolso/Comum'
+import { FaixaEstoque } from '../bolso/FaixaEstoque'
 import { useSessao, type Aba } from '../bolso/sessao'
 import { carregarParte } from './versao'
 
@@ -20,6 +22,8 @@ const TelaDre = lazy(carregarParte(() => import('../bolso/Dre').then((m) => ({ d
 const TelaOrcamento = lazy(carregarParte(() => import('../bolso/Orcamento').then((m) => ({ default: m.TelaOrcamento }))))
 const TelaMetas = lazy(carregarParte(() => import('../bolso/Metas').then((m) => ({ default: m.TelaMetas }))))
 const TelaVendas = lazy(carregarParte(() => import('../bolso/Vendas').then((m) => ({ default: m.TelaVendas }))))
+const TelaEstoque = lazy(carregarParte(() => import('../bolso/Estoque').then((m) => ({ default: m.TelaEstoque }))))
+const TelaComites = lazy(carregarParte(() => import('../bolso/Comites').then((m) => ({ default: m.TelaComites }))))
 
 // Portfólio do grupo, aberto (sem login). Feito para o vendedor abrir na frente do cliente: busca grande na entrada,
 // empresas e áreas com foto, ficha do produto que abre no vídeo (ou na foto), código que se copia com um toque e a
@@ -42,13 +46,13 @@ const EMPRESAS = Object.keys(NOMES) as Empresa[]
 
 type Rota =
   | { tela: 'inicio' }
-  | { tela: 'busca'; q: string; empresa: string; marca: string; area: string }
+  | { tela: 'busca'; q: string; empresa: string; marca: string; area: string; familia: string }
   | { tela: 'item'; id: number }
   | { tela: 'empresa'; empresa: Empresa }
-  | { tela: 'bolso'; aba: Aba } // Financeiro no bolso: telas com login Microsoft
+  | { tela: 'bolso'; aba: Aba; codigo?: string } // Financeiro no bolso: telas com login Microsoft
   | { tela: 'entrar' }
 
-const ABAS_DO_BOLSO: Aba[] = ['dre', 'orcamento', 'metas', 'vendas']
+const ABAS_DO_BOLSO: Aba[] = ['dre', 'orcamento', 'metas', 'vendas', 'estoque', 'comites']
 
 function lerRota(): Rota {
   const hash = window.location.hash.replace(/^#\/?/, '')
@@ -56,20 +60,38 @@ function lerRota(): Rota {
   const partes = caminho.split('/').filter(Boolean)
   if (partes[0] === 'item' && Number(partes[1])) return { tela: 'item', id: Number(partes[1]) }
   if (partes[0] === 'empresa' && EMPRESAS.includes(partes[1] as Empresa)) return { tela: 'empresa', empresa: partes[1] as Empresa }
+  // com caminho depois da aba: produto do estoque, comitê (#/comites/projetos/12/345) e projeto (#/orcamento/projetos/BS/BES1925)
+  if (['estoque', 'comites', 'orcamento'].includes(partes[0]) && partes[1])
+    return { tela: 'bolso', aba: partes[0] as Aba, codigo: decodeURIComponent(partes.slice(1).join('/')) }
   if (ABAS_DO_BOLSO.includes(partes[0] as Aba)) return { tela: 'bolso', aba: partes[0] as Aba }
   if (partes[0] === 'entrar') return { tela: 'entrar' }
   if (partes[0] === 'busca') {
     const p = new URLSearchParams(consulta)
-    return { tela: 'busca', q: p.get('q') ?? '', empresa: p.get('empresa') ?? '', marca: p.get('marca') ?? '', area: p.get('area') ?? '' }
+    return {
+      tela: 'busca',
+      q: p.get('q') ?? '',
+      empresa: p.get('empresa') ?? '',
+      marca: p.get('marca') ?? '',
+      area: p.get('area') ?? '',
+      familia: p.get('familia') ?? '',
+    }
   }
   return { tela: 'inicio' }
+}
+
+// Seta de voltar nas telas com login: só no detalhe (produto do estoque, projeto). Trocar de comitê, de reunião ou de
+// mês não é "entrar" em nada.
+function temVolta(aba: Aba, codigo?: string) {
+  if (!codigo) return false
+  if (aba === 'comites') return codigo.split('/').filter(Boolean).length >= 3
+  return true
 }
 
 function irPara(destino: string) {
   window.location.hash = destino
 }
 
-function linkDaBusca(filtros: { q?: string; empresa?: string; marca?: string; area?: string }) {
+function linkDaBusca(filtros: { q?: string; empresa?: string; marca?: string; area?: string; familia?: string }) {
   const p = new URLSearchParams()
   for (const [k, v] of Object.entries(filtros)) if (v) p.set(k, v)
   return `#/busca?${p}`
@@ -677,13 +699,16 @@ function TelaInicio() {
             Automação, distribuição e engenharia <span>num só lugar.</span>
           </h2>
           <CampoBusca q="" grande />
-          {dados && dados.marcas.length > 0 && (
+          {dados && dados.marcas.some((m) => m.itens > 0) && (
             <div className="v-sugestoes">
-              {dados.marcas.slice(0, 5).map((m) => (
-                <a key={m.nome} href={linkDaMarca(m)}>
-                  {m.nome}
-                </a>
-              ))}
+              {/* todas as marcas com produto, na ordem do grupo; a fila corre para o lado no celular */}
+              {dados.marcas
+                .filter((m) => m.itens > 0)
+                .map((m) => (
+                  <a key={m.nome} href={linkDaMarca(m)}>
+                    {m.nome}
+                  </a>
+                ))}
             </div>
           )}
           {dados && (
@@ -829,7 +854,49 @@ function TelaInicio() {
 
 // ---------- Resultados ----------
 
-function TelaBusca({ q, empresa, marca, area }: { q: string; empresa: string; marca: string; area: string }) {
+// Famílias da marca (do Omie, a da Autho VP quando as bases divergem): etiquetas que correm para o lado.
+function FamiliasDaMarca({ marca, atual, q }: { marca: string; atual: string; q: string }) {
+  const [familias, definir] = useState<Familia[]>([])
+  useEffect(() => {
+    let vivo = true
+    vitrine.familias(marca).then((f) => vivo && definir(f), () => vivo && definir([]))
+    return () => {
+      vivo = false
+    }
+  }, [marca])
+  if (familias.length < 2) return null
+  return (
+    <nav className="v-familias" aria-label={`Famílias de ${marca}`}>
+      <a className={!atual ? 'ativa' : ''} href={linkDaBusca({ q, marca })}>
+        Todas
+      </a>
+      {familias.map((f) => (
+        <a
+          key={f.familia}
+          className={atual === f.familia ? 'ativa' : ''}
+          href={linkDaBusca({ q, marca, familia: f.familia })}
+          aria-current={atual === f.familia ? 'true' : undefined}
+        >
+          {f.nome} <small>{f.itens.toLocaleString('pt-BR')}</small>
+        </a>
+      ))}
+    </nav>
+  )
+}
+
+function TelaBusca({
+  q,
+  empresa,
+  marca,
+  area,
+  familia,
+}: {
+  q: string
+  empresa: string
+  marca: string
+  area: string
+  familia: string
+}) {
   const [paginas, definirPaginas] = useState<Busca[]>([])
   const [erro, definirErro] = useState('')
   const [carregando, definirCarregando] = useState(true)
@@ -844,8 +911,8 @@ function TelaBusca({ q, empresa, marca, area }: { q: string; empresa: string; ma
     () =>
       busca
         ? { q: [q, busca].filter(Boolean).join(' '), empresa: dona, area }
-        : { q, empresa, marca, area },
-    [busca, dona, q, empresa, marca, area],
+        : { q, empresa, marca, area, familia },
+    [busca, dona, q, empresa, marca, area, familia],
   )
 
   useEffect(() => {
@@ -875,14 +942,15 @@ function TelaBusca({ q, empresa, marca, area }: { q: string; empresa: string; ma
 
   // Cada filtro aplicado vira uma etiqueta; tocar nela tira só aquele filtro.
   const filtros: { rotulo: string; sem: Record<string, string> }[] = []
-  if (empresa) filtros.push({ rotulo: NOMES[empresa as Empresa] ?? empresa, sem: { q, marca, area } })
-  if (area) filtros.push({ rotulo: area, sem: { q, empresa, marca } })
+  if (empresa) filtros.push({ rotulo: NOMES[empresa as Empresa] ?? empresa, sem: { q, marca, area, familia } })
+  if (area) filtros.push({ rotulo: area, sem: { q, empresa, marca, familia } })
   if (marca) filtros.push({ rotulo: marca, sem: { q, empresa, area } })
-  if (q) filtros.push({ rotulo: `“${q}”`, sem: { empresa, marca, area } })
+  if (q) filtros.push({ rotulo: `“${q}”`, sem: { empresa, marca, area, familia } })
 
   return (
     <main className="v-pagina">
       {marca && <CabecaDaMarca nome={marca} />}
+      {marca && !busca && <FamiliasDaMarca marca={marca} atual={familia} q={q} />}
       <div className="v-busca-cabeca">
         {ultima && (
           <p className="v-contagem">
@@ -1181,6 +1249,7 @@ function TelaItem({ id }: { id: number }) {
             Código do catálogo {item.marca}: <code>{item.codigo_catalogo}</code>
           </p>
         )}
+        {item.empresa === 'autho' && <FaixaEstoque codigo={item.codigo} />}
         {item.etiqueta && <p className="v-etiqueta">{item.etiqueta}</p>}
 
         {item.destaques.length > 0 && (
@@ -1290,20 +1359,22 @@ export function Vitrine() {
   }, [comAbas])
   return (
     <>
-      <Topo q={q} comBusca={rota.tela === 'busca'} voltar={rota.tela !== 'inicio' && rota.tela !== 'bolso'} titulo={titulo} />
+      <Topo q={q} comBusca={rota.tela === 'busca'} voltar={(rota.tela !== 'inicio' && rota.tela !== 'bolso') || (rota.tela === 'bolso' && temVolta(rota.aba, rota.codigo))} titulo={titulo} />
       {rota.tela === 'entrar' && <TelaEntrar />}
       {rota.tela === 'bolso' && (
         <ComLogin key={rota.aba} aba={rota.aba}>
           <Suspense fallback={<Carregando />}>
             {rota.aba === 'dre' && <TelaDre />}
-            {rota.aba === 'orcamento' && <TelaOrcamento />}
+            {rota.aba === 'orcamento' && <TelaOrcamento caminho={rota.codigo} />}
             {rota.aba === 'metas' && <TelaMetas />}
             {rota.aba === 'vendas' && <TelaVendas />}
+            {rota.aba === 'estoque' && <TelaEstoque codigo={rota.codigo} />}
+            {rota.aba === 'comites' && <TelaComites caminho={rota.codigo} />}
           </Suspense>
         </ComLogin>
       )}
       {rota.tela === 'inicio' && <TelaInicio />}
-      {rota.tela === 'busca' && <TelaBusca q={rota.q} empresa={rota.empresa} marca={rota.marca} area={rota.area} />}
+      {rota.tela === 'busca' && <TelaBusca q={rota.q} empresa={rota.empresa} marca={rota.marca} area={rota.area} familia={rota.familia} />}
       {rota.tela === 'item' && <TelaItem key={rota.id} id={rota.id} />}
       {rota.tela === 'empresa' && <TelaEmpresa key={rota.empresa} empresa={rota.empresa} />}
       <footer className={`v-rodape${rota.tela === 'item' ? ' com-barra' : ''}`}>
