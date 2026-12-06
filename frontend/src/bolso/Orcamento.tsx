@@ -22,6 +22,7 @@ type Painel = {
   por_area: (Soma & { area: string })[]
   por_categoria: (Soma & { categoria: string })[]
   matriz: { grupo: string; linhas: { linha: string; nome: string }[] }[]
+  ordem_das_linhas?: string[] // códigos das linhas na ordem da DRE (CMV, Sales, G&A, CapEx, sem de-para, Fora da DRE)
 }
 
 type Lancamento = { tipo: string; categoria: string; competencia: string; fornecedor: string; pedido: string; documento: string; observacao: string; valor: string }
@@ -79,7 +80,8 @@ function Linhas({ itens, marca, nome, aoTocar }: {
   return (
     <ul className="b-lista">
       {itens.map((i) => {
-        const real = num(i.real) ?? 0
+        // como o cartão "Gasto" do topo: só o gasto; o comprometido aparece à parte, na linha de baixo
+        const real = num(i.realizado) ?? 0
         const orcado = num(i.orcado) ?? 0
         const uso = orcado ? real / orcado : null
         const rotulo = nome(i)
@@ -105,6 +107,17 @@ function Linhas({ itens, marca, nome, aoTocar }: {
       })}
     </ul>
   )
+}
+
+// Por linha da DRE: na ordem da DRE, não pelo valor; linha fora da lista vai para o fim.
+function naOrdemDaDre(dados: Painel) {
+  const codigo = new Map(dados.matriz.flatMap((g) => g.linhas).map((l) => [l.nome, l.linha]))
+  const ordem = dados.ordem_das_linhas ?? []
+  const posicao = (i: Painel['por_categoria'][number]) => {
+    const p = ordem.indexOf(codigo.get(i.categoria) ?? '\u0000')
+    return p === -1 ? ordem.length : p
+  }
+  return [...dados.por_categoria].sort((a, b) => posicao(a) - posicao(b))
 }
 
 function Meses({ por_mes }: { por_mes: Painel['por_mes'] }) {
@@ -326,7 +339,7 @@ function Gastos() {
           />
           <Secao>Por linha da DRE</Secao>
           <Linhas
-            itens={dados.por_categoria}
+            itens={naOrdemDaDre(dados)}
             marca={marca}
             nome={(i) => String(i.categoria)}
             aoTocar={(nome) => {

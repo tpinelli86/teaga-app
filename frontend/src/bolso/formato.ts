@@ -72,10 +72,12 @@ export function quando(iso: string | null | undefined) {
   if (!iso) return null
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return null
-  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-  const hoje = new Date()
-  if (d.toDateString() === hoje.toDateString()) return `hoje às ${hora}`
-  return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${hora}`
+  // sempre no horário de Brasília, seja qual for o fuso do aparelho
+  const fuso = 'America/Sao_Paulo'
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: fuso })
+  const dia = (x: Date) => x.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: fuso })
+  if (dia(d) === dia(new Date())) return `hoje às ${hora}`
+  return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: fuso })} às ${hora}`
 }
 
 export const iniciais = (nome: string) =>

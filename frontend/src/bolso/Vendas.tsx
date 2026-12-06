@@ -47,7 +47,7 @@ type Painel = {
     comissoes?: { por_vendedor: Item[]; sem_percentual: string }
   }
   comissao?: { valor: Valor; sem_percentual: Valor } | null
-  vendas?: { mes: Valor; pedidos: number; planejado: Valor; desvio: Valor; por_cliente: Item[]; por_marca: Item[]; por_vendedor: Item[]; por_projeto: Item[] }
+  vendas?: { mes: Valor; mes_no_sop?: Valor; pedidos: number; planejado: Valor; desvio: Valor; por_cliente: Item[]; por_marca: Item[]; por_vendedor: Item[]; por_projeto: Item[] }
   carteira: {
     total: Valor
     pedidos: number
@@ -70,6 +70,7 @@ function Resumo({ d }: { d: Painel }) {
   const f = d.faturamento
   const v = d.vendas
   const [verFora, definirVerFora] = useState(false)
+  const vendidoNoSop = num(v?.mes_no_sop) ?? num(v?.mes) ?? 0
   const evolucao = f.evolucao_do_orcamento ?? []
   const fracaoMes = num(f.orcamento_do_mes) ? (num(f.mes) ?? 0) / (num(f.orcamento_do_mes) ?? 1) : null
   const fracaoAno = num(f.orcamento_acumulado) ? (num(f.acumulado_do_ano) ?? 0) / (num(f.orcamento_acumulado) ?? 1) : null
@@ -79,25 +80,26 @@ function Resumo({ d }: { d: Painel }) {
         <Kpi
           rotulo={f.previa || d.previa ? 'Faturado (prévia)' : 'Faturado'}
           valor={moeda(f.mes)}
-          nota={fracaoMes !== null ? `${pct(fracaoMes)} do budget` : undefined}
+          nota={fracaoMes !== null ? `${pct(fracaoMes)} do orçamento` : undefined}
         />
         {v ? (
           <Kpi
             rotulo="Vendido"
             valor={moeda(v.mes)}
-            nota={num(v.planejado) ? `${pct((num(v.mes) ?? 0) / (num(v.planejado) ?? 1))} do S&OP` : `${v.pedidos} pedidos`}
-            tom={num(v.desvio) === null ? undefined : (num(v.desvio) ?? 0) >= 0 ? 'bom' : 'ruim'}
+            // % do S&OP só com a venda das empresas que têm S&OP no mês; o valor grande é a venda toda
+            nota={num(v.planejado) ? `${pct(vendidoNoSop / (num(v.planejado) ?? 1))} do S&OP` : `${v.pedidos} pedidos`}
+            tom={num(v.planejado) ? (vendidoNoSop >= (num(v.planejado) ?? 0) ? 'bom' : 'ruim') : undefined}
           />
         ) : (
           <Kpi rotulo="Clientes no mês" valor={String(f.clientes)} />
         )}
         <Kpi rotulo="Carteira" valor={moeda(d.carteira.total)} nota={`${d.carteira.pedidos} pedidos a faturar`} />
-        <Kpi rotulo="Budget do mês" valor={moeda(f.orcamento_do_mes)} nota={num(f.necessario_por_dia) ? `${moeda(f.necessario_por_dia)} por dia útil` : undefined} />
+        <Kpi rotulo="Orçamento do mês" valor={moeda(f.orcamento_do_mes)} nota={num(f.necessario_por_dia) ? `${moeda(f.necessario_por_dia)} por dia útil` : undefined} />
       </div>
       <Secao>No ano</Secao>
       <div className="b-kpis">
-        <Kpi rotulo="Faturado no ano" valor={moeda(f.acumulado_do_ano)} nota={fracaoAno !== null ? `${pct(fracaoAno)} do budget até o mês` : undefined} tom={fracaoAno === null ? undefined : fracaoAno >= 1 ? 'bom' : 'ruim'} />
-        <Kpi rotulo="Budget do ano" valor={moeda(f.orcamento_do_ano)} />
+        <Kpi rotulo="Faturado no ano" valor={moeda(f.acumulado_do_ano)} nota={fracaoAno !== null ? `${pct(fracaoAno)} do orçado até o mês` : undefined} tom={fracaoAno === null ? undefined : fracaoAno >= 1 ? 'bom' : 'ruim'} />
+        <Kpi rotulo="Orçamento do ano" valor={moeda(f.orcamento_do_ano)} />
         {d.comissao && (
           <Kpi
             rotulo="Minha comissão no mês"
@@ -108,7 +110,7 @@ function Resumo({ d }: { d: Painel }) {
       </div>
       {evolucao.length > 1 && (
         <>
-          <Secao>Budget do mês em cada versão</Secao>
+          <Secao>Orçamento do mês em cada versão</Secao>
           <ul className="b-versoes">
             {evolucao.map((e) => (
               <li key={e.nome} className={e.vigente ? 'vigente' : ''}>
@@ -282,7 +284,7 @@ function Detalhes({ d }: { d: Painel }) {
               <Secao>Comissões do mês</Secao>
               <Lista itens={d.faturamento.comissoes.por_vendedor} />
               {num(d.faturamento.comissoes.sem_percentual) ? (
-                <p className="v-nota">{moeda(d.faturamento.comissoes.sem_percentual)} faturado em projeto sem % de comissão no budget.</p>
+                <p className="v-nota">{moeda(d.faturamento.comissoes.sem_percentual)} faturado em projeto sem % de comissão no orçamento.</p>
               ) : null}
             </>
           )}
@@ -315,7 +317,7 @@ function Ano({ d }: { d: Painel }) {
   const maior = Math.max(...[...a.budget, ...a.faturado].map((v) => num(v) ?? 0), 1)
   return (
     <>
-      <div className="b-colunas" aria-label="Budget e faturado por mês">
+      <div className="b-colunas" aria-label="Orçamento e faturado por mês">
         {a.budget.map((b, i) => (
           <div key={i} className="b-coluna">
             <div className="b-coluna-area">
@@ -326,13 +328,13 @@ function Ano({ d }: { d: Painel }) {
           </div>
         ))}
       </div>
-      <p className="v-nota">Barra clara: budget de faturamento. Barra escura: faturado.</p>
+      <p className="v-nota">Barra clara: orçamento de faturamento. Barra escura: faturado.</p>
       <div className="b-tabela-rolagem">
         <table className="b-tabela">
           <thead>
             <tr>
               <th>Mês</th>
-              <th>Budget</th>
+              <th>Orçamento</th>
               <th>Faturado</th>
               {a.sop && <th>S&amp;OP</th>}
               {a.vendas && <th>Vendido</th>}
@@ -412,7 +414,7 @@ export function TelaVendas() {
           <Origem
             partes={[
               quando(dados.lido_em) && `Pedidos e notas lidos do Omie ${quando(dados.lido_em)}`,
-              dados.budget && `Budget: ${dados.budget}`,
+              dados.budget && `Orçamento: ${dados.budget}`,
             ]}
           />
           {parte === 'resumo' && <Resumo d={dados} />}

@@ -35,7 +35,7 @@ function Frase({ m }: { m: Meta }) {
   const falta = num(m.falta)
   const ritmo = num(m.ritmo_necessario)
   const media = num(m.media_mensal)
-  if (num(m.meta_ano) === null) return <p className="v-nota">Sem budget de faturamento publicado para este recorte.</p>
+  if (num(m.meta_ano) === null) return <p className="v-nota">Sem orçamento de faturamento publicado para este recorte.</p>
   if (falta === 0) return <p className="b-recado bom">Meta do ano batida.</p>
   if (!m.meses_restantes || ritmo === null) return <p className="b-recado ruim">O ano fechou {moeda(falta)} abaixo da meta.</p>
   const meses = m.meses_restantes === 1 ? 'no último mês' : `por mês nos ${m.meses_restantes} meses que restam`
@@ -141,7 +141,7 @@ export function TelaMetas() {
           <Origem
             partes={[
               quando(dados.lido_em) && `Notas lidas do Omie ${quando(dados.lido_em)}`,
-              dados.budget && `Meta: budget ${dados.budget.charAt(0).toLowerCase()}${dados.budget.slice(1)}`,
+              dados.budget && `Meta: orçamento ${dados.budget.charAt(0).toLowerCase()}${dados.budget.slice(1)}`,
             ]}
           />
           {principal && (
@@ -169,7 +169,7 @@ export function TelaMetas() {
                 ))}
               </ul>
               {semMeta.length > 0 && (
-                <p className="v-nota">Sem budget de faturamento nem faturado no ano: {semMeta.map((m) => m.nome).join(', ')}.</p>
+                <p className="v-nota">Sem orçamento de faturamento nem faturado no ano: {semMeta.map((m) => m.nome).join(', ')}.</p>
               )}
               <p className="v-nota">A marca verde é a meta esperada até agora. Toque numa empresa para ver os vendedores.</p>
             </>
