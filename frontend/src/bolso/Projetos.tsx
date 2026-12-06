@@ -90,8 +90,8 @@ function DetalheDoProjeto({ p, aoFechar }: { p: Projeto; aoFechar: () => void })
       )}
       {num(p.sem_de_para) ? (
         <p className="v-nota">
-          {moedaCheia(p.sem_de_para)} lançados no projeto em categoria sem de-para ficaram fora do gasto, como no
-          acompanhamento.
+          {moedaCheia(p.sem_de_para)} do gasto e do comprometido estão em categoria Fora da DRE (sem cadastro ou sem
+          de-para), como no Painel de custos.
         </p>
       ) : null}
     </Folha>

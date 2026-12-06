@@ -14,7 +14,8 @@ export class ErroDeLeitura extends Error {
 export function enderecoDe(caminho: string, params: Record<string, string | string[] | number | undefined> = {}) {
   const p = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) {
-    if (v === undefined || v === '') continue
+    // vazio também vai: "linha=" pede a linha sem código no financeiro (sem ele, viria o painel inteiro)
+    if (v === undefined) continue
     for (const item of Array.isArray(v) ? v : [v]) p.append(k, String(item))
   }
   const consulta = p.toString()
