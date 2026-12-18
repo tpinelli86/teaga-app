@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistente técnico da Autho</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap">
+<style>
+/* VOICE: desenho para decidir; direto, técnico, sem adjetivo. Conclusão primeiro.
+   IDEA: a ficha técnica (datasheet) de um produto: tabelas bem riscadas, notas de rodapé, a fonte em cada linha.
+   PICTURE: o próprio assistente no celular respondendo com fonte e estoque, ao lado do fluxo da arquitetura.
+   COLOUR and TYPE: marca Grupo Teagá; Azul Núcleo dominante, branco, Verde Vértice como acento; Ubuntu.
+   LAYOUT: faixa azul com veredito e celular; depois seções numeradas por título, tabelas como o centro. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#061644);--alt:light-dark(#F0F1F4,#0D2266);--ink:light-dark(#061644,#fff);--ink2:light-dark(#515C7C,#CDD0DA);
+--line:light-dark(#E1E3E9,#1B3A8F);--line2:light-dark(#CDD0DA,#1B3A8F);--verde:#73BF02;--vtexto:light-dark(#4B7C01,#73BF02);
+--vclaro:light-dark(#EEF7E1,#1d3a1a);--alerta:light-dark(#7A5A00,#FFD36B);--alertabg:light-dark(#FFF4D6,#3a3215);--card:light-dark(#fff,#0D2266)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Ubuntu','Segoe UI',Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,48px);line-height:1.05;margin:0 0 14px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.15;margin:0 0 10px;text-wrap:balance}
+h3{font-size:18px;font-weight:500;margin:22px 0 6px}
+p{margin:0 0 12px;max-width:70ch}.mut{color:var(--ink2)}.small{font-size:14px}
+a{color:var(--vtexto)}
+.hero{background:#061644;color:#fff}
+.hero .mut{color:#CDD0DA}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:center}
+.kick{font-size:14px;color:#CDD0DA;margin-bottom:10px}
+.verdict{border-left:4px solid var(--verde);padding:4px 0 4px 16px;margin:18px 0}
+.verdict li{margin:4px 0}.verdict ul{margin:0;padding-left:18px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.num{background:#0D2266;border-radius:10px;padding:12px 14px}
+.num b{display:block;font-size:clamp(22px,2.6vw,28px);color:var(--verde);white-space:nowrap}
+.num span{font-size:13px;color:#CDD0DA}
+/* celular */
+.phone{max-width:360px;margin:0 auto;background:#fff;color:#061644;border-radius:28px;padding:14px 12px 16px;box-shadow:0 18px 40px rgba(0,0,0,.35);border:6px solid #0D2266}
+.ph-top{display:flex;justify-content:space-between;font-size:13px;color:#515C7C;padding:0 6px 8px;border-bottom:1px solid #E1E3E9}
+.q{background:#061644;color:#fff;border-radius:14px 14px 4px 14px;padding:9px 12px;margin:12px 0 10px auto;max-width:86%;font-size:14px}
+.a{font-size:14px;line-height:1.45}
+.cite{display:inline-block;background:#EEF7E1;color:#4B7C01;border-radius:6px;padding:0 6px;font-size:12px;font-weight:500;white-space:nowrap}
+.prod{display:flex;gap:10px;align-items:center;border:1px solid #E1E3E9;border-radius:10px;padding:8px;margin:10px 0 6px}
+.prod i{flex:none;width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#E1E3E9,#F0F1F4);display:block}
+.prod b{font-size:13px;display:block}.prod small{font-size:12px;color:#515C7C;display:block}
+.est{color:#4B7C01;font-weight:500}
+.ph-in{display:flex;gap:6px;margin-top:10px}.ph-in div{flex:1;border:1px solid #CDD0DA;border-radius:20px;padding:7px 12px;font-size:13px;color:#767F98}
+.ph-in span{width:34px;height:34px;border-radius:50%;background:#73BF02;display:grid;place-items:center;color:#061644;font-weight:700}
+.ilus{font-size:12px;color:#CDD0DA;text-align:center;margin-top:10px}
+/* navegação */
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto;display:flex;gap:4px;padding:8px max(5vw,16px);max-width:1240px;margin:0 auto}
+.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:8px 10px;border-radius:6px}
+.scroll a:hover{background:var(--alt)}
+@media(max-width:900px){.nav{position:static}}
+section.band:nth-of-type(even){background:var(--alt)}
+/* tabelas */
+table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0 6px;background:var(--card)}
+th{background:#061644;color:#fff;text-align:left;font-weight:500;padding:9px 10px;font-size:14px}
+td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+tr.rec td{background:var(--vclaro)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;font-weight:500;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.tag.ok{background:var(--vclaro);color:var(--vtexto)}.tag.al{background:var(--alertabg);color:var(--alerta)}
+.note{background:var(--alertabg);color:var(--ink);border-radius:10px;padding:12px 14px;margin:14px 0;max-width:80ch}
+.note b{color:var(--alerta)}
+/* fluxo */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;position:relative}
+.box h4{margin:0 0 6px;font-size:15px;font-weight:700}.box p{font-size:14px;margin:0}
+.box.k{border:2px solid var(--verde)}
+.box:not(:last-child)::after{content:'→';position:absolute;right:-13px;top:44%;font-weight:700;color:var(--vtexto)}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 4px}
+.tool{border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font-size:14px;background:var(--card)}
+.tool code{font-weight:700;color:var(--vtexto);font-size:13px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+ol.qs li,ul.l li{margin:6px 0}
+.phase{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.ph{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px}
+.ph b{display:block;font-size:16px}.ph .t{color:var(--vtexto);font-weight:500;font-size:13px}
+.ph.k{border-top:4px solid var(--verde)}
+.ask li{margin:10px 0}.ask b{display:block}
+footer{font-size:13px;color:var(--ink2)}
+@media(max-width:900px){.hero-grid,.cols{grid-template-columns:minmax(0,1fr)}.flow,.phase{grid-template-columns:repeat(2,minmax(0,1fr))}.box:nth-child(2n)::after{display:none}.tools{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.flow,.phase,.tools{grid-template-columns:minmax(0,1fr)}.box::after{display:none}.nums{grid-template-columns:minmax(0,1fr)}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;white-space:normal;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2)}.stack td:empty{display:none}}
+html{scroll-padding-top:72px}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<header class="band hero"><div class="in hero-grid">
+<div>
+<div class="kick">App do Grupo Teagá · desenho para decidir · 04/12/2026 · nada construído ainda</div>
+<h1>Assistente técnico da Autho: responde pelos manuais, com a página, e prefere o que temos</h1>
+<p class="mut">Um chat dentro do app, só para quem entrou com a conta Microsoft, que especifica produtos Festo, Omron e Lenze usando apenas documentos dos fabricantes e os nossos dados do financeiro.</p>
+<div class="verdict"><b>Recomendação</b><ul>
+<li>Montar dentro do app (módulo novo no Django), com a Claude API e a busca no Postgres do próprio app.</li>
+<li>Começar por um piloto só com a Lenze, para 5 pessoas do time técnico, e medir com perguntas de teste antes de abrir.</li>
+<li>Documentos numa pasta do Google Drive do Thomaz ("Assistente Tecnico", decisão de 04/12/2026). Lenze: vêm da base de conhecimento para parceiros (≈ 390 documentos), dada à Autho como distribuidora. Festo e Omron: pelo repositório de distribuidor de cada uma, se houver.</li>
+<li>Sem preço nem custo: estoque e vendas só como o financeiro já mostra a cada pessoa.</li>
+</ul></div>
+<div class="nums">
+<div class="num"><b>≈ US$ 0,25</b><span>por pergunta (Opus 5.5); ≈ US$ 0,12 com Sonnet 5.5</span></div>
+<div class="num"><b>US$ 150–300</b><span>por mês no piloto (≈ 1.000 perguntas)</span></div>
+<div class="num"><b>≈ 5 semanas</b><span>até o piloto Lenze em uso</span></div>
+</div>
+</div>
+<div>
+<div class="phone" aria-label="Exemplo de resposta do assistente no celular">
+<div class="ph-top"><span>‹ Assistente técnico</span><span>Lenze</span></div>
+<div class="q">Inversor Lenze para motor de 5,5 kW em 380 V, com STO. Temos algum?</div>
+<div class="a">O i550 de 5,5 kW na tensão 400 V trifásica atende, e a função STO vem na versão com segurança integrada <span class="cite">Manual i550 · p. 34</span>. Para 380 V, a faixa de entrada admitida cobre a sua rede <span class="cite">Manual i550 · p. 112</span>.
+<div class="prod"><i></i><div><b>I55AE255F… · i550 5,5 kW</b><small><span class="est">● 3 em estoque · Autho VP</span> · ficha ›</small></div></div>
+Não achei no manual a corrente do seu motor; confirme na placa antes de fechar.</div>
+<div class="ph-in"><div>Pergunte ou anexe um PDF…</div><span>↑</span></div>
+</div>
+<div class="ilus">Exemplo ilustrativo: textos, páginas e quantidades fictícios.</div>
+</div>
+</div></header>
+
+<nav class="nav"><div class="scroll">
+<a href="#fontes">1. Fontes</a><a href="#arquitetura">2. Arquitetura</a><a href="#opcoes">3. Opções</a><a href="#seguranca">4. Segurança</a><a href="#experiencia">5. Experiência</a><a href="#custos">6. Custos</a><a href="#fases">7. Fases e medição</a><a href="#perguntas">8. Para o Thomaz decidir</a>
+</div></nav>
+
+<section class="band" id="fontes"><div class="in">
+<h2>1. Fontes: o assistente só responde pelo que tem cópia</h2>
+<p>"Via site" funciona para a pessoa que toca no link. Para o assistente <b>ler</b> um documento e citar a página, ele precisa de uma cópia nossa: o servidor da Festo recusa robôs (403) e o robots.txt da Omron proíbe robôs em PDFs e downloads. Não vamos contornar isso.</p>
+<div class="note"><b>Lenze: a fonte é a base de conhecimento para parceiros, não o site.</b> Lida em 04/12/2026 com o acesso da Autho (lenze_brasil.tomticket.com/kb). São ≈ 390 documentos: 308 catálogos e manuais (acessórios, freios, controles, eletromecânica, inversores e servos, descontinuados), 53 ferramentas de engenharia, 11 de atualização e retrofit (com a ferramenta de migração de inversores antigos, ótima para substitutos), 9 treinamentos. Conferi os links artigo por artigo: em catálogos e manuais, 166 apontam para o SharePoint da Lenze ("Lenze Partners LATAM", que pede login da Lenze) e 145 para o Google Drive; nas outras categorias quase tudo está no Google Drive (60 links), com alguns no site da Lenze e vídeos no YouTube. Ou seja, cerca de metade dos arquivos abre direto pelo link; só a metade do SharePoint pede acesso. A política para distribuidores (Lenze Performance Partner, 2022) apresenta essa base como serviço ao parceiro e só regula o uso do logotipo; não proíbe nem autoriza expressamente guardar cópia. Os termos do site lenze.com não valem aqui. O Thomaz pede à Lenze o acesso de leitura à pasta "Lenze Partners LATAM"; a parte no Google Drive já foi copiada.</div>
+<div class="note"><b>Festo e Omron: a ver o repositório de distribuidor.</b> Os termos públicos dos sites não permitem guardar os documentos (Omron proíbe uso comercial sem licença; Festo barra a leitura). O Thomaz vai ver se cada uma tem repositório próprio para distribuidores; é por ele que essas marcas entram.</div>
+<table class="stack">
+<thead><tr><th>Marca</th><th>De onde vem</th><th>Como entra</th><th>Volume estimado</th><th>Direitos de uso</th></tr></thead>
+<tbody>
+<tr class="rec"><td><b>Lenze</b> (piloto)</td><td>Base de conhecimento Lenze Brasil para parceiros (login da Autho); arquivos metade no Google Drive, metade no SharePoint da Lenze</td><td>Google Drive: copiado pelo robô em 04/12/2026. SharePoint da Lenze: pedir acesso de leitura à pasta "Lenze Partners LATAM" e sincronizar. Conferir a base todo mês (os artigos novos aparecem em "Artigos recentes")</td><td>≈ 390 documentos (308 catálogos e manuais)</td><td><span class="tag ok">parceiro</span> Serviço ao distribuidor; avisar a Lenze Brasil do uso interno</td></tr>
+<tr><td><b>Festo</b></td><td>Repositório de distribuidor da Festo (o Thomaz verifica); o servidor público ftp.festo.com tem fichas e manuais por código, mas é do site</td><td>Pelo repositório de distribuidor: os ≈ 2 mil códigos mais vendidos ou em estoque e os manuais das famílias principais</td><td>32,7 mil códigos no cadastro; não precisamos de todos</td><td><span class="tag al">pedir</span> Termos não verificados (site barra); público não é licença</td></tr>
+<tr><td><b>Omron</b></td><td>Repositório de distribuidor da Omron (o Thomaz verifica); PDFs públicos em files.omron.eu por série</td><td>As páginas de série já são lidas pelo índice; os PDFs, recebidos da Omron ou baixados por gente com a licença</td><td>≈ 530 séries, 1 datasheet por série + manuais</td><td><span class="tag al">pedir</span> Termos proíbem uso comercial sem licença; robots.txt proíbe robôs em PDFs</td></tr>
+<tr><td><b>Nossos dados</b></td><td>Financeiro (API, com o login da pessoa) e o portfólio do app</td><td>Na hora da pergunta, nada copiado</td><td>63 mil produtos da Autho</td><td>Já decididos: só leitura, permissões do financeiro</td></tr>
+<tr><td><b>Concorrente</b></td><td>O PDF ou a foto da plaqueta que a pessoa anexa no chat</td><td>Só naquela conversa, não entra no índice</td><td>—</td><td>Não baixamos site de concorrente</td></tr>
+</tbody></table>
+<h3>Onde guardar e como atualizar</h3>
+<p><b>Decidido: a pasta "Assistente Tecnico" no Google Drive do Thomaz</b>, uma pasta por marca, categoria e família. A Lenze já está sendo copiada para lá por um robô (<code>backend/scripts/copiar_lenze_akb.py</code>): a lista dos artigos sai do portal pelo navegador de quem entrou, e o rclone copia cada arquivo dentro do próprio Google, sem passar pelo computador. Junto vai um <code>_indice.csv</code> com artigo, categoria, palavras-chave do portal, link original e o que ficou pendente (a parte no SharePoint da Lenze, até o acesso sair). Para o assistente ler a pasta, o app recebe acesso só de leitura a ela (uma conta de serviço do Google com a pasta compartilhada; a chave fica no Render). Uma tarefa agendada (uma vez por semana, fora do serviço web) lê só os arquivos novos ou trocados, extrai texto e tabelas página a página e grava os trechos no Postgres do app. Remover um PDF da pasta tira o documento do assistente na rodada seguinte. </p>
+<p class="mut small">Para obsoletos, vale pedir aos três fabricantes as listas de sucessores (produto descontinuado → substituto): é a fonte mais segura para "qual o substituto de…".</p>
+</div></section>
+
+<section class="band" id="arquitetura"><div class="in">
+<h2>2. Arquitetura: a busca acha, o modelo lê a página e cita</h2>
+<div class="flow">
+<div class="box"><h4>Celular</h4><p>Tela do chat no app. Manda a pergunta e o token de login da pessoa. Nenhuma chave no navegador.</p></div>
+<div class="box k"><h4>App (Django)</h4><p>Módulo <code>assistente</code>: confere o login, chama a Claude API e executa as ferramentas. A chave da Anthropic fica só no Render.</p></div>
+<div class="box"><h4>Claude API</h4><p>Claude Opus 5.5 decide quais ferramentas chamar, lê as páginas e escreve a resposta com citação de página.</p></div>
+<div class="box"><h4>Resposta</h4><p>Texto com fontes tocáveis e cartões de produto com foto, ficha e estoque.</p></div>
+</div>
+<h3>Ferramentas que o chat chama (todas só leitura)</h3>
+<div class="tools">
+<div class="tool"><code>buscar_documentos</code><br>Busca nos trechos indexados: por código (exato, com e sem hífen) e por texto (português, inglês e alemão). Devolve documento, página e trecho.</div>
+<div class="tool"><code>ler_paginas</code><br>Entrega ao modelo as páginas do PDF original com citações ligadas: a resposta sai com "documento · página" verificável.</div>
+<div class="tool"><code>buscar_portfolio</code><br>O cadastro já publicado no app: código, nome, marca, família, foto, link da ficha.</div>
+<div class="tool"><code>consultar_estoque</code><br>Rota de estoque do financeiro que o app já usa, com o token da pessoa: saldo, reservado, "a chegar" livre.</div>
+<div class="tool"><code>consultar_vendas</code><br>Rota nova no financeiro: quanto saiu de cada código em 12 meses. Ajuda a preferir o que o cliente já usa.</div>
+<div class="tool"><code>anexo</code><br>PDF ou foto que a pessoa anexa (concorrente, plaqueta). Vai direto ao modelo; não é guardado no índice.</div>
+</div>
+<h3>Busca nos documentos</h3>
+<p>Fase 1 sem fornecedor novo: busca de texto do Postgres + índice por código, com o modelo reescrevendo a pergunta em termos técnicos em inglês (a maioria dos manuais não está em português). Se as perguntas de teste mostrarem perdas, a fase 2 acrescenta busca por significado (vetores no próprio Postgres, com pgvector, gerados por um serviço de embeddings como o Voyage). Datasheets ganham na indexação uma "ficha resumida" (código, faixa de potência, tensão, IP, certificações), feita uma vez pelo Claude Haiku 5.5 em lote, que alimenta as buscas por equivalente.</p>
+<h3>Onde roda</h3>
+<p>O chat no próprio serviço <code>teaga-app</code>: o trabalho pesado é na Anthropic, e o gunicorn (2 processos × 4 linhas) aguenta o piloto; a resposta chega aos poucos (streaming). A extração dos PDFs roda <b>fora</b> do serviço de 512 MB: tarefa agendada do Render ou na máquina local, como o índice da Omron já roda. Se o uso crescer, o chat vira um serviço próprio no Render com o mesmo código e o mesmo banco.</p>
+</div></section>
+
+<section class="band" id="opcoes"><div class="in">
+<h2>3. Opções comparadas: pronto rápido não fala com o estoque</h2>
+<table class="stack">
+<thead><tr><th>Opção</th><th>O que é</th><th>Bom</th><th>Não atende</th><th>Prazo</th></tr></thead>
+<tbody>
+<tr><td><b>A. Projeto no Claude (claude.ai)</b></td><td>Subir PDFs num projeto do Claude Team/Enterprise e conversar lá</td><td>Zero código; serve para testar o tom das respostas assim que houver autorização</td><td>Não vê estoque, cadastro nem permissões do financeiro; limite de arquivos por projeto; fora do app</td><td class="n">dias</td></tr>
+<tr><td><b>B. Agente gerenciado (Managed Agents) ou busca gerenciada</b></td><td>A Anthropic roda o laço do agente; a busca fica num serviço externo</td><td>Menos código de laço</td><td>Cobra tempo de sessão além dos tokens; as ferramentas de estoque continuam no nosso servidor; mais um lugar com documento e conversa</td><td class="n">4–6 sem.</td></tr>
+<tr class="rec"><td><b>C. Montar no app</b> (recomendado)</td><td>Módulo no Django, Claude API com ferramentas, busca no Postgres do app</td><td>Usa login, permissões e telas que já existem; estoque e portfólio no mesmo cartão; custo só por uso</td><td>Mais trabalho inicial; a gente cuida da busca</td><td class="n">≈ 5 sem.</td></tr>
+</tbody></table>
+<p class="mut small">A opção A é um bom ensaio barato enquanto a C é construída: mostra ao time técnico como seria e ajuda a escrever as perguntas de teste.</p>
+</div></section>
+
+<section class="band" id="seguranca"><div class="in">
+<h2>4. Segurança e acesso: o assistente nunca vê mais do que a pessoa</h2>
+<div class="cols"><ul class="l">
+<li><b>Quem usa:</b> só quem entrou com a conta Microsoft (login que o app já tem) e recebeu acesso ao assistente no financeiro, que decide as permissões, como faz com as outras abas.</li>
+<li><b>Estoque, vendas, clientes:</b> as ferramentas chamam o financeiro com o token da própria pessoa. O vendedor continua vendo só o nome dos clientes dele; quem não tem a aba Estoque não recebe estoque.</li>
+<li><b>Preço e custo:</b> fora. Nenhuma ferramenta os pede, e o financeiro não os devolve nas rotas do app.</li>
+</ul><ul class="l">
+<li><b>Segredos:</b> chave da Anthropic e acesso de leitura ao Google Drive só nas variáveis do Render; nada no navegador nem no repositório.</li>
+<li><b>O que sai para a Anthropic:</b> pergunta, trechos de manuais e as quantidades que a pessoa já pode ver. Pela API comercial os dados não treinam modelos; confirmar o prazo de retenção no contrato.</li>
+<li><b>Nada é gravado</b> no Omie nem no financeiro. Texto dentro de PDF é tratado como dado, nunca como ordem ao assistente.</li>
+</ul></div>
+</div></section>
+
+<section class="band" id="experiencia"><div class="in">
+<h2>5. Experiência: entra pelo Portfólio e pela ficha, sem aba nova</h2>
+<p>A Direção já tem 7 abas embaixo; uma oitava não cabe bem em 375 px. O assistente entra em três lugares:</p>
+<div class="cols"><ul class="l">
+<li><b>Portfólio:</b> botão "Perguntar" ao lado da busca, abre <code>#/assistente</code>.</li>
+<li><b>Ficha do produto:</b> "Perguntar sobre este produto" e "Achar substituto" (já com o código e a marca preenchidos).</li>
+<li><b>Estoque:</b> no produto sem saldo, "Achar alternativa com estoque".</li>
+</ul><ul class="l">
+<li>Cada fonte é um selo "documento · página" que abre o PDF naquela página.</li>
+<li>Cada produto sugerido vira cartão: foto, código, faixa de estoque como na ficha e link para a ficha do portfólio.</li>
+<li>Quando não acha, diz que não achou e sugere a quem perguntar; botões 👍/👎 com "qual seria o certo".</li>
+</ul></div>
+<h3>Perguntas que o time poderia fazer</h3>
+<ol class="qs">
+<li>"Qual inversor Lenze para motor de 5,5 kW em 380 V com STO? Tem em estoque?"</li>
+<li>"Equivalente Festo para o cilindro SMC CP96SDB50-200C." (com o datasheet da SMC anexado)</li>
+<li>"Esse sensor Omron foi descontinuado; qual o substituto e temos?"</li>
+<li>"Quais válvulas cabem no terminal VTUG que o cliente já tem?"</li>
+<li>"Qual a sobrecarga admissível do i550 de 4 kW e por quanto tempo?"</li>
+<li>"Foto da plaqueta anexada: tem equivalente na nossa linha?"</li>
+</ol>
+</div></section>
+
+<section class="band" id="custos"><div class="in">
+<h2>6. Custos: o modelo é o grosso, e só por pergunta feita</h2>
+<table class="stack">
+<thead><tr><th>Item</th><th>Base da conta</th><th class="n">Estimativa</th></tr></thead>
+<tbody>
+<tr><td>Pergunta comum, Claude Opus 5.5 (US$ 4 / 20 por milhão de tokens de entrada / saída)</td><td>≈ 3 chamadas, 45 mil tokens lidos (com cache) e 4 mil escritos</td><td class="n">≈ US$ 0,25</td></tr>
+<tr><td>Mesma pergunta, Claude Sonnet 5.5 (US$ 2 / 10)</td><td>mesma conta</td><td class="n">≈ US$ 0,12</td></tr>
+<tr><td>Equivalência com PDF anexado</td><td>mais páginas lidas</td><td class="n">US$ 0,50–1,00</td></tr>
+<tr><td>Piloto: 5 pessoas × 10 perguntas × 21 dias</td><td>≈ 1.000 perguntas/mês</td><td class="n">US$ 150–300/mês</td></tr>
+<tr><td>Time todo: 20 pessoas</td><td>≈ 4.000 perguntas/mês</td><td class="n">US$ 500–1.000/mês</td></tr>
+<tr><td>Carga dos documentos: texto extraído no servidor; ficha resumida por Claude Haiku 5.5 em lote</td><td>Lenze ≈ 390 documentos; Festo e Omron alguns milhares; uma vez e depois só o que muda</td><td class="n">&lt; US$ 50 por carga</td></tr>
+<tr><td>Busca por significado (só se a fase 2 precisar)</td><td>embeddings de todos os trechos</td><td class="n">dezenas de US$ por carga; confirmar preço</td></tr>
+<tr><td>Postgres do app: +2 a 5 GB de trechos; tarefa agendada no Render</td><td>plano atual do Render</td><td class="n">US$ 10–30/mês</td></tr>
+<tr><td>Google Drive</td><td>cota da conta que já existe</td><td class="n">US$ 0</td></tr>
+</tbody></table>
+<p class="mut small">Preços da Anthropic de novembro/2026, em dólares (a cobrança é em US$). Contas por estimativa de tokens; os números reais saem da primeira semana do piloto. Recomendo começar com Opus 5.5 e rodar as mesmas perguntas de teste no Sonnet 5.5: se acertar igual, trocar corta o custo pela metade.</p>
+</div></section>
+
+<section class="band" id="fases"><div class="in">
+<h2>7. Fases e medição: só avança quem passa no teste do time técnico</h2>
+<div class="phase">
+<div class="ph"><span class="t">Fase 0 · 1 semana, em paralelo</span><b>Preparação</b>Acesso à pasta de parceiros da Lenze (o Thomaz pede), cópia dos documentos Lenze (feita a parte no Google Drive), repositórios de distribuidor da Festo e da Omron, decisões abaixo, conta da Anthropic, pasta no SharePoint, 60 perguntas de teste escritas pelo time técnico.</div>
+<div class="ph k"><span class="t">Fase 1 · ≈ 5 semanas</span><b>Piloto Lenze</b>Documentos Lenze, portfólio, estoque. 5 pessoas por 2 semanas de uso real. Saída: placar das perguntas de teste.</div>
+<div class="ph"><span class="t">Fase 2 · ≈ 3 semanas</span><b>Festo e Omron</b>Com o pacote dos fabricantes ou as famílias principais baixadas. Busca por significado, se o placar pedir.</div>
+<div class="ph"><span class="t">Fase 3 · ≈ 3 semanas</span><b>Equivalentes</b>Concorrente por anexo, listas de sucessores para obsoletos, vendas por código para preferir o que gira.</div>
+</div>
+<h3>Como saber se está acertando</h3>
+<table class="stack">
+<thead><tr><th>Medida</th><th>Como mede</th><th>Para avançar</th></tr></thead>
+<tbody>
+<tr><td>Resposta certa</td><td>O técnico confere cada uma das perguntas de teste contra a resposta que ele escreveu</td><td>≥ 85%</td></tr>
+<tr><td>Fonte certa</td><td>Documento e página citados contêm mesmo a informação</td><td>≥ 90%</td></tr>
+<tr><td>Código inventado</td><td>Código sugerido que não existe no cadastro nem no documento</td><td>zero</td></tr>
+<tr><td>"Não sei" quando devia</td><td>10 perguntas sem resposta nos documentos, de propósito</td><td>≥ 9 de 10</td></tr>
+<tr><td>Prefere o que temos</td><td>Quando há opção equivalente em estoque, ela vem primeiro</td><td>≥ 90%</td></tr>
+<tr><td>Uso real</td><td>👍/👎 e revisão semanal das respostas marcadas como erradas</td><td>acompanhamento</td></tr>
+</tbody></table>
+<p class="mut small">As perguntas de teste rodam de novo a cada mudança (modelo, busca, documentos): o placar é o que decide trocar Opus por Sonnet ou ligar a busca por significado.</p>
+</div></section>
+
+<section class="band" id="perguntas"><div class="in">
+<h2>8. Para o Thomaz decidir</h2>
+<ol class="ask">
+<li><b>Quem usa no piloto?</b> Nomes do time técnico (sugestão: 5). Vendedores entram depois ou nunca?</li>
+<li><b>Conta na Anthropic:</b> abrir a conta da empresa na API (cartão e quem acompanha a fatura) e um teto mensal (sugestão: US$ 300 no piloto, com aviso em 80%).</li>
+<li><b>Festo e Omron:</b> qual repositório de distribuidor cada uma tem? (Lenze: o Thomaz já pede o acesso à pasta do SharePoint.)</li>
+<li><b>Conversas guardadas?</b> Sugestão: 90 dias, para medir e corrigir, lidas só por quem cuida do assistente.</li>
+<li><b>"O que foi vendido":</b> só a quantidade por código (sugestão) ou também por cliente, respeitando a carteira de cada vendedor?</li>
+<li><b>Modelo:</b> começar em Opus 5.5 e testar Sonnet 5.5 (sugestão), ou já começar no mais barato?</li>
+<li><b>Concorrentes prioritários</b> para a fase 3 (ex.: SMC, Siemens, WEG, Schneider, Parker)?</li>
+</ol>
+</div></section>
+
+<footer class="band"><div class="in">Desenho preparado para o Grupo Teagá. Nada construído nem commitado; o que é estimativa está marcado como tal. Tons derivados das cores oficiais (cinzas, fundos) seguem a régua da marca, a validar com o Marketing.</div></footer>
+</body>
+</html>

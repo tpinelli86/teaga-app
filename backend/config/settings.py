@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "modules.core",
     "modules.vitrine",
     "modules.bolso",
+    "modules.assistente",
 ]
 
 MIDDLEWARE = [
@@ -150,3 +151,12 @@ FINANCEIRO_CHAVE_APP = env("FINANCEIRO_CHAVE_APP", "")
 # para ficar no navegador; nenhum segredo do Supabase fica neste app. Sem eles, o "Entrar" não aparece.
 SUPABASE_URL = env("SUPABASE_URL", "").rstrip("/")
 SUPABASE_CHAVE_PUBLICA = env("SUPABASE_CHAVE_PUBLICA", "")
+
+# Assistente técnico: Claude (API da Anthropic) responde com os documentos dos fabricantes. A chave fica só no
+# servidor (ANTHROPIC_API_KEY, lida pelo SDK); sem ela o assistente fica desligado. No Mac, quem entrou com
+# `ant auth login` liga com ASSISTENTE_LIGADO=true (o SDK usa esse login no lugar da chave).
+ASSISTENTE_LIGADO = (bool(env("ANTHROPIC_API_KEY", "")) or env("ASSISTENTE_LIGADO", "") == "true") and bool(
+    FINANCEIRO_URL
+)
+ASSISTENTE_MODELO = env("ASSISTENTE_MODELO", "claude-opus-5-5")
+ASSISTENTE_ESFORCO = env("ASSISTENTE_ESFORCO", "medium")  # low | medium | high: profundidade e custo por pergunta

@@ -27,3 +27,5 @@ services:
         sync: false
       - key: SUPABASE_CHAVE_PUBLICA # chave pública (publishable) do Supabase do financeiro; não é segredo
         sync: false
+      - key: ANTHROPIC_API_KEY # assistente técnico (Claude); sem ela o assistente fica desligado
+        sync: false

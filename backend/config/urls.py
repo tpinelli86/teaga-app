@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import path
 
+from modules.assistente import views as assistente
 from modules.bolso import views as bolso
 from modules.core.views import saude
 from modules.vitrine import views as vitrine
@@ -23,4 +24,6 @@ urlpatterns = [
     # Financeiro no bolso (com login Microsoft): só repassa leituras ao financeiro, com o token da pessoa.
     path("api/bolso/configuracao/", bolso.configuracao, name="bolso-configuracao"),
     path("api/financeiro/<path:caminho>", bolso.repassar, name="bolso-repassar"),
+    # Assistente técnico (com login Microsoft): documentos dos fabricantes e estoque, pela API da Anthropic.
+    path("api/assistente/perguntar/", assistente.perguntar, name="assistente-perguntar"),
 ]
