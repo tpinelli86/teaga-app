@@ -163,3 +163,5 @@ ASSISTENTE_ESFORCO = env("ASSISTENTE_ESFORCO", "medium")  # low | medium | high:
 # Consulta técnica pelo assistente do Vendas (decisão de 18/12/2026: um só assistente, o do Vendas, que chama o técnico
 # daqui). Chave de serviço: no WhatsApp não há o login da pessoa. Sem ela, a rota fica desligada.
 CHAVE_CONSULTA_TECNICA = env("CHAVE_CONSULTA_TECNICA", "")
+# Aba Assistente: o app repassa ao assistente do Vendas com o token da pessoa (sem chave deste app). Endereço público.
+VENDAS_URL = env("VENDAS_URL", "").rstrip("/")

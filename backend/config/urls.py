@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import path
 
 from modules.assistente import views as assistente
+from modules.bolso import vendas as bolso_vendas
 from modules.bolso import views as bolso
 from modules.core.views import saude
 from modules.vitrine import views as vitrine
@@ -24,6 +25,8 @@ urlpatterns = [
     # Financeiro no bolso (com login Microsoft): só repassa leituras ao financeiro, com o token da pessoa.
     path("api/bolso/configuracao/", bolso.configuracao, name="bolso-configuracao"),
     path("api/financeiro/<path:caminho>", bolso.repassar, name="bolso-repassar"),
+    # Aba Assistente: repassa ao assistente do Vendas (o único), com o token da pessoa e X-Canal: app.
+    path("api/vendas/<path:caminho>", bolso_vendas.repassar, name="bolso-vendas"),
     # Assistente técnico (com login Microsoft): documentos dos fabricantes e estoque, pela API da Anthropic.
     path("api/assistente/perguntar/", assistente.perguntar, name="assistente-perguntar"),
     path("api/assistente/consulta-tecnica/", assistente.consulta_tecnica, name="assistente-consulta-tecnica"),

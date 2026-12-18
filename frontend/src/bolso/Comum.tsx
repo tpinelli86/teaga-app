@@ -59,11 +59,12 @@ export const NOMES_DAS_ABAS: Record<Aba | 'portfolio', string> = {
 //   Projetos) · Comitês; os pedidos de venda ficam dentro do Estoque, como antes;
 // - os demais: os pedidos de venda ganham a aba Pedidos; o vendedor tem "Minha meta" (meta e as vendas dele).
 
-export type Grupo = 'portfolio' | 'estoque' | 'pedidos' | 'meta' | 'vendas' | 'resultado' | 'comites'
+export type Grupo = 'portfolio' | 'estoque' | 'assistente' | 'pedidos' | 'meta' | 'vendas' | 'resultado' | 'comites'
 
 export const NOMES_DOS_GRUPOS: Record<Grupo, string> = {
   portfolio: 'Portfólio',
   estoque: 'Estoque',
+  assistente: 'Assistente',
   pedidos: 'Pedidos',
   meta: 'Minha meta',
   vendas: 'Vendas',
@@ -74,6 +75,7 @@ export const NOMES_DOS_GRUPOS: Record<Grupo, string> = {
 const ICONES_DOS_GRUPOS: Record<Grupo, ReactNode> = {
   portfolio: ICONES.portfolio,
   estoque: ICONES.estoque,
+  assistente: <path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />,
   pedidos: (
     <>
       <path d="M6 3h9l4 4v14H6z" />
@@ -86,17 +88,37 @@ const ICONES_DOS_GRUPOS: Record<Grupo, ReactNode> = {
   comites: ICONES.comites,
 }
 
-type PerfilDasAbas = Pick<Perfil, 'abas' | 'vendas_proprias' | 'projetos'>
+type PerfilDasAbas = Pick<Perfil, 'abas' | 'vendas_proprias' | 'projetos' | 'assistente'>
+
+// Assistente numa aba para quem vende ou atende (vendedor, assistente de vendas, técnico); quem vê o Resultado
+// (Direção, gestor comercial) abre pelo botão do topo, para não passar de 5 abas.
+export function assistenteNaAba(perfil: PerfilDasAbas) {
+  return !!perfil.assistente?.ligado && !perfil.abas.includes('dre') && !perfil.abas.includes('orcamento')
+}
+
+export const RASCUNHO_DO_ASSISTENTE = 'assistente-pergunta'
+
+// Atalho da ficha do produto: abre o assistente já com a pergunta escrita
+export function perguntarAoAssistente(pergunta: string) {
+  try {
+    sessionStorage.setItem(RASCUNHO_DO_ASSISTENTE, pergunta)
+  } catch {
+    /* sem armazenamento: abre vazio */
+  }
+  window.location.hash = '#/assistente'
+}
 
 // pedidos de venda numa aba própria para quem não tem a visão completa (a DRE só vai para ela)
 export function pedidosAParte(perfil: PerfilDasAbas) {
-  return perfil.abas.includes('estoque') && !perfil.abas.includes('dre')
+  // o técnico (só a parte técnica) não vê pedido de ninguém: a aba ficaria vazia
+  return perfil.abas.includes('estoque') && !perfil.abas.includes('dre') && !perfil.assistente?.so_tecnico
 }
 
 export function gruposDe(perfil: PerfilDasAbas): Grupo[] {
   const tem = (a: Aba) => perfil.abas.includes(a)
   const grupos: Grupo[] = ['portfolio']
   if (tem('estoque')) grupos.push('estoque')
+  if (assistenteNaAba(perfil)) grupos.push('assistente')
   if (pedidosAParte(perfil)) grupos.push('pedidos')
   if (tem('metas') || tem('vendas')) grupos.push(perfil.vendas_proprias ? 'meta' : 'vendas')
   if (tem('dre') || tem('orcamento')) grupos.push('resultado')
@@ -113,6 +135,7 @@ export function partesDe(grupo: Grupo, perfil: PerfilDasAbas): Parte[] {
   const lista: Record<Grupo, (Parte | false)[]> = {
     portfolio: [],
     estoque: [tem('estoque') && { nome: 'Estoque', link: '#/estoque', aba: 'estoque' }],
+    assistente: [],
     pedidos: [tem('estoque') && { nome: 'Pedidos', link: '#/pedidos', aba: 'estoque' }],
     meta: [
       tem('metas') && { nome: 'Meta', link: '#/metas', aba: 'metas' },
@@ -133,8 +156,12 @@ export function partesDe(grupo: Grupo, perfil: PerfilDasAbas): Parte[] {
 }
 
 // Em que grupo está a tela aberta (para acender a aba e escrever o título)
-export function grupoDaTela(tela: Aba | 'pedidos', caminho: string | undefined, perfil: PerfilDasAbas | null): Grupo {
-  if (tela === 'pedidos') return 'pedidos'
+export function grupoDaTela(
+  tela: Aba | 'pedidos' | 'assistente',
+  caminho: string | undefined,
+  perfil: PerfilDasAbas | null,
+): Grupo {
+  if (tela === 'pedidos' || tela === 'assistente') return tela
   if (tela === 'estoque') return perfil && pedidosAParte(perfil) && caminho?.startsWith('pedido/') ? 'pedidos' : 'estoque'
   if (tela === 'dre' || tela === 'orcamento') return 'resultado'
   if (tela === 'metas' || tela === 'vendas') return perfil?.vendas_proprias ? 'meta' : 'vendas'
@@ -148,7 +175,8 @@ export function Abas({ atual }: { atual: Grupo }) {
   return (
     <nav className="b-abas" aria-label="Partes do app" style={{ gridTemplateColumns: `repeat(${grupos.length}, 1fr)` }}>
       {grupos.map((g) => {
-        const destino = g === 'portfolio' ? '#/' : (partesDe(g, sessao.perfil)[0]?.link ?? '#/')
+        const destino =
+          g === 'portfolio' ? '#/' : g === 'assistente' ? '#/assistente' : (partesDe(g, sessao.perfil)[0]?.link ?? '#/')
         return (
           <a
             key={g}
@@ -188,6 +216,19 @@ export function TrocaDoGrupo({ grupo, aba, caminho }: { grupo: Grupo; aba: Aba; 
 }
 
 // ---------- Entrar / conta no topo ----------
+
+// Botão do assistente no topo, para quem o tem liberado mas sem aba (Direção, gestor comercial)
+export function BotaoAssistente() {
+  const sessao = useSessao()
+  if (sessao.estado !== 'dentro' || !sessao.perfil.assistente?.ligado || assistenteNaAba(sessao.perfil)) return null
+  return (
+    <a className="b-topo-assistente" href="#/assistente" aria-label="Assistente">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {ICONES_DOS_GRUPOS.assistente}
+      </svg>
+    </a>
+  )
+}
 
 export function BotaoConta() {
   const sessao = useSessao()
@@ -286,6 +327,31 @@ export function ComLogin({ aba, children }: { aba: Aba; children: ReactNode }) {
   if (sessao.estado !== 'dentro') return <TelaEntrar />
   if (!sessao.perfil.abas.includes(aba)) return <Aviso texto="Seu perfil no financeiro não tem acesso a esta tela." />
   return <>{children}</>
+}
+
+// A aba Assistente não é uma leitura do financeiro: quem a libera é o campo `assistente` do /eu (papel no financeiro);
+// o Vendas confere de novo a cada mensagem.
+export function ComLoginDoAssistente({ children }: { children: ReactNode }) {
+  const sessao = useSessao()
+  if (sessao.estado === 'carregando') return <Carregando />
+  if (sessao.estado !== 'dentro') return <TelaEntrar />
+  if (!sessao.perfil.assistente?.ligado) return <Aviso texto="Seu perfil no financeiro não tem acesso ao assistente." />
+  return <>{children}</>
+}
+
+// "Perguntar ao assistente" na ficha do produto, para quem tem o assistente
+export function AtalhoDoAssistente({ codigo, nome }: { codigo?: string; nome: string }) {
+  const sessao = useSessao()
+  if (sessao.estado !== 'dentro' || !sessao.perfil.assistente?.ligado) return null
+  const produto = codigo ? `${codigo} (${nome})` : nome
+  const pergunta = sessao.perfil.assistente.so_tecnico
+    ? `Sobre o ${produto}: `
+    : `Preço, estoque e prazo do ${produto} para o cliente `
+  return (
+    <button type="button" className="b-faixa-link b-atalho-assistente" onClick={() => perguntarAoAssistente(pergunta)}>
+      Perguntar ao assistente ›
+    </button>
+  )
 }
 
 // ---------- Peças das telas ----------

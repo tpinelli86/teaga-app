@@ -1,5 +1,24 @@
 # Handoff — App do Grupo Teagá
 
+## Entrega 5.3: aba Assistente (18/12/2026)
+
+Porta para o assistente do Vendas (o único). `api/vendas/<caminho>` em `modules/bolso/vendas.py` repassa ao Vendas com
+o token da própria pessoa e `X-Canal: app`, sem chave deste app. Passam só `assistente/mensagens/` (POST, texto até
+8000, arquivo até 15 MB, multipart remontado) e as leituras `assistente/estado|conversas|conversas/<id>|pdf-pedido/`.
+Nada fica guardado aqui: a conversa fica no Vendas e aparece na tela de lá com o canal "app".
+
+- Quem vê: o campo `assistente {ligado, so_tecnico}` do `/api/app/bolso/eu/` (Financeiro, commit f81f9d5, papel
+  Técnico). Sem esse campo publicado, nada aparece.
+- Vendedor, assistente de vendas e técnico: aba Assistente. Direção e gestor comercial (vêem o Resultado): botão no
+  topo, para não passar de 5 abas.
+- Técnico: sem aba Pedidos, sem anexo, estoque sem a troca para pedidos.
+- Ficha do produto: "Perguntar ao assistente" abre a conversa com a pergunta escrita.
+- "Abrir a precificação" (ação do Vendas) não abre tela aqui: avisa que a precificação fica no Vendas. O PDF do pedido
+  abre pelo link temporário.
+- Variável nova: `VENDAS_URL` (https://vendas-autho.onrender.com, já no render.yaml).
+- Verificado: pytest (85), ruff, tsc, oxlint, build; navegador em 375 px com dados simulados (vendedor, Direção,
+  técnico). Falta: testar com o login real depois que o Vendas (PR 32) e o Financeiro (f81f9d5) forem publicados.
+
 ## Entrega 5.1: abas por perfil (18/12/2026)
 
 Desenho aprovado pelo Thomaz em 18/12/2026: https://claude.ai/artifact/1xRbPXoiyVJL5MRJdeLH3V ("5 abas, desde que os
