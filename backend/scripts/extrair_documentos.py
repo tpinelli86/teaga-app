@@ -34,13 +34,17 @@ REMOTO = "gdrive"
 logging.getLogger("pypdf").setLevel(logging.ERROR)  # PDFs de fabricante trazem muitos avisos de formatação
 
 
-def rclone(*args, texto=True):
-    r = subprocess.run([RCLONE, *args], check=False, capture_output=True, text=texto, timeout=3600)
-    if r.returncode != 0:
-        erro = r.stderr if texto else r.stderr.decode(errors="replace")
-        linhas = [linha for linha in erro.splitlines() if linha.strip() and "client_id" not in linha]
-        raise RuntimeError(" | ".join(linhas)[-300:] or "rclone falhou")
-    return r.stdout
+def rclone(*args, texto=True, tentativas=4):
+    """Roda o rclone; o Drive recusa às vezes por excesso de pedidos: tenta de novo com espera crescente."""
+    for tentativa in range(tentativas):
+        r = subprocess.run([RCLONE, *args], check=False, capture_output=True, text=texto, timeout=3600)
+        if r.returncode == 0:
+            return r.stdout
+        if tentativa < tentativas - 1:
+            time.sleep(30 * (tentativa + 1))
+    erro = r.stderr if texto else r.stderr.decode(errors="replace")
+    linhas = [linha for linha in erro.splitlines() if linha.strip() and "client_id" not in linha]
+    raise RuntimeError(" | ".join(linhas)[:300] or "rclone falhou")
 
 
 def limpar(texto):
