@@ -26,4 +26,5 @@ urlpatterns = [
     path("api/financeiro/<path:caminho>", bolso.repassar, name="bolso-repassar"),
     # Assistente técnico (com login Microsoft): documentos dos fabricantes e estoque, pela API da Anthropic.
     path("api/assistente/perguntar/", assistente.perguntar, name="assistente-perguntar"),
+    path("api/assistente/consulta-tecnica/", assistente.consulta_tecnica, name="assistente-consulta-tecnica"),
 ]

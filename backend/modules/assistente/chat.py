@@ -93,6 +93,15 @@ FERRAMENTAS = [
 ]
 
 
+# Quando quem pergunta é o assistente do Vendas (consulta técnica): ele já tem estoque, prazo e preço; aqui, só a parte
+# técnica, sem a ferramenta de estoque (que usaria o login da pessoa, e no WhatsApp não há).
+SISTEMA_CONSULTA = """
+Quem pergunta agora é o assistente de vendas da Autho, em nome de um vendedor ou técnico. Responda só a parte técnica,
+com as fontes. Não fale de estoque, preço nem prazo: ele consulta isso por conta própria."""
+
+FERRAMENTAS_CONSULTA = [f for f in FERRAMENTAS if f["name"] != "consultar_estoque"]
+
+
 class ErroAssistente(Exception):
     pass
 
@@ -116,7 +125,7 @@ def _estoque(codigo, token):
         return {"erro": "O financeiro não respondeu."}
 
 
-def executar(nome, entrada, token, consultados):
+def executar(nome, entrada, token, consultados, com_estoque=True):
     """Roda uma ferramenta e devolve o texto para o modelo. Erros voltam como texto, para o modelo explicar."""
     if not isinstance(entrada, dict):
         return {"erro": "Entrada inválida."}
@@ -147,7 +156,7 @@ def executar(nome, entrada, token, consultados):
                     }
                 )
         return lido
-    if nome == "consultar_estoque":
+    if nome == "consultar_estoque" and com_estoque:
         codigo = entrada.get("codigo")
         if not isinstance(codigo, str) or not codigo.strip():
             return {"erro": "Faltou o código."}
@@ -159,7 +168,7 @@ def _cliente():
     return anthropic.Anthropic(max_retries=2, timeout=120)
 
 
-def responder(conversa, token, cliente=None):
+def responder(conversa, token, cliente=None, com_estoque=True):
     """`conversa`: [{"papel": "usuario"|"assistente", "texto": "..."}], terminando numa pergunta do usuário.
 
     Devolve {"resposta": texto, "consultados": [páginas lidas], "uso": tokens}.
@@ -172,8 +181,14 @@ def responder(conversa, token, cliente=None):
             resposta = cliente.beta.messages.create(
                 model=settings.ASSISTENTE_MODELO,
                 max_tokens=MAX_TOKENS,
-                system=[{"type": "text", "text": SISTEMA, "cache_control": {"type": "ephemeral"}}],
-                tools=FERRAMENTAS,
+                system=[
+                    {
+                        "type": "text",
+                        "text": SISTEMA if com_estoque else SISTEMA + SISTEMA_CONSULTA,
+                        "cache_control": {"type": "ephemeral"},
+                    }
+                ],
+                tools=FERRAMENTAS if com_estoque else FERRAMENTAS_CONSULTA,
                 messages=mensagens,
                 output_config={"effort": settings.ASSISTENTE_ESFORCO},
                 betas=[FALLBACK_BETA],
@@ -196,7 +211,9 @@ def responder(conversa, token, cliente=None):
                 {
                     "type": "tool_result",
                     "tool_use_id": b.id,
-                    "content": json.dumps(executar(b.name, b.input, token, consultados), ensure_ascii=False),
+                    "content": json.dumps(
+                        executar(b.name, b.input, token, consultados, com_estoque), ensure_ascii=False
+                    ),
                 }
                 for b in pedidos
             ]

@@ -12,7 +12,7 @@ import {
   type ResumoItem,
   type Video,
 } from './api'
-import { Abas, BotaoConta, ComLogin, NOMES_DAS_ABAS, TelaEntrar } from '../bolso/Comum'
+import { Abas, BotaoConta, ComLogin, grupoDaTela, NOMES_DOS_GRUPOS, pedidosAParte, TelaEntrar, TrocaDoGrupo } from '../bolso/Comum'
 import { FaixaEstoque } from '../bolso/FaixaEstoque'
 import { useSessao, type Aba } from '../bolso/sessao'
 import { carregarParte } from './versao'
@@ -50,6 +50,7 @@ type Rota =
   | { tela: 'item'; id: number }
   | { tela: 'empresa'; empresa: Empresa }
   | { tela: 'bolso'; aba: Aba; codigo?: string } // Financeiro no bolso: telas com login Microsoft
+  | { tela: 'pedidos' } // pedidos de venda numa aba própria (quem não tem a visão completa); o pedido abre em #/estoque/pedido/<n>
   | { tela: 'entrar' }
 
 const ABAS_DO_BOLSO: Aba[] = ['dre', 'orcamento', 'metas', 'vendas', 'estoque', 'comites']
@@ -65,6 +66,7 @@ function lerRota(): Rota {
     return { tela: 'bolso', aba: partes[0] as Aba, codigo: decodeURIComponent(partes.slice(1).join('/')) }
   if (ABAS_DO_BOLSO.includes(partes[0] as Aba)) return { tela: 'bolso', aba: partes[0] as Aba }
   if (partes[0] === 'entrar') return { tela: 'entrar' }
+  if (partes[0] === 'pedidos') return { tela: 'pedidos' }
   if (partes[0] === 'busca') {
     const p = new URLSearchParams(consulta)
     return {
@@ -84,6 +86,8 @@ function lerRota(): Rota {
 function temVolta(aba: Aba, codigo?: string) {
   if (!codigo) return false
   if (aba === 'comites') return codigo.split('/').filter(Boolean).length >= 3
+  // "projetos" sozinho é a parte Projetos do Resultado; o projeto aberto (projetos/<empresa>/<código>) tem volta
+  if (aba === 'orcamento') return codigo.split('/').filter(Boolean).length >= 3
   return true
 }
 
@@ -1347,11 +1351,14 @@ export function Vitrine() {
   const rota = useRota()
   const sessao = useSessao()
   const q = rota.tela === 'busca' ? rota.q : ''
-  const titulo = rota.tela === 'bolso' ? NOMES_DAS_ABAS[rota.aba] : rota.tela === 'entrar' ? 'Entrar' : 'Portfólio'
+  const perfil = sessao.estado === 'dentro' ? sessao.perfil : null
+  const grupo =
+    rota.tela === 'bolso' ? grupoDaTela(rota.aba, rota.codigo, perfil) : rota.tela === 'pedidos' ? 'pedidos' : 'portfolio'
+  const titulo = rota.tela === 'entrar' ? 'Entrar' : NOMES_DOS_GRUPOS[grupo]
   // abas embaixo só para quem entrou; somem na ficha do produto, que tem a barra "Enviar ao cliente"
   const comAbas = sessao.estado === 'dentro' && rota.tela !== 'item' && rota.tela !== 'entrar'
   useEffect(() => {
-    if (rota.tela === 'bolso') document.title = `${titulo} — Grupo Teagá`
+    if (rota.tela === 'bolso' || rota.tela === 'pedidos') document.title = `${titulo} — Grupo Teagá`
     else if (rota.tela !== 'item' && rota.tela !== 'empresa') document.title = 'Portfólio — Grupo Teagá'
   }, [rota, titulo])
   useEffect(() => {
@@ -1363,13 +1370,21 @@ export function Vitrine() {
       {rota.tela === 'entrar' && <TelaEntrar />}
       {rota.tela === 'bolso' && (
         <ComLogin key={rota.aba} aba={rota.aba}>
+          {!temVolta(rota.aba, rota.codigo) && <TrocaDoGrupo grupo={grupo} aba={rota.aba} caminho={rota.codigo} />}
           <Suspense fallback={<Carregando />}>
             {rota.aba === 'dre' && <TelaDre />}
             {rota.aba === 'orcamento' && <TelaOrcamento caminho={rota.codigo} />}
             {rota.aba === 'metas' && <TelaMetas />}
             {rota.aba === 'vendas' && <TelaVendas />}
-            {rota.aba === 'estoque' && <TelaEstoque codigo={rota.codigo} />}
+            {rota.aba === 'estoque' && <TelaEstoque codigo={rota.codigo} vista={perfil && pedidosAParte(perfil) ? 'chegar' : undefined} />}
             {rota.aba === 'comites' && <TelaComites caminho={rota.codigo} />}
+          </Suspense>
+        </ComLogin>
+      )}
+      {rota.tela === 'pedidos' && (
+        <ComLogin aba="estoque">
+          <Suspense fallback={<Carregando />}>
+            <TelaEstoque vista="pedidos" />
           </Suspense>
         </ComLogin>
       )}
@@ -1380,7 +1395,7 @@ export function Vitrine() {
       <footer className={`v-rodape${rota.tela === 'item' ? ' com-barra' : ''}`}>
         Grupo Teagá · Inteligência aplicada; indústria conectada.
       </footer>
-      {comAbas && <Abas atual={rota.tela === 'bolso' ? rota.aba : 'portfolio'} />}
+      {comAbas && <Abas atual={grupo} />}
     </>
   )
 }

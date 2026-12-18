@@ -160,3 +160,6 @@ ASSISTENTE_LIGADO = (bool(env("ANTHROPIC_API_KEY", "")) or env("ASSISTENTE_LIGAD
 )
 ASSISTENTE_MODELO = env("ASSISTENTE_MODELO", "claude-opus-5-5")
 ASSISTENTE_ESFORCO = env("ASSISTENTE_ESFORCO", "medium")  # low | medium | high: profundidade e custo por pergunta
+# Consulta técnica pelo assistente do Vendas (decisão de 18/12/2026: um só assistente, o do Vendas, que chama o técnico
+# daqui). Chave de serviço: no WhatsApp não há o login da pessoa. Sem ela, a rota fica desligada.
+CHAVE_CONSULTA_TECNICA = env("CHAVE_CONSULTA_TECNICA", "")

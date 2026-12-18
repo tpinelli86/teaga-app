@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react'
 import { iniciais } from './formato'
-import { entrar, sair, useSessao, type Aba } from './sessao'
+import { entrar, sair, useSessao, type Aba, type Perfil } from './sessao'
 
 // ---------- Abas embaixo (só para quem entrou) ----------
 
@@ -53,29 +53,137 @@ export const NOMES_DAS_ABAS: Record<Aba | 'portfolio', string> = {
   comites: 'Comitês',
 }
 
-// Ordem das abas embaixo: o Estoque logo depois do Portfólio (é o que o vendedor mais abre na rua); os Comitês no fim
-const ORDEM: Aba[] = ['estoque', 'dre', 'orcamento', 'metas', 'vendas', 'comites']
+// ---------- Abas por perfil (desenho aprovado em 18/12/2026) ----------
+// As telas continuam as mesmas (as do financeiro, liberadas por /app/bolso/eu/); as abas de baixo as agrupam:
+// - quem vê o financeiro (visão completa): Portfólio · Estoque · Vendas (+ Metas) · Resultado (DRE, Orçamento,
+//   Projetos) · Comitês; os pedidos de venda ficam dentro do Estoque, como antes;
+// - os demais: os pedidos de venda ganham a aba Pedidos; o vendedor tem "Minha meta" (meta e as vendas dele).
 
-export function Abas({ atual }: { atual: Aba | 'portfolio' }) {
+export type Grupo = 'portfolio' | 'estoque' | 'pedidos' | 'meta' | 'vendas' | 'resultado' | 'comites'
+
+export const NOMES_DOS_GRUPOS: Record<Grupo, string> = {
+  portfolio: 'Portfólio',
+  estoque: 'Estoque',
+  pedidos: 'Pedidos',
+  meta: 'Minha meta',
+  vendas: 'Vendas',
+  resultado: 'Resultado',
+  comites: 'Comitês',
+}
+
+const ICONES_DOS_GRUPOS: Record<Grupo, ReactNode> = {
+  portfolio: ICONES.portfolio,
+  estoque: ICONES.estoque,
+  pedidos: (
+    <>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M15 3v4h4M9 12h7M9 16h5" />
+    </>
+  ),
+  meta: ICONES.metas,
+  vendas: ICONES.vendas,
+  resultado: ICONES.dre,
+  comites: ICONES.comites,
+}
+
+type PerfilDasAbas = Pick<Perfil, 'abas' | 'vendas_proprias' | 'projetos'>
+
+// pedidos de venda numa aba própria para quem não tem a visão completa (a DRE só vai para ela)
+export function pedidosAParte(perfil: PerfilDasAbas) {
+  return perfil.abas.includes('estoque') && !perfil.abas.includes('dre')
+}
+
+export function gruposDe(perfil: PerfilDasAbas): Grupo[] {
+  const tem = (a: Aba) => perfil.abas.includes(a)
+  const grupos: Grupo[] = ['portfolio']
+  if (tem('estoque')) grupos.push('estoque')
+  if (pedidosAParte(perfil)) grupos.push('pedidos')
+  if (tem('metas') || tem('vendas')) grupos.push(perfil.vendas_proprias ? 'meta' : 'vendas')
+  if (tem('dre') || tem('orcamento')) grupos.push('resultado')
+  if (tem('comites')) grupos.push('comites')
+  return grupos
+}
+
+// As partes de cada grupo, na ordem da troca no topo; só as que a pessoa vê
+export type Parte = { nome: string; link: string; aba: Aba; caminho?: (c?: string) => boolean }
+
+export function partesDe(grupo: Grupo, perfil: PerfilDasAbas): Parte[] {
+  const tem = (a: Aba) => perfil.abas.includes(a)
+  const projetos = (c?: string) => !!c?.startsWith('projetos')
+  const lista: Record<Grupo, (Parte | false)[]> = {
+    portfolio: [],
+    estoque: [tem('estoque') && { nome: 'Estoque', link: '#/estoque', aba: 'estoque' }],
+    pedidos: [tem('estoque') && { nome: 'Pedidos', link: '#/pedidos', aba: 'estoque' }],
+    meta: [
+      tem('metas') && { nome: 'Meta', link: '#/metas', aba: 'metas' },
+      tem('vendas') && { nome: 'Minhas vendas', link: '#/vendas', aba: 'vendas' },
+    ],
+    vendas: [
+      tem('vendas') && { nome: 'Vendas', link: '#/vendas', aba: 'vendas' },
+      tem('metas') && { nome: 'Metas', link: '#/metas', aba: 'metas' },
+    ],
+    resultado: [
+      tem('dre') && { nome: 'DRE', link: '#/dre', aba: 'dre' },
+      tem('orcamento') && { nome: 'Orçamento', link: '#/orcamento', aba: 'orcamento', caminho: (c) => !projetos(c) },
+      tem('orcamento') && perfil.projetos && { nome: 'Projetos', link: '#/orcamento/projetos', aba: 'orcamento', caminho: projetos },
+    ],
+    comites: [tem('comites') && { nome: 'Comitês', link: '#/comites', aba: 'comites' }],
+  }
+  return lista[grupo].filter((p): p is Parte => !!p)
+}
+
+// Em que grupo está a tela aberta (para acender a aba e escrever o título)
+export function grupoDaTela(tela: Aba | 'pedidos', caminho: string | undefined, perfil: PerfilDasAbas | null): Grupo {
+  if (tela === 'pedidos') return 'pedidos'
+  if (tela === 'estoque') return perfil && pedidosAParte(perfil) && caminho?.startsWith('pedido/') ? 'pedidos' : 'estoque'
+  if (tela === 'dre' || tela === 'orcamento') return 'resultado'
+  if (tela === 'metas' || tela === 'vendas') return perfil?.vendas_proprias ? 'meta' : 'vendas'
+  return 'comites'
+}
+
+export function Abas({ atual }: { atual: Grupo }) {
   const sessao = useSessao()
   if (sessao.estado !== 'dentro') return null
-  const abas: (Aba | 'portfolio')[] = ['portfolio', ...ORDEM.filter((a) => sessao.perfil.abas.includes(a))]
+  const grupos = gruposDe(sessao.perfil)
   return (
-    <nav className="b-abas" aria-label="Partes do app" style={{ gridTemplateColumns: `repeat(${abas.length}, 1fr)` }}>
-      {abas.map((aba) => (
-        <a
-          key={aba}
-          href={aba === 'portfolio' ? '#/' : `#/${aba}`}
-          className={`b-aba${aba === atual ? ' ativa' : ''}`}
-          aria-current={aba === atual ? 'page' : undefined}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            {ICONES[aba]}
-          </svg>
-          {NOMES_DAS_ABAS[aba]}
-        </a>
-      ))}
+    <nav className="b-abas" aria-label="Partes do app" style={{ gridTemplateColumns: `repeat(${grupos.length}, 1fr)` }}>
+      {grupos.map((g) => {
+        const destino = g === 'portfolio' ? '#/' : (partesDe(g, sessao.perfil)[0]?.link ?? '#/')
+        return (
+          <a
+            key={g}
+            href={destino}
+            className={`b-aba${g === atual ? ' ativa' : ''}`}
+            aria-current={g === atual ? 'page' : undefined}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              {ICONES_DOS_GRUPOS[g]}
+            </svg>
+            {NOMES_DOS_GRUPOS[g]}
+          </a>
+        )
+      })}
     </nav>
+  )
+}
+
+// Troca entre as partes do grupo, no topo da tela (só quando o grupo tem mais de uma parte para a pessoa)
+export function TrocaDoGrupo({ grupo, aba, caminho }: { grupo: Grupo; aba: Aba; caminho?: string }) {
+  const sessao = useSessao()
+  if (sessao.estado !== 'dentro') return null
+  const partes = partesDe(grupo, sessao.perfil)
+  if (partes.length < 2) return null
+  const atual = partes.find((p) => p.aba === aba && (!p.caminho || p.caminho(caminho))) ?? partes[0]
+  return (
+    <div className="v-pagina b-tela b-tela-topo">
+      <Segmentado
+        valor={atual.link}
+        aoMudar={(link) => {
+          window.location.hash = link
+        }}
+        opcoes={partes.map((p) => ({ valor: p.link, nome: p.nome }))}
+      />
+    </div>
   )
 }
 

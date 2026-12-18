@@ -214,3 +214,54 @@ def test_rota_desligada_sem_chave(settings):
     settings.ASSISTENTE_LIGADO = False
     r = Client().post("/api/assistente/perguntar/", {}, content_type="application/json", HTTP_AUTHORIZATION=TOKEN)
     assert r.status_code == 503
+
+
+def test_consulta_tecnica_do_vendas_pede_a_chave_e_nao_usa_estoque(settings, monkeypatch):
+    settings.ASSISTENTE_LIGADO, settings.CHAVE_CONSULTA_TECNICA = True, "chave-do-vendas"
+    c, url = Client(), "/api/assistente/consulta-tecnica/"
+    corpo = {
+        "pergunta": "Equivalente Omron do servo X?",
+        "contexto": "Ø32, curso 100",
+        "marca": "omron",
+        "email": "v@x",
+    }
+    assert c.post(url, corpo, content_type="application/json").status_code == 401
+    errada = c.post(url, corpo, content_type="application/json", HTTP_AUTHORIZATION="Bearer outra")
+    assert errada.status_code == 401
+    # o token da pessoa (JWT) não abre esta rota: só a chave do Vendas
+    assert c.post(url, corpo, content_type="application/json", HTTP_AUTHORIZATION=TOKEN).status_code == 401
+
+    chave = {"HTTP_AUTHORIZATION": "Bearer chave-do-vendas"}
+    for ruim in ({}, {"pergunta": ""}, {"pergunta": "x", "marca": "festo"}, {"pergunta": "x" * 4001}):
+        assert c.post(url, ruim, content_type="application/json", **chave).status_code == 400
+
+    visto = {}
+
+    def responder(conversa, token, cliente=None, com_estoque=True):
+        visto.update(texto=conversa[0]["texto"], token=token, com_estoque=com_estoque)
+        consultado = {"documento_id": 7, "marca": "omron", "titulo": "R88D manual", "pagina": 12}
+        return {"resposta": "Use o R88M.", "consultados": [consultado], "uso": {"entrada": 10, "saida": 5, "cache": 2}}
+
+    monkeypatch.setattr(chat, "responder", responder)
+    r = c.post(url, corpo, content_type="application/json", **chave)
+    assert r.status_code == 200 and r["Cache-Control"] == "no-store"
+    assert r.json() == {
+        "resposta": "Use o R88M.",
+        "fontes": [{"titulo": "R88D manual", "documento": 7, "pagina": 12, "marca": "omron"}],
+        "uso": {"entrada": 10, "saida": 5},
+    }
+    assert visto["com_estoque"] is False and visto["token"] == ""
+    assert "Ø32, curso 100" in visto["texto"] and "Omron" in visto["texto"]
+
+
+def test_consulta_tecnica_desligada_sem_chave(settings):
+    settings.ASSISTENTE_LIGADO, settings.CHAVE_CONSULTA_TECNICA = True, ""
+    r = Client().post("/api/assistente/consulta-tecnica/", {}, content_type="application/json")
+    assert r.status_code == 503
+
+
+def test_sem_estoque_a_ferramenta_some_e_nao_roda(settings):
+    nomes = [f["name"] for f in chat.FERRAMENTAS_CONSULTA]
+    assert "consultar_estoque" not in nomes and "buscar_documentos" in nomes
+    r = chat.executar("consultar_estoque", {"codigo": "R88D"}, "", [], com_estoque=False)
+    assert "erro" in r

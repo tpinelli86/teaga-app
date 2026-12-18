@@ -29,3 +29,5 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY # assistente técnico (Claude); sem ela o assistente fica desligado
         sync: false
+      - key: CHAVE_CONSULTA_TECNICA # chave que o Vendas usa para chamar a consulta técnica (a mesma lá)
+        sync: false

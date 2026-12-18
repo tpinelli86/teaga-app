@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Aviso, Barra, Carregando, Chip, Folha, Kpi, Origem, Secao, Segmentado } from './Comum'
+import { Aviso, Barra, Carregando, Chip, Folha, Kpi, Origem, Secao } from './Comum'
 import { MESES, MESES_CURTOS, moeda, moedaCheia, num, pct, quando, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
 import { useSessao } from './sessao'
@@ -216,33 +216,17 @@ function DetalheDoGasto({ ano, filtros, recorte, titulo, aoFechar, aoFiltrar }: 
   )
 }
 
-// caminho "projetos/<empresa>/<código>": abre direto o projeto (vindo do comitê de Projetos)
+// caminho "projetos" abre a parte Projetos (escolhida na troca do Resultado, no topo); "projetos/<empresa>/<código>"
+// abre direto o projeto (vindo do comitê de Projetos)
 export function TelaOrcamento({ caminho }: { caminho?: string }) {
   const sessao = useSessao()
   const [, empresa, codigo] = caminho?.startsWith('projetos/') ? caminho.split('/') : []
-  const [parte, definirParte] = useState<'gastos' | 'projetos'>(caminho?.startsWith('projetos') ? 'projetos' : 'gastos')
   const comProjetos = sessao.estado === 'dentro' && sessao.perfil.projetos
-  if (!comProjetos) return <Gastos />
+  if (!comProjetos || !caminho?.startsWith('projetos')) return <Gastos />
   return (
-    <>
-      <div className="v-pagina b-tela b-tela-topo">
-        <Segmentado
-          valor={parte}
-          aoMudar={definirParte}
-          opcoes={[
-            { valor: 'gastos', nome: 'Gastos' },
-            { valor: 'projetos', nome: 'Projetos' },
-          ]}
-        />
-      </div>
-      {parte === 'gastos' ? (
-        <Gastos />
-      ) : (
-        <Suspense fallback={<Carregando />}>
-          <Projetos empresaInicial={empresa} abrir={codigo} />
-        </Suspense>
-      )}
-    </>
+    <Suspense fallback={<Carregando />}>
+      <Projetos empresaInicial={empresa} abrir={codigo} />
+    </Suspense>
   )
 }
 

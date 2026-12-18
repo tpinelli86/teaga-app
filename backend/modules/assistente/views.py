@@ -3,6 +3,7 @@
 Nada é guardado: a conversa vem inteira do aparelho a cada pergunta e a resposta volta sem passar pelo banco.
 """
 
+import hmac
 import json
 import logging
 import urllib.error
@@ -94,5 +95,59 @@ def perguntar(request):
         resultado["uso"]["cache"],
     )
     resposta = JsonResponse({"resposta": resultado["resposta"], "consultados": resultado["consultados"]})
+    resposta["Cache-Control"] = "no-store"
+    return resposta
+
+
+MARCAS = ("lenze", "omron")
+
+
+@csrf_exempt  # chamada de servidor a servidor (o Vendas), com a chave de serviço no cabeçalho
+@require_POST
+def consulta_tecnica(request):
+    """O assistente do Vendas pergunta a parte técnica (decisão de 18/12/2026: um só assistente, o do Vendas).
+
+    Só leitura e sem estoque: devolve a resposta com as páginas lidas e o uso, para o Vendas somar ao custo. Nada é
+    guardado aqui; quem guarda a conversa é o Vendas.
+    """
+    chave = settings.CHAVE_CONSULTA_TECNICA
+    if not settings.ASSISTENTE_LIGADO or not chave:
+        return _erro("A consulta técnica não está ligada neste ambiente.", 503)
+    enviada = request.headers.get("Authorization", "")
+    if not hmac.compare_digest(enviada.encode(), f"Bearer {chave}".encode()):
+        return _erro("Chave inválida.", 401)
+    try:
+        corpo = json.loads(request.body or b"{}")
+    except ValueError:
+        corpo = None
+    if not isinstance(corpo, dict):
+        return _erro("Pergunta inválida.", 400)
+    pergunta, contexto, marca = corpo.get("pergunta"), corpo.get("contexto") or "", corpo.get("marca")
+    if not isinstance(pergunta, str) or not pergunta.strip() or len(pergunta) > MAX_TEXTO:
+        return _erro("Pergunta inválida.", 400)
+    if not isinstance(contexto, str) or len(contexto) > MAX_TEXTO or marca not in (None, *MARCAS):
+        return _erro("Pergunta inválida.", 400)
+    texto = pergunta.strip()
+    if contexto.strip():
+        texto = f"O que já se sabe na conversa: {contexto.strip()}\n\nPergunta: {texto}"
+    if marca:
+        texto += f"\n\n(Procure nos documentos da {marca.capitalize()}.)"
+    try:
+        resultado = chat.responder([{"papel": "usuario", "texto": texto}], token="", com_estoque=False)
+    except chat.ErroAssistente as e:
+        return _erro(str(e), 502)
+    log.info(
+        "consulta técnica do Vendas (%s): %s páginas, tokens entrada=%s saida=%s",
+        str(corpo.get("email") or "")[:200],
+        len(resultado["consultados"]),
+        resultado["uso"]["entrada"],
+        resultado["uso"]["saida"],
+    )
+    fontes = [
+        {"titulo": c["titulo"], "documento": c["documento_id"], "pagina": c["pagina"], "marca": c["marca"]}
+        for c in resultado["consultados"]
+    ]
+    uso = {"entrada": resultado["uso"]["entrada"], "saida": resultado["uso"]["saida"]}
+    resposta = JsonResponse({"resposta": resultado["resposta"], "fontes": fontes, "uso": uso})
     resposta["Cache-Control"] = "no-store"
     return resposta

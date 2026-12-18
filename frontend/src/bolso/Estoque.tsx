@@ -347,13 +347,14 @@ function Resultados({ q, unidade }: { q: string; unidade: string }) {
   )
 }
 
-function Abertura() {
+function Abertura({ fixa }: { fixa?: 'chegar' | 'pedidos' }) {
   const [texto, definirTexto] = useState('')
   const [unidade, definirUnidade] = useState('')
   const [filtro, definirFiltro] = useState<Filtro>('tudo')
   const [aberta, definirAberta] = useState<Chegada | null>(null)
   const [todosAtrasados, definirTodosAtrasados] = useState(false)
-  const [vista, definirVista] = useState<'chegar' | 'pedidos'>('chegar')
+  const [escolhida, definirVista] = useState<'chegar' | 'pedidos'>('chegar')
+  const vista = fixa ?? escolhida
   const q = useAtrasado(texto.trim(), 300)
   const buscando = q.replace(/[^0-9a-z]/gi, '').length >= 2 || q.length >= 3
   const { dados, erro, carregando, recarregar } = useLeitura<Resumo>(enderecoDe('app/bolso/estoque/', { unidade }))
@@ -409,7 +410,7 @@ function Abertura() {
           ))}
         </div>
       )}
-      {!buscando && (
+      {!buscando && !fixa && (
         <Segmentado
           opcoes={[
             { valor: 'chegar', nome: 'Estoque e a chegar' },
@@ -608,12 +609,13 @@ function PedidosDoProduto({ codigo }: { codigo: string }) {
   )
 }
 
-export function TelaEstoque({ codigo }: { codigo?: string }) {
+// vista fixa: com a aba Pedidos à parte, o Estoque abre só no "a chegar" e a aba Pedidos só nos pedidos de venda
+export function TelaEstoque({ codigo, vista }: { codigo?: string; vista?: 'chegar' | 'pedidos' }) {
   if (codigo?.startsWith('pedido/')) {
     const numero = codigo.slice('pedido/'.length)
     return <TelaPedido key={numero} numero={numero} />
   }
-  return codigo ? <TelaProduto key={codigo} codigo={codigo} /> : <Abertura />
+  return codigo ? <TelaProduto key={codigo} codigo={codigo} /> : <Abertura key={vista} fixa={vista} />
 }
 
 // ---------- Pedidos de venda: quando cada um fica pronto ----------

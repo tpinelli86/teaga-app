@@ -1,5 +1,45 @@
 # Handoff — App do Grupo Teagá
 
+## Entrega 5.1: abas por perfil (18/12/2026)
+
+Desenho aprovado pelo Thomaz em 18/12/2026: https://claude.ai/artifact/1xRbPXoiyVJL5MRJdeLH3V ("5 abas, desde que os
+dados sejam os mesmos e estejam todos lá"). Só o app mudou: as telas e as leituras são as mesmas; as abas de baixo as
+agrupam, a partir do que o financeiro já devolve em `/app/bolso/eu/` (`frontend/src/bolso/Comum.tsx`: `gruposDe`,
+`partesDe`, `TrocaDoGrupo`).
+
+- Visão completa (Direção, Controladoria, Gerência): Portfólio · Estoque · Vendas · Resultado · Comitês (eram 7).
+  Vendas tem "Vendas | Metas" no topo; Resultado tem "DRE | Orçamento | Projetos" (o "Gastos | Projetos" de dentro do
+  Orçamento virou a terceira parte). Os pedidos de venda continuam dentro do Estoque, como antes.
+- Os demais: os pedidos de venda saem do Estoque para a aba Pedidos (`#/pedidos`; o pedido abre em
+  `#/estoque/pedido/<n>`, que acende Pedidos). O vendedor (só os números dele) tem "Minha meta" com "Meta | Minhas
+  vendas"; vendedor fica Portfólio · Estoque · Pedidos · Minha meta. Gestor comercial: Portfólio · Estoque · Pedidos ·
+  Vendas · Resultado. Gestor de área: Portfólio · Vendas · Resultado.
+- Links antigos (`#/dre`, `#/orcamento`, `#/metas`, `#/vendas`, `#/estoque/...`, `#/orcamento/projetos/<e>/<c>`)
+  continuam abrindo; a troca no topo some no detalhe (produto, pedido, projeto, comitê).
+
+**Verificado (local)**: `tsc -b`, build e oxlint; telas em 375 px com um servidor falso que só devolve o perfil
+(as leituras dão "sem dados"): vendedor (4 abas, "Meta | Minhas vendas", Estoque sem a troca, Pedidos) e Direção
+(5 abas, "DRE | Orçamento | Projetos", "Vendas | Metas", Estoque com "Estoque e a chegar | Pedidos de venda"). Não
+conferido com dados reais nem com o login de verdade.
+
+## Entrega 5.2: consulta técnica para o assistente do Vendas (18/12/2026)
+
+Decisão do Thomaz em 18/12/2026: um só assistente, o do Vendas (guarda as conversas, WhatsApp depois); o técnico daqui
+vira ferramenta dele. `POST /api/assistente/consulta-tecnica/` com `Authorization: Bearer <CHAVE_CONSULTA_TECNICA>`
+(chave de serviço: no WhatsApp não há login da pessoa; o JWT da pessoa não abre a rota) e
+`{"pergunta", "contexto"?, "marca"? ("lenze"|"omron"), "email"?}` → `{"resposta", "fontes": [{titulo, documento,
+pagina, marca}], "uso": {entrada, saida}}`. O técnico roda sem a ferramenta de estoque (o Vendas tem a dele) e sem
+falar de preço; nada é guardado aqui. Sem a chave ou sem o Claude ligado: 503.
+
+**Verificado (local)**: 69 testes (novos: chave exigida, JWT recusado, corpo inválido, sem estoque, fontes e uso),
+ruff. **Para publicar**: `CHAVE_CONSULTA_TECNICA` no Render do `teaga-app` e a mesma no `vendas-autho`, com
+`URL_DO_APP`.
+
+**Próximas (mesmo desenho)**: aba Assistente (porta do assistente do Vendas, que está sendo consolidado em outra
+sessão no Vendas), cotações do Vendas em Pedidos e comissão estimada na Minha meta (repasse ao Vendas, primeira vez
+com POST); papel técnico no financeiro (sessão própria, aguardando). Contrato em
+`~/Library/Application Support/Claude/side-session-notes/local_c7b270dd-89bc-4acd-82fc-1be8703eff51/contrato-assistente-consolidado.md`.
+
 ## Entrega 4: comitês de Projetos e de S&OP (29/11/2026)
 
 Desenho aprovado pelo Thomaz em 29/11/2026: https://claude.ai/artifact/7Ez5Sfv3jDVsfAMpCnVo7S. Só leitura e só o que foi
