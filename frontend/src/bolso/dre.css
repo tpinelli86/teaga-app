@@ -1,0 +1,189 @@
+/* DRE (Dre.tsx). Pergunta da tela: "como está o resultado contra o budget?" — EBITDA no cartão herói, a tabela com
+   Real, Budget e Desvio lado a lado e, ao lado dela, as linhas que mais desviaram. Tokens em tema.css. */
+
+/* ---------- faixa de controles: uma linha no computador ---------- */
+.d-faixa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+@media (max-width: 760px) {
+  .d-faixa {
+    display: grid;
+    gap: 10px;
+  }
+}
+
+/* ---------- tabela ao lado dos desvios ---------- */
+.d-duas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.d-lado {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (max-width: 1279px) {
+  .d-duas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* só para leitores de tela: a palavra que acompanha a seta */
+.d-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- tabela da DRE ---------- */
+.d-tabela {
+  padding: 8px 12px 14px;
+}
+
+.d-cab,
+.d-tabela .b-dre-linha > button {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px 60px;
+  gap: 2px 10px;
+  align-items: baseline;
+  padding: 9px 8px;
+}
+
+.d-tabela.com-budget .d-cab,
+.d-tabela.com-budget .b-dre-linha > button {
+  grid-template-columns: minmax(0, 1fr) 72px 58px 72px 84px 64px;
+}
+
+.d-cab {
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+.d-cab span + span {
+  text-align: right;
+}
+
+.d-tabela .b-dre-linha {
+  border-top: 1px solid var(--linha-suave);
+}
+
+.d-tabela .b-dre-linha > button {
+  min-height: 38px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: var(--texto);
+}
+
+.d-tabela .b-dre-linha > button:hover,
+.d-tabela .b-dre-linha > button:focus-visible {
+  background: var(--info-fundo);
+}
+
+.d-tabela .b-dre-linha.forte > button {
+  background: var(--linha-suave);
+}
+
+.d-tabela .b-dre-linha.forte > button:hover,
+.d-tabela .b-dre-linha.forte > button:focus-visible {
+  background: var(--info-fundo);
+}
+
+.d-nome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.d-desvio {
+  font-weight: 500;
+}
+
+.d-nota {
+  margin: 12px 8px 0;
+  font-size: 0.82rem;
+}
+
+.d-so-celular {
+  display: none;
+}
+
+/* celular: Real e % na linha; o desvio e a variação logo abaixo do valor; o budget fica no toque */
+@media (max-width: 760px) {
+  .d-tabela {
+    padding: 6px 6px 12px;
+  }
+
+  .d-tabela.com-budget .d-cab,
+  .d-tabela.com-budget .b-dre-linha > button {
+    grid-template-columns: minmax(0, 1fr) 76px 60px;
+  }
+
+  .d-tabela .b-dre-linha > button {
+    min-height: 44px;
+  }
+
+  .d-orc,
+  .d-cab .d-desvio,
+  .d-cab .d-var {
+    display: none;
+  }
+
+  .d-tabela .b-dre-linha .d-desvio,
+  .d-tabela .b-dre-linha .d-var {
+    grid-row: 2;
+    font-size: 0.78rem;
+  }
+
+  .d-tabela .b-dre-linha .d-desvio {
+    grid-column: 2;
+  }
+
+  .d-tabela .b-dre-linha .d-var {
+    grid-column: 3;
+  }
+
+  .d-so-celular {
+    display: inline;
+  }
+}
+
+/* ---------- maiores desvios ---------- */
+.d-desvios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.d-desvios > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: baseline;
+  font-size: 0.9rem;
+}
+
+.d-desvios > li > .b-num {
+  font-weight: 500;
+}
+
+.d-desvios > li > .g-medidor {
+  grid-column: 1 / -1;
+}
+
+.d-desvios-nome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

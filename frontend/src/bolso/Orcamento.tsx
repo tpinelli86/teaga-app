@@ -1,9 +1,11 @@
 import { lazy, Suspense, useState } from 'react'
-import { Aviso, Barra, Carregando, Chip, Folha, Kpi, Origem, Secao } from './Comum'
+import { Aviso, Bloco, Carregando, Chip, Folha, Kpi, Origem } from './Comum'
+import { GraficoColunas } from './Graficos'
 import { MESES, MESES_CURTOS, moeda, moedaCheia, num, pct, quando, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
 import { useSessao } from './sessao'
 import { carregarParte } from '../vitrine/versao'
+import './orcamento.css'
 
 // Acompanhamento do orçamento de bolso: gastos realizados + comprometidos × budget vigente. É a rota da própria tela do
 // financeiro (Painel de custos), com o escopo de quem pergunta aplicado lá. Filtros num menu que sobe de baixo, cada
@@ -70,37 +72,84 @@ function marcaDoAno(ano: number, meses: number[]) {
   return (hoje.getMonth() + hoje.getDate() / 31) / 12
 }
 
+// Medidor do orçamento: 100% da trilha = o orçado; azul = gasto (vermelho quando passa do orçado), azul claro = pedidos
+// de compra em aberto (comprometido), traço verde = onde o ano deveria estar. Sem orçado, a trilha é o próprio gasto.
+function MedidorDoGasto({ gasto, comprometido, orcado, marca }: { gasto: number; comprometido: number; orcado: number; marca: number | null }) {
+  const g = Math.max(0, gasto)
+  const c = Math.max(0, comprometido)
+  const base = orcado > 0 ? orcado : g + c || 1
+  const ate = (v: number) => `${Math.min(1, v / base) * 100}%`
+  return (
+    <span className={`o-medidor${orcado > 0 && g > orcado ? ' estouro' : ''}`} aria-hidden="true">
+      {c > 0 && <i className="comprometido" style={{ width: ate(g + c) }} />}
+      <i className="gasto" style={{ width: ate(g) }} />
+      {marca !== null && orcado > 0 && <b style={{ left: `${Math.max(0, Math.min(1, marca)) * 100}%` }} />}
+    </span>
+  )
+}
+
+function LegendaDoMedidor({ comMarca }: { comMarca: boolean }) {
+  return (
+    <div className="g-legenda o-legenda">
+      <span>
+        <i className="g-chave" aria-hidden="true" />
+        Gasto
+      </span>
+      <span>
+        <i className="g-chave o-chave-comprometido" aria-hidden="true" />
+        Comprometido
+      </span>
+      <span>
+        <i className="g-chave alerta" aria-hidden="true" />
+        Acima do orçado
+      </span>
+      {comMarca && (
+        <span>
+          <i className="g-chave o-chave-marca" aria-hidden="true" />
+          Onde o ano deveria estar
+        </span>
+      )}
+    </div>
+  )
+}
+
+type Item = Soma & Record<string, Valor>
+
+// quanto do orçado já foi gasto (como o cartão "Gasto" do topo: só o gasto; o comprometido aparece à parte)
+const usoDe = (i: Soma) => {
+  const orcado = num(i.orcado) ?? 0
+  return orcado ? (num(i.realizado) ?? 0) / orcado : null
+}
+
 function Linhas({ itens, marca, nome, aoTocar }: {
-  itens: (Soma & Record<string, Valor>)[]
+  itens: Item[]
   marca: number | null
-  nome: (i: Soma & Record<string, Valor>) => string
+  nome: (i: Item) => string
   aoTocar?: (nome: string) => void
 }) {
   if (!itens.length) return <p className="v-nota">Nada neste recorte.</p>
   return (
-    <ul className="b-lista">
+    <ul className="o-linhas">
       {itens.map((i) => {
-        // como o cartão "Gasto" do topo: só o gasto; o comprometido aparece à parte, na linha de baixo
         const real = num(i.realizado) ?? 0
         const orcado = num(i.orcado) ?? 0
-        const uso = orcado ? real / orcado : null
+        const comprometido = num(i.provisao) ?? 0
+        const uso = usoDe(i)
+        const acima = uso !== null && uso > 1
         const rotulo = nome(i)
         return (
           <li key={rotulo}>
-            <button className="b-lista-botao" onClick={aoTocar ? () => aoTocar(rotulo) : undefined} disabled={!aoTocar}>
-              <div className="b-lista-cab">
-                <span>{rotulo}</span>
-                <span className={`b-num${uso !== null && uso > 1 ? ' ruim' : ''}`}>
-                  {uso === null ? moeda(real) : pct(uso)}
-                </span>
-              </div>
-              <Barra fracao={uso ?? (real ? 1 : 0)} marca={marca} estouro={uso !== null && uso > 1} />
-              <div className="b-lista-pe">
-                <span>
-                  {moeda(real)} de {moeda(orcado)}
-                </span>
-                {num(i.provisao) ? <span>{moeda(i.provisao)} comprometido</span> : null}
-              </div>
+            <button className="b-lista-botao o-linha" onClick={aoTocar ? () => aoTocar(rotulo) : undefined} disabled={!aoTocar}>
+              <span className="o-linha-nome">{rotulo}</span>
+              <span className={`b-num o-linha-pct${acima ? ' ruim' : ''}`}>
+                {acima && <em className="o-acima">acima</em>}
+                {uso === null ? moeda(real) : pct(uso)}
+              </span>
+              <MedidorDoGasto gasto={real} comprometido={comprometido} orcado={orcado} marca={marca} />
+              <span className="o-linha-valores">
+                {orcado ? `${moeda(real)} de ${moeda(orcado)}` : 'sem orçado'}
+              </span>
+              <span className="o-linha-valores o-linha-comprometido">{comprometido ? `${moeda(comprometido)} comprometido` : ''}</span>
             </button>
           </li>
         )
@@ -108,6 +157,10 @@ function Linhas({ itens, marca, nome, aoTocar }: {
     </ul>
   )
 }
+
+// Por área: quem mais usou o orçado primeiro (as estouradas no alto); sem orçado vai para o fim, na ordem em que veio.
+const peloUso = <T extends Soma>(itens: T[]) => [...itens].sort((a, b) => (usoDe(b) ?? -1) - (usoDe(a) ?? -1))
+const quantasAcima = (itens: Soma[]) => itens.filter((i) => (usoDe(i) ?? 0) > 1).length
 
 // Por linha da DRE: na ordem da DRE, não pelo valor; linha fora da lista vai para o fim.
 function naOrdemDaDre(dados: Painel) {
@@ -120,23 +173,38 @@ function naOrdemDaDre(dados: Painel) {
   return [...dados.por_categoria].sort((a, b) => posicao(a) - posicao(b))
 }
 
-function Meses({ por_mes }: { por_mes: Painel['por_mes'] }) {
-  const maior = Math.max(...por_mes.map((m) => Math.max(num(m.real) ?? 0, num(m.orcado) ?? 0)), 1)
+// eixo do gráfico: curto ("300 mil", "1,2 mi")
+function eixo(n: number) {
+  const a = Math.abs(n)
+  const sinal = n < 0 ? '−' : ''
+  if (a >= 1e6) return `${sinal}${(a / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi`
+  if (a >= 1e3) return `${sinal}${Math.round(a / 1e3)} mil`
+  return `${sinal}${Math.round(a)}`
+}
+
+// Por mês: coluna = gasto e comprometido do mês, traço verde = orçado; a coluna que passou do orçado fica vermelha e
+// a dica diz "acima do orçado".
+function Meses({ por_mes, comOrcado }: { por_mes: Painel['por_mes']; comOrcado: boolean }) {
   return (
-    <div className="b-colunas" aria-label="Gasto por mês contra o orçado">
-      {por_mes.map((m) => (
-        <div key={m.mes} className="b-coluna">
-          <div className="b-coluna-area">
-            <i className="orcado" style={{ height: `${((num(m.orcado) ?? 0) / maior) * 100}%` }} />
-            <i
-              className={(num(m.real) ?? 0) > (num(m.orcado) ?? 0) ? 'real ruim' : 'real'}
-              style={{ height: `${((num(m.real) ?? 0) / maior) * 100}%` }}
-            />
-          </div>
-          <span>{MESES_CURTOS[m.mes - 1]}</span>
-        </div>
-      ))}
-    </div>
+    <GraficoColunas
+      titulo="Gasto e comprometido por mês contra o orçado"
+      rotulos={por_mes.map((m) => MESES_CURTOS[m.mes - 1])}
+      series={[
+        { nome: 'Gasto e comprometido', tipo: 'barra', valores: por_mes.map((m) => num(m.real) ?? 0) },
+        ...(comOrcado ? [{ nome: 'Orçado', tipo: 'marca' as const, valores: por_mes.map((m) => num(m.orcado)) }] : []),
+      ]}
+      formatar={moeda}
+      formatarEixo={eixo}
+      alerta={comOrcado ? (i) => ((num(por_mes[i].real) ?? 0) > (num(por_mes[i].orcado) ?? 0) ? 'Acima do orçado' : null) : undefined}
+      extra={(i) =>
+        num(por_mes[i].provisao) ? (
+          <span>
+            Do total, comprometido
+            <em>{moeda(por_mes[i].provisao)}</em>
+          </span>
+        ) : null
+      }
+    />
   )
 }
 
@@ -297,12 +365,18 @@ function Gastos() {
             ]}
           />
           <div className="b-kpis">
-            <Kpi rotulo={filtros.meses.length ? 'Orçado no período' : 'Orçado no ano'} valor={moeda(p.orcado)} />
             <Kpi
+              heroi
               rotulo="Gasto"
               valor={moeda(p.realizado)}
-              nota={num(p.orcado) ? `${pct((num(p.realizado) ?? 0) / (num(p.orcado) ?? 1))} do orçado` : undefined}
+              medidor={
+                num(p.orcado)
+                  ? { fracao: (num(p.realizado) ?? 0) / (num(p.orcado) ?? 1), marca, estouro: (num(p.realizado) ?? 0) > (num(p.orcado) ?? 0) }
+                  : undefined
+              }
+              nota={num(p.orcado) ? `${pct((num(p.realizado) ?? 0) / (num(p.orcado) ?? 1))} do orçado de ${moeda(p.orcado)}` : undefined}
             />
+            <Kpi rotulo={filtros.meses.length ? 'Orçado no período' : 'Orçado no ano'} valor={moeda(p.orcado)} />
             <Kpi rotulo="Comprometido" valor={moeda(p.provisao)} nota="pedidos de compra em aberto" />
             <Kpi
               rotulo="Saldo"
@@ -312,26 +386,39 @@ function Gastos() {
             />
           </div>
           {!dados.com_orcado && <p className="v-nota">Ano anterior ao do budget: aparece o gasto, sem orçado.</p>}
-          <Secao>Por mês</Secao>
-          <Meses por_mes={dados.por_mes} />
-          <Secao>Por área</Secao>
-          <Linhas
-            itens={dados.por_area}
-            marca={marca}
-            nome={(i) => String(i.area)}
-            aoTocar={(area) => definirDetalhe({ titulo: area, areas: [area], area })}
-          />
-          <Secao>Por linha da DRE</Secao>
-          <Linhas
-            itens={naOrdemDaDre(dados)}
-            marca={marca}
-            nome={(i) => String(i.categoria)}
-            aoTocar={(nome) => {
-              const linha = dados.matriz.flatMap((g) => g.linhas).find((l) => l.nome === nome)?.linha
-              if (linha !== undefined) definirDetalhe({ titulo: nome, linha })
-            }}
-          />
-          <p className="v-nota">Toque numa área ou linha para ver fornecedores e pedidos.</p>
+          <Bloco titulo="Por mês" sub={dados.com_orcado ? 'Gasto e comprometido de cada mês contra o orçado do mês.' : 'Gasto e comprometido de cada mês.'}>
+            <Meses por_mes={dados.por_mes} comOrcado={dados.com_orcado} />
+          </Bloco>
+          <div className="b-duas">
+            <Bloco
+              titulo="Por área"
+              sub={
+                dados.com_orcado
+                  ? `${quantasAcima(dados.por_area)} de ${dados.por_area.length} acima do orçado. Toque para ver fornecedores e pedidos.`
+                  : 'Toque para ver fornecedores e pedidos.'
+              }
+            >
+              <LegendaDoMedidor comMarca={marca !== null} />
+              <Linhas
+                itens={peloUso(dados.por_area)}
+                marca={marca}
+                nome={(i) => String(i.area)}
+                aoTocar={(area) => definirDetalhe({ titulo: area, areas: [area], area })}
+              />
+            </Bloco>
+            <Bloco titulo="Por linha da DRE" sub="Na ordem da DRE. Toque para ver fornecedores e pedidos.">
+              <LegendaDoMedidor comMarca={marca !== null} />
+              <Linhas
+                itens={naOrdemDaDre(dados)}
+                marca={marca}
+                nome={(i) => String(i.categoria)}
+                aoTocar={(nome) => {
+                  const linha = dados.matriz.flatMap((g) => g.linhas).find((l) => l.nome === nome)?.linha
+                  if (linha !== undefined) definirDetalhe({ titulo: nome, linha })
+                }}
+              />
+            </Bloco>
+          </div>
           {carregando && <p className="v-nota">Atualizando…</p>}
         </>
       )}

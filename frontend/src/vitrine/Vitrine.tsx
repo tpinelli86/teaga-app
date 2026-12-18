@@ -1237,110 +1237,119 @@ function TelaItem({ id }: { id: number }) {
 
   return (
     <main className="v-item">
-      <div className="v-item-palco">
-        <Palco item={item} />
-      </div>
+      {/* no computador: galeria à esquerda (fica parada) e título, código, ações e especificações à direita */}
+      <div className="v-item-grade">
+        <div className="v-item-palco">
+          <Palco item={item} />
+        </div>
 
-      <div className="v-pagina v-item-corpo">
-        <nav className="v-trilha" aria-label="Onde este item está">
-          <a href={linkDaBusca({ empresa: item.empresa })}>{item.empresa_nome}</a>
-          {item.area && item.area !== item.marca && <a href={linkDaBusca({ empresa: item.empresa, area: item.area })}>{item.area}</a>}
-          {item.marca && item.marca !== item.empresa_nome && <a href={linkDaBusca({ marca: item.marca })}>{item.marca}</a>}
-        </nav>
-        <h1>{nomeLegivel(item.nome)}</h1>
-        {item.codigo && (
-          <button className="v-codigo" onClick={copiarCodigo} aria-label={`Copiar o código ${item.codigo}`}>
-            <span>{item.codigo}</span>
-            <small>Copiar</small>
-          </button>
-        )}
-        {item.codigo_catalogo && (
-          <p className="v-nota">
-            Código do catálogo {item.marca}: <code>{item.codigo_catalogo}</code>
-          </p>
-        )}
-        {item.empresa === 'autho' && <FaixaEstoque codigo={item.codigo} />}
-        <AtalhoDoAssistente codigo={item.codigo} nome={nomeLegivel(item.nome)} />
-        {item.etiqueta && <p className="v-etiqueta">{item.etiqueta}</p>}
+        <div className="v-pagina v-item-corpo">
+          <nav className="v-trilha" aria-label="Onde este item está">
+            <a href={linkDaBusca({ empresa: item.empresa })}>{item.empresa_nome}</a>
+            {item.area && item.area !== item.marca && <a href={linkDaBusca({ empresa: item.empresa, area: item.area })}>{item.area}</a>}
+            {item.marca && item.marca !== item.empresa_nome && <a href={linkDaBusca({ marca: item.marca })}>{item.marca}</a>}
+          </nav>
+          <h1>{nomeLegivel(item.nome)}</h1>
+          {item.codigo && (
+            <button className="v-codigo" onClick={copiarCodigo} aria-label={`Copiar o código ${item.codigo}`}>
+              <span>{item.codigo}</span>
+              <small>Copiar</small>
+            </button>
+          )}
+          {item.codigo_catalogo && (
+            <p className="v-nota">
+              Código do catálogo {item.marca}: <code>{item.codigo_catalogo}</code>
+            </p>
+          )}
+          {item.empresa === 'autho' && <FaixaEstoque codigo={item.codigo} />}
+          <AtalhoDoAssistente codigo={item.codigo} nome={nomeLegivel(item.nome)} />
+          {item.etiqueta && <p className="v-etiqueta">{item.etiqueta}</p>}
 
-        {item.destaques.length > 0 && (
-          <div className="v-destaques">
-            {item.destaques.map(([valor, rotulo]) => (
-              <div key={valor + rotulo}>
-                <b>{valor}</b>
-                <span>{rotulo}</span>
-              </div>
-            ))}
+          {/* celular: barra fixa embaixo, ao alcance do polegar; computador: botões na coluna, logo abaixo do título */}
+          <div className="v-barra">
+            {material && (
+              <a className="v-botao" href={material} target="_blank" rel="noopener noreferrer">
+                {rotuloMaterial}
+              </a>
+            )}
+            <button className="v-botao destaque" onClick={() => enviarAoCliente(item, avisar)}>
+              Enviar ao cliente
+            </button>
           </div>
-        )}
 
-        {item.descricao && <p className="v-descricao">{item.descricao}</p>}
-
-        {item.imagens.length > 0 && (
-          <button className="v-link-apresentacao" onClick={() => definirApresentando(true)}>
-            <span aria-hidden="true">⛶</span> Mostrar em tela cheia ao cliente
-          </button>
-        )}
-
-        {item.beneficios.length > 0 && (
-          <section>
-            <h2 className="v-secao">Por que escolher</h2>
-            <ul className="v-beneficios">
-              {item.beneficios.map((b) => (
-                <li key={b}>{b}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {(item.especificacoes.length > 0 || item.familia) && (
-          <section>
-            <h2 className="v-secao">Especificações</h2>
-            <dl className="v-specs">
-              {item.codigo && (
-                <div>
-                  <dt>Código</dt>
-                  <dd className="v-mono">{item.codigo}</dd>
-                </div>
-              )}
-              {item.marca && (
-                <div>
-                  <dt>Marca</dt>
-                  <dd>{item.marca}</dd>
-                </div>
-              )}
-              {item.familia && (
-                <div>
-                  <dt>Família</dt>
-                  <dd>{item.familia}</dd>
-                </div>
-              )}
-              {item.especificacoes.map(([rotulo, valor]) => (
-                <div key={rotulo}>
-                  <dt>{rotulo}</dt>
-                  <dd>{valor}</dd>
+          {item.destaques.length > 0 && (
+            <div className="v-destaques">
+              {item.destaques.map(([valor, rotulo]) => (
+                <div key={valor + rotulo}>
+                  <b>{valor}</b>
+                  <span>{rotulo}</span>
                 </div>
               ))}
-            </dl>
-          </section>
-        )}
+            </div>
+          )}
 
-        {item.datasheet_e_busca && (
-          <p className="v-nota">O datasheet abre na busca do site do fabricante, já filtrada por este código.</p>
-        )}
+          {item.descricao && <p className="v-descricao">{item.descricao}</p>}
 
-        <Relacionados item={item} />
+          {item.imagens.length > 0 && (
+            <button className="v-link-apresentacao" onClick={() => definirApresentando(true)}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Mostrar em tela cheia ao cliente
+            </button>
+          )}
+
+          {item.beneficios.length > 0 && (
+            <section>
+              <h2 className="v-secao">Por que escolher</h2>
+              <ul className="v-beneficios">
+                {item.beneficios.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {(item.especificacoes.length > 0 || item.familia) && (
+            <section>
+              <h2 className="v-secao">Especificações</h2>
+              <dl className="v-specs">
+                {item.codigo && (
+                  <div>
+                    <dt>Código</dt>
+                    <dd className="v-mono">{item.codigo}</dd>
+                  </div>
+                )}
+                {item.marca && (
+                  <div>
+                    <dt>Marca</dt>
+                    <dd>{item.marca}</dd>
+                  </div>
+                )}
+                {item.familia && (
+                  <div>
+                    <dt>Família</dt>
+                    <dd>{item.familia}</dd>
+                  </div>
+                )}
+                {item.especificacoes.map(([rotulo, valor]) => (
+                  <div key={rotulo}>
+                    <dt>{rotulo}</dt>
+                    <dd>{valor}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+
+          {item.datasheet_e_busca && (
+            <p className="v-nota">O datasheet abre na busca do site do fabricante, já filtrada por este código.</p>
+          )}
+        </div>
       </div>
 
-      <div className="v-barra">
-        {material && (
-          <a className="v-botao" href={material} target="_blank" rel="noopener noreferrer">
-            {rotuloMaterial}
-          </a>
-        )}
-        <button className="v-botao destaque" onClick={() => enviarAoCliente(item, avisar)}>
-          Enviar ao cliente
-        </button>
+      <div className="v-pagina v-item-relacionados">
+        <Relacionados item={item} />
       </div>
       {aviso && (
         <p className="v-toast" role="status">

@@ -1,6 +1,6 @@
 /* Portfólio aberto do Grupo Teagá. Celular primeiro, visual industrial: azul núcleo com grade técnica, verde vértice
-   só como acento (nunca texto em fundo claro: contraste 2,3:1; o texto verde usa #4B7C01), códigos em fonte mono,
-   rótulos curtos em caixa alta. Alvos de toque de 44 px ou mais. */
+   só como forma (nunca texto em fundo claro: link e "copiar" em azul, com ícone ou marcador verde), códigos em fonte
+   mono, rótulos em frase normal (docs/ux/GUIA.md). Alvos de toque de 44 px ou mais. */
 
 :root {
   --azul: #061644;
@@ -8,7 +8,6 @@
   --azul-hover: #122b78;
   --verde: #73bf02;
   --verde-hover: #68ac02;
-  --verde-texto: #4b7c01;
   --verde-claro: #eef7e1;
   --texto: #061644;
   --texto-2: #515c7c;
@@ -34,7 +33,6 @@
     --fundo: #040f30;
     --fundo-alt: #0a1b52;
     --cartao: #0a1b52;
-    --verde-texto: #73bf02;
     --verde-claro: #163a1a;
     --sombra: none;
     color-scheme: dark;
@@ -224,11 +222,9 @@ img {
 
 .v-sobretitulo {
   margin: 0 0 8px;
-  color: var(--verde);
-  font-size: 0.72rem;
+  color: #cfe89f;
+  font-size: 0.85rem;
   font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 
 .v-hero h2 {
@@ -306,9 +302,7 @@ img {
 }
 
 .v-numeros dt {
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
   color: #b9bfd1;
 }
 
@@ -382,11 +376,9 @@ img {
 
 .v-grupo-cadeia {
   margin: 24px 0 10px;
-  font-size: 0.72rem;
+  font-size: 0.85rem;
   font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--verde);
+  color: #cfe89f;
 }
 
 /* Linha do tempo: as cinco empresas na ordem em que nasceram, ligadas por um trilho. No celular corre para o lado. */
@@ -442,11 +434,9 @@ img {
 }
 
 .v-linha-tempo small {
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--verde);
+  color: #cfe89f;
 }
 
 .v-linha-tempo img {
@@ -506,7 +496,8 @@ img {
 /* ---------- Página ---------- */
 
 .v-pagina {
-  max-width: 1040px;
+  /* 1040 px de conteúdo + as margens: alinha com o topo e com o hero */
+  max-width: 1072px;
   margin: 0 auto;
   padding: 8px 16px 32px;
 }
@@ -515,12 +506,10 @@ img {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--texto-2);
-  margin: 28px 0 12px;
+  font-size: 1.08rem;
+  font-weight: 500;
+  color: var(--texto);
+  margin: 30px 0 12px;
 }
 
 .v-secao::before {
@@ -618,9 +607,7 @@ img {
 
 .v-placa-marca {
   font-weight: 700;
-  font-size: 0.82rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.9rem;
   line-height: 1.2;
 }
 
@@ -633,7 +620,6 @@ img {
 
 .v-placa.grande .v-placa-marca {
   font-size: clamp(1.4rem, 7vw, 2.4rem);
-  letter-spacing: 0.12em;
 }
 
 .v-placa.grande .v-placa-codigo {
@@ -663,7 +649,7 @@ img {
 
 .v-empresa {
   background: var(--cartao);
-  border-radius: 16px;
+  border-radius: var(--raio);
   overflow: hidden;
   box-shadow: var(--sombra);
   border: 1px solid var(--borda-suave);
@@ -798,10 +784,8 @@ section > .v-trilho {
 }
 
 .v-em-breve span {
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--verde);
+  font-size: 0.8rem;
+  color: #cfe89f;
   font-weight: 500;
   width: 100%;
 }
@@ -863,49 +847,6 @@ section > .v-trilho {
   font-weight: 500;
 }
 
-.v-marcas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 8px;
-}
-
-.v-marcas a {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  min-height: 52px;
-  padding: 14px;
-  border-radius: 10px;
-  background: var(--cartao);
-  border: 1px solid var(--borda-suave);
-  text-decoration: none;
-  position: relative;
-  overflow: hidden;
-}
-
-.v-marcas a::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--verde);
-}
-
-.v-marcas strong {
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 0.9rem;
-}
-
-.v-marcas small {
-  color: var(--texto-2);
-  font-variant-numeric: tabular-nums;
-}
-
 /* ---------- Busca: cabeçalho, filtros, lista ---------- */
 
 .v-busca-cabeca {
@@ -939,8 +880,8 @@ section > .v-trilho {
   min-height: 36px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: var(--verde-claro);
-  color: var(--verde-texto);
+  background: var(--info-fundo, #e8ecf8);
+  color: var(--azul-link, #122b78);
   font-weight: 500;
   font-size: 0.88rem;
   text-decoration: none;
@@ -985,7 +926,6 @@ section > .v-trilho {
 .v-cartao:active,
 .v-area:active,
 .v-material:active,
-.v-marcas a:active,
 .v-filtro:active {
   transform: scale(0.98);
 }
@@ -1030,15 +970,13 @@ section > .v-trilho {
 
 .v-cartao-texto small {
   color: var(--texto-2);
-  font-size: 0.72rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
 }
 
 .v-cartao-texto code {
   font-family: var(--mono);
   font-size: 0.92rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--texto);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1281,9 +1219,7 @@ section > .v-trilho {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 6px;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
 }
 
 .v-trilha a {
@@ -1321,18 +1257,16 @@ section > .v-trilho {
 .v-codigo span {
   font-family: var(--mono);
   font-size: 1.05rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.02em;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .v-codigo small {
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--verde-texto);
-  background: var(--verde-claro);
+  font-size: 0.8rem;
+  color: var(--azul-link, #122b78);
+  background: var(--info-fundo, #e8ecf8);
   padding: 6px 10px;
   border-radius: 6px;
   font-weight: 500;
@@ -1390,7 +1324,7 @@ section > .v-trilho {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--verde-texto);
+  color: var(--azul-link, #122b78);
   font-weight: 500;
   cursor: pointer;
 }
@@ -1422,8 +1356,8 @@ section > .v-trilho {
   top: 19px;
   width: 11px;
   height: 6px;
-  border-left: 2.5px solid var(--verde-texto);
-  border-bottom: 2.5px solid var(--verde-texto);
+  border-left: 2.5px solid var(--verde);
+  border-bottom: 2.5px solid var(--verde);
   transform: rotate(-45deg);
 }
 
@@ -1730,7 +1664,7 @@ section > .v-trilho {
   font-style: normal;
   font-weight: 500;
   font-size: 0.82rem;
-  color: var(--verde-texto);
+  color: var(--azul-link, #122b78);
 }
 
 .v-grade-marcas small {
@@ -1772,7 +1706,7 @@ section > .v-trilho {
 .v-cabeca-marca {
   background: var(--cartao);
   border: 1px solid var(--borda-suave);
-  border-radius: 16px;
+  border-radius: var(--raio);
   overflow: hidden;
   margin: 8px 0 16px;
   box-shadow: var(--sombra);
@@ -1848,9 +1782,7 @@ section.v-cabeca-marca > .v-trilho {
 
 .v-folder-texto small {
   color: #b9bfd1;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
 }
 
 .v-folder-texto strong {
@@ -1935,7 +1867,7 @@ section.v-cabeca-marca > .v-trilho {
   font-family: var(--mono);
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--verde-texto);
+  color: var(--texto-2);
 }
 
 .v-area-intro {
@@ -2020,7 +1952,7 @@ section.v-cabeca-marca > .v-trilho {
 .v-servico-mais {
   font-size: 0.82rem;
   font-weight: 500;
-  color: var(--verde-texto);
+  color: var(--azul-link, #122b78);
 }
 
 .v-trilho-servicos {
@@ -2214,9 +2146,7 @@ section.v-cabeca-marca > .v-trilho {
 .v-assinatura {
   margin: 24px 0 0;
   text-align: center;
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
   color: var(--texto-2);
 }
 
@@ -2264,12 +2194,10 @@ section.v-cabeca-marca > .v-trilho {
   }
 }
 
-/* Marca sem logo no app: o nome, em caixa alta, no lugar do logo. */
+/* Marca sem logo no app: o nome no lugar do logo. */
 .v-logo-texto {
   font-weight: 700;
   font-size: 1.15rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: #061644;
 }
 
@@ -2335,4 +2263,190 @@ section.v-cabeca-marca > .v-trilho {
 
 .v-familias a.ativa small {
   color: var(--verde);
+}
+
+/* ---------- Redesenho de 18/12/2026 (docs/ux/GUIA.md) ---------- */
+
+/* ícone verde é forma; o texto do link fica azul */
+.v-link-apresentacao svg {
+  flex: none;
+  color: var(--verde);
+}
+
+.v-link-apresentacao:hover {
+  text-decoration: underline;
+}
+
+/* especificações como tabela compacta */
+.v-specs div {
+  grid-template-columns: minmax(104px, 34%) 1fr;
+  padding: 9px 14px;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.v-specs dt {
+  font-size: inherit;
+}
+
+.v-item-relacionados {
+  padding-top: 0;
+}
+
+.v-item-relacionados:empty {
+  display: none;
+}
+
+/* Ficha no computador: galeria à esquerda (parada enquanto a coluna rola), título, código, ações e especificações à
+   direita. As ações saem da barra fixa e viram botões do tamanho do texto, logo abaixo do título. */
+@media (min-width: 900px) {
+  .v-item-grade {
+    /* a mesma largura do topo (1040 px), para a galeria alinhar com a marca */
+    max-width: 1072px;
+    margin: 0 auto;
+    padding: 24px 16px 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  .v-item-palco {
+    position: sticky;
+    top: 76px;
+    background: none;
+  }
+
+  .v-item-palco .v-palco {
+    max-width: none;
+    padding: 0;
+  }
+
+  .v-item-palco .v-palco-quadro {
+    aspect-ratio: 4 / 3;
+    background: #fff;
+    border: 1px solid var(--borda-suave);
+    border-radius: var(--raio);
+    box-shadow: var(--sombra);
+  }
+
+  .v-item-palco .v-palco-quadro img {
+    padding: 16px;
+  }
+
+  .v-item-palco .v-palco-quadro:has(iframe) {
+    aspect-ratio: 16 / 9;
+    background: #000;
+  }
+
+  .v-item-palco .v-palco-quadro:has(.v-placa) {
+    background: var(--grade), linear-gradient(160deg, var(--azul-2), var(--azul));
+    border-color: transparent;
+  }
+
+  .v-item-palco .v-miniaturas {
+    flex-wrap: wrap;
+    padding: 10px 0 0;
+  }
+
+  .v-item-palco .v-miniaturas button {
+    background: #fff;
+    border-color: var(--borda-suave);
+    opacity: 1;
+  }
+
+  .v-item-palco .v-miniaturas button.ativa {
+    border-color: var(--texto);
+  }
+
+  .v-item-palco .v-palco-legenda {
+    padding: 8px 0 0;
+    color: var(--texto-2);
+  }
+
+  .v-item-grade > .v-item-corpo {
+    max-width: none;
+    margin: 0;
+    padding: 0 0 8px;
+  }
+
+  .v-item-corpo h1 {
+    font-size: 1.75rem;
+    margin: 6px 0 12px;
+  }
+
+  .v-item-corpo .v-secao {
+    margin-top: 24px;
+  }
+
+  .v-item-corpo .v-barra {
+    position: static;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    margin: 16px 0 4px;
+    padding: 0;
+    background: none;
+    backdrop-filter: none;
+    border: 0;
+  }
+
+  .v-item-corpo .v-barra .v-botao {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 8px 24px;
+  }
+
+  .v-item-relacionados {
+    padding: 0 16px 16px;
+  }
+
+  .v-item-corpo .v-destaques {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    margin-top: 16px;
+  }
+
+  .v-item-corpo .v-destaques div:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+
+  .v-rodape.com-barra {
+    padding-bottom: 28px;
+  }
+
+  .v-toast {
+    bottom: 28px;
+  }
+}
+
+/* Abertura: a capa da empresa preenche o cartão quando não há trilho embaixo; com número ímpar de empresas, a última
+   ocupa a linha inteira (capa à esquerda, áreas à direita) em vez de deixar meia linha vazia. */
+.v-empresa {
+  display: flex;
+  flex-direction: column;
+}
+
+.v-empresa-capa {
+  flex: 1 0 auto;
+  display: flex;
+}
+
+.v-empresa-capa-texto {
+  flex: 1;
+}
+
+@media (min-width: 820px) {
+  .v-empresas > .v-empresa:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .v-empresas > .v-empresa:last-child:nth-child(odd) > .v-empresa-capa {
+    align-self: stretch;
+  }
+
+  .v-empresas > .v-empresa:last-child:nth-child(odd) > .v-empresa-capa:only-child {
+    grid-column: 1 / -1;
+  }
 }

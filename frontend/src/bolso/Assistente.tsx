@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
-import { Aviso, Carregando, Folha, RASCUNHO_DO_ASSISTENTE as RASCUNHO } from './Comum'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Aviso, Carregando, RASCUNHO_DO_ASSISTENTE as RASCUNHO } from './Comum'
 import { tokenAtual, useSessao } from './sessao'
+import './assistente.css'
 
 // Aba Assistente (decisão de 18/12/2026): uma porta para o assistente do Vendas, o único. Ele responde preço,
 // cotação, estoque, prazo e, pela consulta técnica, os documentos da Lenze e da Omron; guarda a conversa e, quando
@@ -33,6 +34,9 @@ const EXEMPLOS_TECNICO = [
   'Tem em estoque o R88D-1SN02H e quando chega mais?',
 ]
 
+const TIPOS = ['Preço e mínimo', 'Equivalente e estoque', 'Cotação do pedido']
+const TIPOS_TECNICO = ['Substituto', 'Parametrização', 'Estoque e prazo']
+
 class ErroDoAssistente extends Error {}
 
 async function chamar<T>(caminho: string, corpo?: FormData): Promise<T> {
@@ -52,20 +56,47 @@ async function chamar<T>(caminho: string, corpo?: FormData): Promise<T> {
   return dados as T
 }
 
-function quando(iso: string) {
-  const d = new Date(iso)
+// conversas anteriores em grupos: Hoje, Ontem, Últimos 7 dias, Mais antigas (a ordem que veio do Vendas é mantida)
+function agruparPorDia(lista: ConversaAnterior[]): [string, ConversaAnterior[]][] {
   const hoje = new Date()
-  const mesmoDia = d.toDateString() === hoje.toDateString()
-  return mesmoDia
+  hoje.setHours(0, 0, 0, 0)
+  const dia = 86400000
+  const grupos: Record<string, ConversaAnterior[]> = {}
+  for (const c of lista) {
+    const d = new Date(c.criada_em)
+    const t = hoje.getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+    const g = !(t > 0) ? 'Hoje' : t <= dia ? 'Ontem' : t <= 7 * dia ? 'Últimos 7 dias' : 'Mais antigas'
+    ;(grupos[g] ??= []).push(c)
+  }
+  return ['Hoje', 'Ontem', 'Últimos 7 dias', 'Mais antigas'].filter((g) => grupos[g]).map((g) => [g, grupos[g]])
+}
+
+// hora para hoje e ontem; dia e mês para o resto
+function quando(iso: string, grupo: string) {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  return grupo === 'Hoje' || grupo === 'Ontem'
     ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
     : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 }
 
-function Estrela() {
+const ESTRELA = 'M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z'
+const CLIPE = 'M8 12.5l6.4-6.4a3 3 0 114.2 4.2l-8 8a5 5 0 01-7-7l7.5-7.5'
+const MAIS = 'M12 5v14M5 12h14'
+
+function Icone({ d }: { d: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z" />
+    <svg className="as-icone" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={d} />
     </svg>
+  )
+}
+
+function Avatar({ grande }: { grande?: boolean }) {
+  return (
+    <span className={`as-avatar${grande ? ' grande' : ''}`} aria-hidden="true">
+      <Icone d={ESTRELA} />
+    </span>
   )
 }
 
@@ -92,13 +123,37 @@ export function TelaAssistente() {
   const fim = useRef<HTMLDivElement>(null)
   const campoArquivo = useRef<HTMLInputElement>(null)
   const entrada = useRef<HTMLTextAreaElement>(null)
+  const raiz = useRef<HTMLElement>(null)
 
   useEffect(() => {
     chamar<Estado>('assistente/estado/').then(definirEstado, (e: Error) => definirErroInicial(e.message))
   }, [])
   useEffect(() => {
-    fim.current?.scrollIntoView({ block: 'end' })
+    if (linhas.length > 0 || ocupado) fim.current?.scrollIntoView({ block: 'end' })
   }, [linhas, ocupado])
+
+  // a lista de conversas fica sempre à vista no computador: é lida assim que o assistente responde que está ligado
+  const ligado = !!estado?.ligado
+  useEffect(() => {
+    if (ligado) chamar<ConversaAnterior[]>('assistente/conversas/').then(definirAnteriores, () => definirAnteriores([]))
+  }, [ligado])
+
+  // a tela ocupa do fim do topo até a barra de abas (celular) ou o fim da janela (computador): mede onde começa
+  useLayoutEffect(() => {
+    const el = raiz.current
+    if (!el) return
+    const medir = () => el.style.setProperty('--as-cima', `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`)
+    medir()
+    window.addEventListener('resize', medir)
+    // o topo muda de altura quando a letra carrega ou a janela estreita
+    const topo = document.querySelector('.v-topo')
+    const olho = topo && 'ResizeObserver' in window ? new ResizeObserver(medir) : null
+    if (topo) olho?.observe(topo)
+    return () => {
+      window.removeEventListener('resize', medir)
+      olho?.disconnect()
+    }
+  }, [ligado])
 
   const soTecnico =
     !!estado?.so_tecnico || (sessao.estado === 'dentro' && !!sessao.perfil.assistente?.so_tecnico)
@@ -152,6 +207,7 @@ export function TelaAssistente() {
     definirConversa(null)
     definirLinhas([])
     definirAviso(null)
+    definirListaAberta(false)
     entrada.current?.focus()
   }
 
@@ -184,171 +240,207 @@ export function TelaAssistente() {
     )
 
   const exemplos = soTecnico ? EXEMPLOS_TECNICO : EXEMPLOS
-  return (
-    <main className="v-pagina b-tela b-as">
-      <div className="b-as-topo">
-        <button
-          type="button"
-          className="v-botao secundario"
-          onClick={() => {
-            definirListaAberta(true)
-            if (!anteriores) carregarAnteriores()
-          }}
-        >
-          Conversas
-        </button>
-        {(conversa || linhas.length > 0) && (
-          <button type="button" className="v-botao secundario" onClick={nova}>
-            + Nova
-          </button>
-        )}
-      </div>
+  const tipos = soTecnico ? TIPOS_TECNICO : TIPOS
+  const grupos = agruparPorDia(anteriores ?? [])
+  const emConversa = !!conversa || linhas.length > 0
+  const titulo = conversa ? anteriores?.find((c) => c.id === conversa)?.primeira || 'Conversa' : 'Nova conversa'
+  const tirarAnexo = () => {
+    definirArquivo(null)
+    if (campoArquivo.current) campoArquivo.current.value = ''
+  }
 
-      <div className="b-as-mensagens" aria-live="polite">
-        {linhas.length === 0 && (
-          <div className="b-as-boas-vindas">
-            <span className="b-as-avatar grande">
-              <Estrela />
-            </span>
-            <h2>Como posso ajudar?</h2>
-            <p>
-              {soTecnico
-                ? 'Pergunte sobre produtos da Lenze, da Omron e da Festo (dados técnicos, equivalentes, substitutos) ou o estoque e o prazo de um código.'
-                : 'Pergunte um preço, peça uma cotação, mande a foto ou o PDF do pedido do cliente ou faça uma pergunta técnica.'}
-            </p>
-            {exemplos.map((e) => (
-              <button
-                key={e}
-                type="button"
-                className="b-as-exemplo"
-                onClick={() => {
-                  definirTexto(e)
-                  entrada.current?.focus()
-                }}
-              >
-                {e}
-              </button>
-            ))}
-            <p className="b-as-nota">
-              As conversas ficam guardadas no Vendas, junto das da tela e do WhatsApp. Nada é gravado no Omie sem você
-              confirmar.
-            </p>
-          </div>
-        )}
-        {linhas.map((l, i) => (
-          <div key={i} className={`b-as-msg ${l.papel}${l.erro ? ' erro' : ''}`}>
-            {l.papel === 'agente' && (
-              <span className="b-as-avatar">
-                <Estrela />
-              </span>
-            )}
-            <div className="b-as-balao">
-              {l.papel === 'usuario' && l.canal && l.canal !== 'app' && CANAL[l.canal] && (
-                <span className="b-as-canal">pelo {CANAL[l.canal]}</span>
-              )}
-              {l.arquivo && <span className="b-as-anexo">Anexo: {l.arquivo}</span>}
-              {l.texto && <div className="b-as-texto">{l.texto}</div>}
-              {l.acoes && l.acoes.length > 0 && (
-                <div className="b-as-acoes">
-                  {l.acoes.map((a) => (
-                    <button key={`${a.tipo}${a.id}`} type="button" className="v-botao secundario" onClick={() => agir(a)}>
-                      {a.rotulo} ›
+  return (
+    <main ref={raiz} className={`as${listaAberta ? ' lista-aberta' : ''}`}>
+      {/* um botão só: no celular abre a lista; no computador é o título da lista e a atualiza */}
+      <button
+        type="button"
+        className="as-conversas"
+        title="Ver e atualizar as conversas"
+        onClick={() => {
+          definirListaAberta(true)
+          carregarAnteriores()
+        }}
+      >
+        <Icone d="M4 6h16M4 12h16M4 18h10" />
+        <span>Conversas</span>
+        <Icone d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6" />
+      </button>
+
+      <aside className="as-lado" aria-label="Conversas">
+        <strong className="as-lado-titulo">Conversas</strong>
+        <button type="button" className="as-nova" onClick={nova}>
+          <Icone d={MAIS} /> Nova conversa
+        </button>
+        <nav className="as-lista">
+          {!anteriores && <p className="as-lista-vazia">Buscando as conversas…</p>}
+          {anteriores && anteriores.length === 0 && <p className="as-lista-vazia">Suas conversas aparecem aqui.</p>}
+          {grupos.map(([nome, itens]) => (
+            <div key={nome} className="as-grupo">
+              <span className="as-grupo-nome">{nome}</span>
+              {itens.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className="b-as-anterior as-item"
+                  aria-current={conversa === c.id ? 'true' : undefined}
+                  title={c.primeira || `Conversa ${c.id}`}
+                  onClick={() => abrirAnterior(c.id)}
+                >
+                  <span className="as-item-titulo">{c.primeira || `Conversa ${c.id}`}</span>
+                  {c.canal && c.canal !== 'app' && CANAL[c.canal] && <span className="as-canal">{CANAL[c.canal]}</span>}
+                  <span className="as-item-hora">{quando(c.criada_em, nome)}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <p className="as-lado-nota">Guardadas no Vendas, junto das da tela e do WhatsApp.</p>
+      </aside>
+      <button type="button" className="as-fundo" aria-label="Fechar a lista" onClick={() => definirListaAberta(false)} />
+
+      <section className="as-chat">
+        <header className="as-topo">
+          <strong className="as-titulo">{titulo}</strong>
+          {emConversa && (
+            <button type="button" className="as-topo-nova" onClick={nova} aria-label="Nova conversa">
+              <Icone d={MAIS} /> <span>Nova</span>
+            </button>
+          )}
+        </header>
+
+        <div className="as-rolagem" aria-live="polite">
+          <div className="as-coluna">
+            {linhas.length === 0 && (
+              <div className="as-boas-vindas">
+                <Avatar grande />
+                <h2>Como posso ajudar?</h2>
+                <p>
+                  {soTecnico
+                    ? 'Pergunte sobre produtos da Lenze, da Omron e da Festo (dados técnicos, equivalentes, substitutos) ou o estoque e o prazo de um código.'
+                    : 'Pergunte um preço, peça uma cotação, mande a foto ou o PDF do pedido do cliente ou faça uma pergunta técnica.'}
+                </p>
+                <div className="as-sugestoes">
+                  {exemplos.map((e, i) => (
+                    <button
+                      key={e}
+                      type="button"
+                      onClick={() => {
+                        definirTexto(e)
+                        entrada.current?.focus()
+                      }}
+                    >
+                      <span className="as-sugestao-tipo">{tipos[i]}</span>
+                      <span>{e}</span>
                     </button>
                   ))}
                 </div>
-              )}
-            </div>
+                <p className="as-nota">Nada é gravado no Omie sem você confirmar.</p>
+              </div>
+            )}
+            {linhas.map((l, i) => (
+              <div key={i} className={`as-msg ${l.papel}${l.erro ? ' erro' : ''}`}>
+                {l.papel === 'agente' && <Avatar />}
+                <div className="as-conteudo">
+                  {l.papel === 'usuario' && l.canal && l.canal !== 'app' && CANAL[l.canal] && (
+                    <span className="as-canal">pelo {CANAL[l.canal]}</span>
+                  )}
+                  {l.arquivo && (
+                    <div className="as-anexo">
+                      <Icone d={CLIPE} /> {l.arquivo}
+                    </div>
+                  )}
+                  {l.texto && <div className="as-texto">{l.texto}</div>}
+                  {l.acoes && l.acoes.length > 0 && (
+                    <div className="as-acoes">
+                      {l.acoes.map((a) => (
+                        <button key={`${a.tipo}${a.id}`} type="button" className="as-acao" onClick={() => agir(a)}>
+                          {a.rotulo} <span aria-hidden="true">→</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+            {ocupado && (
+              <div className="as-msg agente">
+                <Avatar />
+                <div className="as-pensando" role="status" aria-label="Pensando">
+                  <i />
+                  <i />
+                  <i />
+                </div>
+              </div>
+            )}
+            {aviso && (
+              <p className="as-aviso" role="alert">
+                {aviso}
+              </p>
+            )}
+            <div ref={fim} />
           </div>
-        ))}
-        {ocupado && (
-          <div className="b-as-msg agente">
-            <span className="b-as-avatar">
-              <Estrela />
-            </span>
-            <div className="b-as-pensando" role="status" aria-label="Pensando">
-              <i />
-              <i />
-              <i />
-            </div>
-          </div>
-        )}
-        {aviso && <p className="b-as-aviso" role="alert">{aviso}</p>}
-        <div ref={fim} />
-      </div>
-
-      <form
-        className="b-as-compor"
-        onSubmit={(e) => {
-          e.preventDefault()
-          enviar()
-        }}
-      >
-        {arquivo && (
-          <div className="b-as-escolhido">
-            Anexo: {arquivo.name}
-            <button
-              type="button"
-              aria-label="Tirar o anexo"
-              onClick={() => {
-                definirArquivo(null)
-                if (campoArquivo.current) campoArquivo.current.value = ''
-              }}
-            >
-              ×
-            </button>
-          </div>
-        )}
-        <div className="b-as-linha">
-          {!soTecnico && (
-            <label className="b-as-anexar" aria-label="Anexar o pedido do cliente (PDF, Excel, CSV ou foto)">
-              <input
-                id="assistente-arquivo"
-                ref={campoArquivo}
-                type="file"
-                accept=".pdf,.xlsx,.xlsm,.csv,.txt,.jpg,.jpeg,.png,.webp,image/*"
-                onChange={(e) => definirArquivo(e.target.files?.[0] ?? null)}
-              />
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M8 12.5l6.4-6.4a3 3 0 114.2 4.2l-8 8a5 5 0 01-7-7l7.5-7.5" />
-              </svg>
-            </label>
-          )}
-          <textarea
-            id="assistente-texto"
-            ref={entrada}
-            rows={1}
-            value={texto}
-            placeholder="Escreva sua mensagem…"
-            aria-label="Mensagem"
-            onChange={(e) => {
-              definirTexto(e.target.value)
-              e.target.style.height = 'auto'
-              e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`
-            }}
-          />
-          <button type="submit" className="b-as-enviar" aria-label="Enviar" disabled={ocupado || (!texto.trim() && !arquivo)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </button>
         </div>
-      </form>
 
-      {listaAberta && (
-        <Folha titulo="Conversas" aoFechar={() => definirListaAberta(false)}>
-          {!anteriores && <Carregando />}
-          {anteriores && anteriores.length === 0 && <p className="b-as-nota">Suas conversas aparecem aqui.</p>}
-          {anteriores?.map((c) => (
-            <button key={c.id} type="button" className="b-as-anterior" onClick={() => abrirAnterior(c.id)}>
-              <span>{c.primeira || `Conversa ${c.id}`}</span>
-              <small>
-                {c.canal && c.canal !== 'app' && CANAL[c.canal] ? `${CANAL[c.canal]} · ` : ''}
-                {quando(c.criada_em)}
-              </small>
-            </button>
-          ))}
-        </Folha>
-      )}
+        <form
+          className="as-compor"
+          onSubmit={(e) => {
+            e.preventDefault()
+            enviar()
+          }}
+        >
+          <div className="as-caixa">
+            {arquivo && (
+              <div className="as-anexo">
+                <Icone d={CLIPE} /> {arquivo.name}
+                <button type="button" aria-label="Tirar o anexo" onClick={tirarAnexo}>
+                  ×
+                </button>
+              </div>
+            )}
+            <textarea
+              id="assistente-texto"
+              ref={entrada}
+              rows={1}
+              value={texto}
+              placeholder="Escreva sua mensagem…"
+              aria-label="Mensagem"
+              onChange={(e) => {
+                definirTexto(e.target.value)
+                e.target.style.height = 'auto'
+                e.target.style.height = `${Math.min(e.target.scrollHeight, 180)}px`
+              }}
+              onKeyDown={(e) => {
+                // com teclado de verdade, Enter envia; no celular, Enter quebra a linha e o botão envia
+                if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+                if (window.matchMedia('(pointer: coarse)').matches) return
+                e.preventDefault()
+                enviar()
+              }}
+            />
+            <div className="as-caixa-rodape">
+              {soTecnico ? (
+                <span className="as-sem-anexo">Consulta técnica, estoque e prazo</span>
+              ) : (
+                <label className="as-anexar" title="Anexar o pedido do cliente (PDF, Excel, CSV ou foto)">
+                  <input
+                    id="assistente-arquivo"
+                    ref={campoArquivo}
+                    type="file"
+                    aria-label="Anexar o pedido do cliente (PDF, Excel, CSV ou foto)"
+                    accept=".pdf,.xlsx,.xlsm,.csv,.txt,.jpg,.jpeg,.png,.webp,image/*"
+                    onChange={(e) => definirArquivo(e.target.files?.[0] ?? null)}
+                  />
+                  <Icone d={CLIPE} /> <span>Anexar pedido</span>
+                </label>
+              )}
+              <button type="submit" className="b-as-enviar as-enviar" aria-label="Enviar" disabled={ocupado || (!texto.trim() && !arquivo)}>
+                <Icone d="M5 12h14M13 6l6 6-6 6" />
+              </button>
+            </div>
+          </div>
+          <p className="as-dica">Enter envia · Shift+Enter quebra a linha</p>
+        </form>
+      </section>
     </main>
   )
 }

@@ -1,0 +1,382 @@
+/* Gráficos comuns (Graficos.tsx). Cores em tema.css: --c-real, --c-meta, --c-prev, --c-trilho. */
+
+.g {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.g-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* ---------- legenda ---------- */
+.g-legenda {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+.g-legenda > span {
+  display: inline-flex;
+  align-items: center;
+}
+
+.g-ver-tabela {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  color: var(--azul-link);
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.g-chave {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: var(--c-real);
+}
+
+.g-chave.meta {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c-meta);
+}
+
+.g-chave.previsao {
+  border-radius: 50%;
+  background: var(--c-prev);
+}
+
+.g-chave.alerta {
+  background: var(--erro);
+}
+
+/* ---------- gráfico ---------- */
+.g-grafico {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  height: 240px;
+  padding: 10px 0 26px;
+}
+
+.g-eixo {
+  position: relative;
+}
+
+.g-eixo span {
+  position: absolute;
+  right: 10px;
+  transform: translateY(50%);
+  font-size: 0.72rem;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.g-area {
+  position: relative;
+  display: grid;
+}
+
+.g-grade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--grade-grafico);
+  pointer-events: none;
+}
+
+.g-grade.zero {
+  background: var(--borda-forte);
+}
+
+.g-coluna {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+
+button.g-coluna {
+  cursor: pointer;
+}
+
+.g-coluna:hover,
+.g-coluna:focus-visible {
+  background: rgba(46, 91, 219, 0.06);
+  outline: none;
+}
+
+.g-coluna.escolhido {
+  background: rgba(46, 91, 219, 0.1);
+}
+
+.g-pilar {
+  position: absolute;
+  inset: 0;
+}
+
+.g-barra {
+  position: absolute;
+  left: 50%;
+  width: min(24px, 56%);
+  transform: translateX(-50%);
+  border-radius: 4px 4px 0 0;
+  background: var(--c-real);
+}
+
+.g-barra.estreita {
+  width: min(12px, 36%);
+}
+
+.g-barra.segunda {
+  background: var(--c-real-claro);
+}
+
+.g-barra.alerta {
+  background: var(--erro);
+}
+
+.g-marca {
+  position: absolute;
+  left: 50%;
+  width: min(36px, 78%);
+  height: 3px;
+  border-radius: 2px;
+  transform: translate(-50%, 50%);
+  background: var(--c-meta);
+  box-shadow: 0 0 0 1px var(--cartao);
+}
+
+.g-ponto {
+  position: absolute;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  transform: translate(-50%, 50%);
+  background: var(--c-prev);
+  box-shadow: 0 0 0 2px var(--cartao);
+}
+
+.g-rotulo {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -4px);
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--cartao);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--texto);
+}
+
+.g-mes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -24px;
+  text-align: center;
+  font-size: 0.74rem;
+  color: var(--suave);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.g-coluna.escolhido .g-mes {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+/* dica (tooltip) */
+.g-dica {
+  display: none;
+  position: absolute;
+  z-index: 6;
+  bottom: calc(100% - 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 220px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--azul);
+  color: #fff;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  text-align: left;
+  box-shadow: 0 8px 24px rgba(6, 22, 68, 0.25);
+  pointer-events: none;
+}
+
+.g-dica > * {
+  display: flex;
+  align-items: center;
+}
+
+.g-dica b {
+  margin-bottom: 4px;
+}
+
+.g-dica em {
+  margin-left: auto;
+  padding-left: 10px;
+  font-style: normal;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.g-dica .g-chave {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.g-dica-aviso {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  color: #ffd7d2;
+}
+
+.g-coluna:hover .g-dica,
+.g-coluna:focus-visible .g-dica {
+  display: block;
+}
+
+.g-area > .g-coluna:nth-of-type(-n + 2) .g-dica {
+  left: 0;
+  transform: none;
+}
+
+.g-area > .g-coluna:nth-last-of-type(-n + 2) .g-dica {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.g-linha-escolhida {
+  background: var(--info-fundo);
+}
+
+/* ---------- medidor ---------- */
+.g-medidor {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--c-trilho);
+}
+
+.g-medidor > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--c-real);
+}
+
+.g-medidor.estouro > i {
+  background: var(--erro);
+}
+
+.g-medidor > b {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--c-meta);
+}
+
+.g-medidor.claro {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.g-medidor.claro > i {
+  background: #fff;
+}
+
+/* ---------- segmentos ---------- */
+.g-segmentos {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+
+.g-segmentos > i {
+  display: block;
+  min-width: 4px;
+  border-radius: 999px;
+  background: var(--c-real);
+}
+
+.g-segmentos > i.claro {
+  background: var(--c-trilho);
+  box-shadow: inset 0 0 0 1px #c6cfe8;
+}
+
+.g-segmentos > i.alerta {
+  background: var(--erro);
+}
+
+.g-segmentos > i.previsao {
+  background: var(--c-prev);
+}
+
+@media (max-width: 760px) {
+  .g-grafico {
+    grid-template-columns: 42px minmax(0, 1fr);
+    height: 200px;
+  }
+
+  .g-eixo span {
+    right: 6px;
+    font-size: 0.64rem;
+  }
+
+  .g-mes {
+    font-size: 0.64rem;
+  }
+
+  .g-dica {
+    width: 180px;
+  }
+
+  .g-rotulo {
+    font-size: 0.62rem;
+  }
+}
+
+.g-medidor.claro.estouro > i {
+  background: #ffb4a8;
+}
+
+.g-chave.segunda {
+  background: var(--c-real-claro);
+}

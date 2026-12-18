@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { Aviso, Carregando, Chip, Folha, Kpi, Mes, Origem, Secao, Segmentado, useDeslize, type Tom } from './Comum'
+import { Aviso, Bloco, Carregando, Chip, Folha, Kpi, Lista, Mes, Origem, Secao, Segmentado, useDeslize, type Tom } from './Comum'
+import { Medidor } from './Graficos'
 import { MESES, mil, moeda, num, pct, pctSinal, pp, quando, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
+import './dre.css'
 
 // DRE de bolso: realizado × budget vigente, por competência, em três colunas (mês, acumulado do ano, 12 meses).
 // Os números e os percentuais (sobre a ROB antes da ROL, sobre a ROL da coluna dali para baixo) vêm prontos do
@@ -54,20 +56,60 @@ const tomDoDesvio = (linha: Linha): Tom => {
   return (d > 0) === ehReceita ? 'bom' : 'ruim'
 }
 
+// "14,2% abaixo do budget": a variação em palavras (a seta e a cor vêm do tom, em tema.css)
+const semSinal = (texto: string) => texto.replace(/^[+−]/, '')
+function contraOBudget(valor: Valor, escrito: string) {
+  const d = num(valor)
+  if (d === null) return undefined
+  if (!d) return 'igual ao budget'
+  return `${semSinal(escrito)} ${d > 0 ? 'acima' : 'abaixo'} do budget`
+}
+
+// barra = realizado, traço verde = budget, na mesma escala
+function medidorContraOBudget(l?: Linha) {
+  const real = num(l?.real)
+  const orcado = num(l?.orcado)
+  if (real === null || orcado === null || orcado <= 0) return undefined
+  const maior = Math.max(real, orcado)
+  return { fracao: real / maior, marca: orcado / maior }
+}
+
+// com sinal, em R$ mil (colunas da tabela)
+function milComSinal(v: Valor) {
+  const n = num(v)
+  if (n === null) return '—'
+  const texto = mil(Math.abs(n))
+  return texto === '0' ? '0' : `${n > 0 ? '+' : '−'}${texto}`
+}
+
+const classeDoTom = (tom: Tom) => (tom ? `b-seta-${tom} ${tom}` : '')
+const palavraDoTom = (tom: Tom) => (tom === 'ruim' ? 'pior que o budget' : tom === 'bom' ? 'melhor que o budget' : '')
+
 function Indicadores({ linhas, coluna }: { linhas: Linha[]; coluna: Coluna }) {
   const por = Object.fromEntries(linhas.map((l) => [l.codigo, l]))
-  const rol = por.ROL
-  const bruto = por.LUCRO_BRUTO
-  const ebitda = por.EBITDA
+  const rol: Linha | undefined = por.ROL
+  const bruto: Linha | undefined = por.LUCRO_BRUTO
+  const ebitda: Linha | undefined = por.EBITDA
   const comBudget = coluna !== 'doze_meses'
-  const nota = (l?: Linha) => (comBudget && l ? `${pctSinal(l.variacao_relativa)} vs budget` : undefined)
-  const notaPp = (l?: Linha) => (comBudget && l ? `${pp(l.pontos_percentuais)} vs budget` : undefined)
+  const tom = (l?: Linha) => (l && comBudget ? tomDoDesvio(l) : undefined)
+  // valor: "14,2% abaixo do budget de R$ 1,76 mi"
+  const nota = (l?: Linha) => {
+    if (!comBudget || !l) return undefined
+    const texto = contraOBudget(l.variacao_relativa, pctSinal(l.variacao_relativa))
+    return texto && num(l.orcado) !== null ? `${texto} de ${moeda(l.orcado)}` : texto
+  }
+  // margem: "3,4 p.p. abaixo do budget de 42,0%"
+  const notaPp = (l?: Linha) => {
+    if (!comBudget || !l) return undefined
+    const texto = contraOBudget(l.pontos_percentuais, pp(l.pontos_percentuais))
+    return texto && num(l.pct_orcado) !== null ? `${texto} de ${pct(l.pct_orcado)}` : texto
+  }
   return (
     <div className="b-kpis">
-      <Kpi rotulo="Receita líquida" valor={moeda(rol?.real)} nota={nota(rol)} tom={rol && comBudget ? tomDoDesvio(rol) : undefined} />
-      <Kpi rotulo="Margem bruta" valor={pct(bruto?.pct_real)} nota={notaPp(bruto)} tom={bruto && comBudget ? tomDoDesvio(bruto) : undefined} />
-      <Kpi rotulo="EBITDA" valor={moeda(ebitda?.real)} nota={nota(ebitda)} tom={ebitda && comBudget ? tomDoDesvio(ebitda) : undefined} />
-      <Kpi rotulo="Margem EBITDA" valor={pct(ebitda?.pct_real)} nota={notaPp(ebitda)} tom={ebitda && comBudget ? tomDoDesvio(ebitda) : undefined} />
+      <Kpi heroi rotulo="EBITDA" valor={moeda(ebitda?.real)} nota={nota(ebitda)} tom={tom(ebitda)} medidor={comBudget ? medidorContraOBudget(ebitda) : undefined} />
+      <Kpi rotulo="Receita líquida" valor={moeda(rol?.real)} nota={nota(rol)} tom={tom(rol)} medidor={comBudget ? medidorContraOBudget(rol) : undefined} />
+      <Kpi rotulo="Margem bruta" valor={pct(bruto?.pct_real)} nota={notaPp(bruto)} tom={tom(bruto)} />
+      <Kpi rotulo="Margem EBITDA" valor={pct(ebitda?.pct_real)} nota={notaPp(ebitda)} tom={tom(ebitda)} />
     </div>
   )
 }
@@ -96,7 +138,10 @@ function DetalheDaLinha({ linha, comBudget, periodo, base, aoFechar }: { linha: 
           </div>
           <div>
             <dt>Diferença</dt>
-            <dd className={`b-num ${tomDoDesvio(linha) ?? ''}`}>{moeda(linha.diferenca)}</dd>
+            <dd className={`b-num ${classeDoTom(tomDoDesvio(linha))}`}>
+              {moeda(linha.diferenca)}
+              {tomDoDesvio(linha) && <span className="d-sr"> {palavraDoTom(tomDoDesvio(linha))}</span>}
+            </dd>
           </div>
           <div>
             <dt>Variação</dt>
@@ -126,7 +171,7 @@ function DetalheDaLinha({ linha, comBudget, periodo, base, aoFechar }: { linha: 
                   <div className="b-lista-pe">
                     <span>budget {moeda(c.orcado)}</span>
                     {num(c.diferenca) ? (
-                      <span className={tomDoDesvio({ ...c, subtotal: false, categorias: null }) ?? ''}>
+                      <span className={classeDoTom(tomDoDesvio({ ...c, subtotal: false, categorias: null }))}>
                         {num(c.diferenca)! > 0 ? '+' : ''}
                         {moeda(c.diferenca)}
                       </span>
@@ -154,25 +199,50 @@ function Tabela({ linhas, comBudget, periodo }: { linhas: Linha[]; comBudget: bo
   const visiveis = linhas.filter((l) => l.subtotal || num(l.real) || num(l.orcado))
   const posRol = linhas.findIndex((l) => l.codigo === 'ROL')
   return (
-    <div className="b-dre">
-      <div className="b-dre-cab">
-        <span>R$ mil</span>
+    <section className={`b-cartao d-tabela${comBudget ? ' com-budget' : ''}`}>
+      <div className="d-cab">
+        <span>{periodo} · R$ mil</span>
         <span>Real</span>
-        <span>%</span>
+        <span>% da receita</span>
+        {comBudget && (
+          <>
+            <span className="d-orc">Budget</span>
+            <span className="d-desvio">Desvio</span>
+            <span className="d-var">Variação</span>
+          </>
+        )}
       </div>
-      {visiveis.map((l) => (
-        <div key={l.codigo} className={`b-dre-linha${l.subtotal ? ' forte' : ''}`}>
-          <button onClick={() => definirAberta(l)} aria-haspopup="dialog">
-            <span>
-              {l.nome}
-              {comBudget && tomDoDesvio(l) && <i className={`b-ponto ${tomDoDesvio(l)}`} aria-label={tomDoDesvio(l) === 'ruim' ? 'pior que o budget' : 'melhor que o budget'} />}
-            </span>
-            <span className="b-num">{mil(l.real)}</span>
-            <span className="b-num b-fraco">{l.pct_real === null ? '' : pct(l.pct_real)}</span>
-          </button>
-        </div>
-      ))}
-      <p className="v-nota">Toque numa linha para ver o budget e as categorias. Custos aparecem positivos, como no financeiro.</p>
+      {visiveis.map((l) => {
+        const tom = comBudget ? tomDoDesvio(l) : undefined
+        return (
+          <div key={l.codigo} className={`b-dre-linha${l.subtotal ? ' forte' : ''}`}>
+            <button onClick={() => definirAberta(l)} aria-haspopup="dialog">
+              <span className="d-nome">{l.nome}</span>
+              <span className="b-num">{mil(l.real)}</span>
+              <span className="b-num b-fraco">{l.pct_real === null ? '' : pct(l.pct_real)}</span>
+              {comBudget && (
+                <>
+                  <span className="b-num b-fraco d-orc">{mil(l.orcado)}</span>
+                  <span className={`b-num d-desvio ${classeDoTom(tom) || 'b-fraco'}`}>
+                    {milComSinal(l.diferenca)}
+                    {tom && <span className="d-sr"> {palavraDoTom(tom)}</span>}
+                  </span>
+                  <span className="b-num b-fraco d-var">{num(l.variacao_relativa) === null ? '' : pctSinal(l.variacao_relativa)}</span>
+                </>
+              )}
+            </button>
+          </div>
+        )
+      })}
+      <p className="v-nota d-nota">
+        {comBudget && (
+          <>
+            <span className="b-seta-bom">melhor que o budget</span> · <span className="b-seta-ruim ruim">pior que o budget</span>
+            <span className="d-so-celular"> (o desvio fica abaixo do valor)</span>.{' '}
+          </>
+        )}
+        Toque numa linha para ver as categorias. Custos aparecem positivos, como no financeiro.
+      </p>
       {aberta && (
         <DetalheDaLinha
           linha={aberta}
@@ -182,7 +252,50 @@ function Tabela({ linhas, comBudget, periodo }: { linhas: Linha[]; comBudget: bo
           aoFechar={() => definirAberta(null)}
         />
       )}
-    </div>
+    </section>
+  )
+}
+
+// Onde o resultado saiu do budget: as linhas (sem os subtotais) com a maior diferença, da maior para a menor.
+function MaioresDesvios({ linhas }: { linhas: Linha[] }) {
+  const itens = linhas
+    .filter((l) => !l.subtotal && num(l.diferenca))
+    .sort((a, b) => Math.abs(num(b.diferenca)!) - Math.abs(num(a.diferenca)!))
+    .slice(0, 6)
+  if (!itens.length) return null
+  const maior = Math.abs(num(itens[0].diferenca)!)
+  return (
+    <Bloco titulo="Maiores desvios contra o budget" sub="As linhas que mais mexeram no resultado: ▲ a favor, ▼ contra.">
+      <ul className="d-desvios">
+        {itens.map((l) => {
+          const tom = tomDoDesvio(l)
+          const d = num(l.diferenca)!
+          return (
+            <li key={l.codigo}>
+              <span className="d-desvios-nome">{l.nome}</span>
+              <span className={`b-num ${classeDoTom(tom)}`}>
+                {d > 0 ? '+' : ''}
+                {moeda(d)}
+                <span className="d-sr"> {palavraDoTom(tom)}</span>
+              </span>
+              <Medidor fracao={Math.abs(d) / maior} estouro={tom === 'ruim'} />
+            </li>
+          )
+        })}
+      </ul>
+    </Bloco>
+  )
+}
+
+// Nos 12 meses não há budget: no lugar dos desvios, o peso de cada linha (abaixo da receita líquida) no período.
+function PesoDasLinhas({ linhas }: { linhas: Linha[] }) {
+  const posRol = linhas.findIndex((l) => l.codigo === 'ROL')
+  const itens = linhas.filter((l, i) => i > posRol && !l.subtotal && num(l.real)).map((l) => ({ nome: l.nome, valor: String(num(l.real)) }))
+  if (posRol < 0 || !itens.length) return null
+  return (
+    <Bloco titulo="Peso de cada linha na receita líquida" sub="Custos e despesas do período, na ordem da DRE.">
+      <Lista itens={itens} total={num(linhas[posRol].real)} />
+    </Bloco>
   )
 }
 
@@ -244,20 +357,40 @@ export function TelaDre() {
   const deslize = useDeslize(anterior, proximo)
   const nomeVisao = dados?.visoes.find((v) => v.codigo === dados.visao)?.nome ?? 'Consolidado'
 
+  const colunas = dados?.disponivel ? dados.colunas : undefined
+  const indicadores = dados?.disponivel ? dados.indicadores : undefined
+  const comBudget = coluna !== 'doze_meses'
+
   return (
-    <main className="v-pagina b-tela" {...deslize}>
-      <div className="b-filtros">
-        <Chip ativo aoTocar={() => definirEscolher(true)}>
-          {nomeVisao} ▾
-        </Chip>
-        {dados && dados.anos.length > 1 && (
-          <Chip aoTocar={() => definirEscolher(true)}>{dados.ano} ▾</Chip>
+    <main className="v-pagina b-tela d-tela" {...deslize}>
+      <div className="d-faixa">
+        <div className="b-filtros">
+          <Chip ativo aoTocar={() => definirEscolher(true)}>
+            {nomeVisao} ▾
+          </Chip>
+          {dados && dados.anos.length > 1 && (
+            <Chip aoTocar={() => definirEscolher(true)}>{dados.ano} ▾</Chip>
+          )}
+        </div>
+        {dados && colunas && indicadores && atual && (
+          <>
+            <Mes titulo={`${MESES[atual - 1]} ${dados.ano}`} anterior={anterior} proximo={proximo} />
+            <Segmentado
+              valor={coluna}
+              aoMudar={definirColuna}
+              opcoes={[
+                { valor: 'mes', nome: 'Mês' },
+                { valor: 'acumulado', nome: 'Acumulado' },
+                { valor: 'doze_meses', nome: '12 meses' },
+              ]}
+            />
+          </>
         )}
       </div>
       {carregando && !dados && <Carregando />}
       {erro && !dados && <Aviso texto={erro} tentar={recarregar} />}
       {dados && !dados.disponivel && <Aviso texto={dados.motivo || 'Sem realizado neste ano.'} />}
-      {dados?.disponivel && dados.colunas && dados.indicadores && atual && (
+      {dados && colunas && indicadores && atual && (
         <>
           <Origem
             partes={[
@@ -266,29 +399,27 @@ export function TelaDre() {
               dados.budget && `Budget: ${dados.budget}`,
             ]}
           />
-          <Mes titulo={`${MESES[atual - 1]} ${dados.ano}`} anterior={anterior} proximo={proximo} />
-          <Segmentado
-            valor={coluna}
-            aoMudar={definirColuna}
-            opcoes={[
-              { valor: 'mes', nome: 'Mês' },
-              { valor: 'acumulado', nome: 'Acumulado' },
-              { valor: 'doze_meses', nome: '12 meses' },
-            ]}
-          />
-          {coluna === 'doze_meses' && !dados.colunas.doze_meses ? (
-            <Aviso texto={dados.motivo_doze_meses || 'Sem os 12 meses.'} />
+          {coluna === 'doze_meses' && !colunas.doze_meses ? (
+            <>
+              <Aviso texto={dados.motivo_doze_meses || 'Sem os 12 meses.'} />
+              {dados.fora_da_dre && <NotaForaDaDre fora={dados.fora_da_dre} mes={MESES[atual - 1]} />}
+            </>
           ) : (
             <>
-              <Indicadores linhas={dados.indicadores[coluna] ?? []} coluna={coluna} />
-              <Tabela
-                linhas={dados.colunas[coluna] ?? []}
-                comBudget={coluna !== 'doze_meses'}
-                periodo={`${{ mes: MESES[atual - 1], acumulado: `Acumulado até ${MESES[atual - 1].toLowerCase()}`, doze_meses: `12 meses até ${MESES[atual - 1].toLowerCase()}` }[coluna]} ${dados.ano}`}
-              />
+              <Indicadores linhas={indicadores[coluna] ?? []} coluna={coluna} />
+              <div className="d-duas">
+                <Tabela
+                  linhas={colunas[coluna] ?? []}
+                  comBudget={comBudget}
+                  periodo={`${{ mes: MESES[atual - 1], acumulado: `Acumulado até ${MESES[atual - 1].toLowerCase()}`, doze_meses: `12 meses até ${MESES[atual - 1].toLowerCase()}` }[coluna]} ${dados.ano}`}
+                />
+                <div className="d-lado">
+                  {comBudget ? <MaioresDesvios linhas={colunas[coluna] ?? []} /> : <PesoDasLinhas linhas={colunas[coluna] ?? []} />}
+                  {dados.fora_da_dre && <NotaForaDaDre fora={dados.fora_da_dre} mes={MESES[atual - 1]} />}
+                </div>
+              </div>
             </>
           )}
-          {dados.fora_da_dre && <NotaForaDaDre fora={dados.fora_da_dre} mes={MESES[atual - 1]} />}
           {erro && <p className="v-nota">Não foi possível atualizar agora: {erro}</p>}
           {carregando && <p className="v-nota">Atualizando…</p>}
         </>

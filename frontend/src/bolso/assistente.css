@@ -1,0 +1,794 @@
+/* Aba Assistente: a mesma cara do assistente do Vendas (docs/ux/GUIA.md). Conversas por dia à esquerda no computador
+   (gaveta no celular), chat no centro numa coluna de leitura de 760 px e caixa de mensagem fixa embaixo.
+   A tela ocupa do fim do topo (--as-cima, medido pelo componente) até a barra de abas no celular ou o fim da janela
+   no computador; só a lista e as mensagens rolam. Cores pelos tokens do tema (valem também no modo escuro). */
+
+.as {
+  --as-lado: 264px;
+  --as-baixo: 0px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--as-lado) minmax(0, 1fr);
+  height: calc(100vh - var(--as-cima, 65px) - var(--as-baixo));
+  height: calc(100dvh - var(--as-cima, 65px) - var(--as-baixo));
+  min-height: 360px;
+  overflow: hidden;
+  background: var(--cartao);
+  color: var(--texto);
+}
+
+/* o rodapé do portfólio não entra nesta tela: ela termina na caixa de mensagem */
+body:has(.as) .v-rodape {
+  display: none;
+}
+
+.as-icone {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.as button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---------- "Conversas": título da lista no computador, botão que abre a gaveta no celular ---------- */
+.as .as-conversas {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  width: calc(var(--as-lado) - 20px);
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texto);
+  font-size: 1.08rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.as-conversas span {
+  flex: 1;
+}
+
+.as-conversas .as-icone:first-child {
+  display: none;
+}
+
+.as-conversas .as-icone:last-child {
+  width: 16px;
+  height: 16px;
+  color: var(--suave);
+}
+
+.as-conversas:hover {
+  background: var(--fundo-alt);
+}
+
+/* ---------- lado: conversas ---------- */
+.as-lado {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 56px 10px 10px;
+  background: var(--linha-suave);
+  border-right: 1px solid var(--borda);
+}
+
+.as-lado-titulo {
+  display: none;
+  padding: 0 10px;
+  font-size: 1.08rem;
+  font-weight: 500;
+}
+
+.as .as-nova {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  background: var(--cartao);
+  color: var(--texto);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.as .as-nova:hover {
+  border-color: var(--texto);
+}
+
+.as-lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 2px;
+}
+
+.as-lista-vazia {
+  margin: 8px 10px;
+  font-size: 0.82rem;
+  color: var(--suave);
+}
+
+.as-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.as-grupo-nome {
+  padding: 0 10px 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--suave);
+}
+
+.as button.as-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--alvo);
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texto);
+  text-align: left;
+  font-size: 0.87rem;
+  font-weight: 400;
+}
+
+.as button.as-item:hover {
+  background: var(--fundo-alt);
+}
+
+.as button.as-item[aria-current='true'] {
+  background: var(--info-fundo);
+  font-weight: 500;
+}
+
+.as-item-titulo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-item-hora {
+  flex: none;
+  font-size: 0.72rem;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+}
+
+/* de onde veio a conversa ou a pergunta (WhatsApp, Vendas) */
+.as-canal {
+  flex: none;
+  align-self: center;
+  padding: 1px 7px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  font-size: 0.68rem;
+  line-height: 1.4;
+  color: var(--suave);
+  background: var(--cartao);
+}
+
+.as-conteudo > .as-canal {
+  display: inline-block;
+  margin-bottom: 4px;
+}
+
+.as-lado-nota {
+  margin: 0;
+  padding: 10px 10px 2px;
+  border-top: 1px solid var(--borda);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--suave);
+}
+
+.as-fundo {
+  display: none;
+}
+
+/* ---------- chat ---------- */
+.as-chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.as-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.as-titulo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.as .as-topo-nova {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  background: var(--cartao);
+  color: var(--texto);
+  font-size: 0.87rem;
+  font-weight: 500;
+}
+
+.as .as-topo-nova:hover {
+  border-color: var(--texto);
+}
+
+.as-rolagem {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.as-coluna {
+  max-width: 808px; /* 760 de leitura + as margens */
+  margin: 0 auto;
+  padding: 24px 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* boas-vindas */
+.as-boas-vindas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: 5vh;
+}
+
+.as-boas-vindas h2 {
+  margin: 14px 0 4px;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.as-boas-vindas > p {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 0.93rem;
+  line-height: 1.5;
+  color: var(--suave);
+}
+
+.as-sugestoes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 28px 0 18px;
+}
+
+.as .as-sugestoes button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--cartao);
+  color: var(--texto);
+  text-align: left;
+  font-size: 0.87rem;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.as .as-sugestoes button:hover {
+  border-color: var(--texto);
+  box-shadow: 0 4px 14px rgba(6, 22, 68, 0.08);
+}
+
+/* o tipo da pergunta: cinza, nunca verde sobre branco */
+.as-sugestao-tipo {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--suave);
+}
+
+.as-boas-vindas > .as-nota {
+  font-size: 0.8rem;
+}
+
+/* mensagens */
+.as-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--azul);
+  color: var(--verde);
+}
+
+.as-avatar .as-icone {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  stroke-width: 1;
+}
+
+.as-avatar.grande {
+  width: 52px;
+  height: 52px;
+}
+
+.as-avatar.grande .as-icone {
+  width: 26px;
+  height: 26px;
+}
+
+.as-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.as-msg.usuario {
+  justify-content: flex-end;
+}
+
+.as-conteudo {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* o assistente fala sem balão: texto direto ao lado do avatar */
+.as-msg.agente .as-conteudo {
+  flex: 1;
+  padding-top: 3px;
+}
+
+/* a pessoa fala num balão azul claro */
+.as-msg.usuario .as-conteudo {
+  max-width: 78%;
+  padding: 10px 16px;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--info-fundo);
+}
+
+.as-msg.erro .as-conteudo {
+  flex: 0 1 auto;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--erro-fundo);
+  color: var(--erro);
+}
+
+.as-texto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.as-anexo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-bottom: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--cartao);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.as-anexo .as-icone {
+  width: 15px;
+  height: 15px;
+}
+
+.as .as-anexo button {
+  min-width: 28px;
+  min-height: 28px;
+  margin: -4px -8px -4px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.as-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.as .as-acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--alvo);
+  padding: 6px 14px;
+  border: 1px solid var(--azul);
+  border-radius: 10px;
+  background: var(--azul);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.as .as-acao:hover {
+  background: var(--azul-hover);
+}
+
+.as-pensando {
+  display: flex;
+  gap: 5px;
+  padding: 12px 0;
+}
+
+.as-pensando i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--suave);
+  animation: as-pulo 1.2s infinite ease-in-out;
+}
+
+.as-pensando i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.as-pensando i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes as-pulo {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .as-pensando i {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+.as-aviso {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--alerta-claro);
+  color: var(--alerta-texto);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+/* ---------- caixa de mensagem ---------- */
+.as-compor {
+  width: 100%;
+  max-width: 808px;
+  margin: 0 auto;
+  padding: 8px 24px 14px;
+}
+
+.as-caixa {
+  padding: 10px 12px 8px 16px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 16px;
+  background: var(--cartao);
+  box-shadow: 0 2px 10px rgba(6, 22, 68, 0.06);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.as-caixa:focus-within {
+  border-color: var(--texto);
+  box-shadow: 0 0 0 3px rgba(115, 191, 2, 0.25);
+}
+
+.as-caixa textarea {
+  display: block;
+  width: 100%;
+  min-height: 27px;
+  max-height: 180px;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: max(1rem, 16px); /* 16 px evita o zoom do iPhone ao tocar no campo */
+  line-height: 1.5;
+}
+
+.as-caixa textarea::placeholder {
+  color: var(--suave);
+}
+
+.as-caixa-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.as-anexar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-left: -8px;
+  padding: 6px 10px 6px 8px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  color: var(--suave);
+  cursor: pointer;
+}
+
+.as-anexar:hover {
+  background: var(--linha-suave);
+  color: var(--texto);
+}
+
+.as-anexar input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.as-anexar:focus-within {
+  outline: 2px solid var(--verde);
+  outline-offset: 2px;
+}
+
+.as-sem-anexo {
+  font-size: 0.78rem;
+  color: var(--suave);
+}
+
+.as .as-enviar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--azul);
+  color: #fff;
+  opacity: 1;
+}
+
+.as .as-enviar .as-icone {
+  width: 18px;
+  height: 18px;
+}
+
+.as .as-enviar:disabled {
+  background: var(--borda-forte);
+  color: var(--cartao);
+  cursor: default;
+}
+
+.as-dica {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--suave);
+}
+
+@media (prefers-color-scheme: dark) {
+  .as .as-acao,
+  .as .as-enviar:not(:disabled) {
+    background: var(--azul-hover);
+    border-color: var(--borda);
+  }
+}
+
+@media (max-width: 1200px) {
+  .as {
+    --as-lado: 232px;
+  }
+
+  .as-sugestoes {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+}
+
+/* ---------- celular e janelas estreitas: a lista vira gaveta e a tela termina na barra de abas ---------- */
+@media (max-width: 960px) {
+  body.b-com-abas .as {
+    --as-baixo: calc(var(--abas-altura, 62px) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .as {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .as .as-conversas {
+    top: 5px;
+    left: 6px;
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .as-conversas .as-icone:first-child {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
+
+  .as-conversas .as-icone:last-child {
+    display: none;
+  }
+
+  .as-conversas span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .as-lado {
+    position: absolute;
+    z-index: 4;
+    inset: 0 auto 0 0;
+    width: min(304px, 86%);
+    padding-top: 16px;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s;
+    box-shadow: 8px 0 24px rgba(6, 22, 68, 0.15);
+  }
+
+  .lista-aberta .as-lado {
+    transform: none;
+    visibility: visible;
+  }
+
+  .as-lado-titulo {
+    display: block;
+  }
+
+  .lista-aberta .as-fundo {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgba(6, 22, 68, 0.35);
+  }
+
+  .as-topo {
+    min-height: 54px;
+    padding: 5px 10px 5px 54px;
+  }
+
+  .as .as-topo-nova {
+    min-height: 40px;
+  }
+
+  .as-coluna {
+    padding: 16px 16px 10px;
+    gap: 18px;
+  }
+
+  .as-boas-vindas {
+    padding-top: 1vh;
+  }
+
+  .as-boas-vindas h2 {
+    font-size: 1.3rem;
+  }
+
+  .as-sugestoes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    margin: 18px 0 12px;
+  }
+
+  .as .as-sugestoes button {
+    padding: 11px 14px;
+  }
+
+  .as-msg {
+    gap: 10px;
+  }
+
+  .as-msg.usuario .as-conteudo {
+    max-width: 88%;
+  }
+
+  .as-avatar {
+    width: 26px;
+    height: 26px;
+  }
+
+  .as-compor {
+    padding: 6px 10px 10px;
+  }
+
+  .as .as-enviar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .as-anexar {
+    min-height: 44px;
+  }
+
+  .as-dica {
+    display: none;
+  }
+}

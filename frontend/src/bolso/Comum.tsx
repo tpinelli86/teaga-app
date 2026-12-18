@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react'
 import { iniciais } from './formato'
+import { Medidor } from './Graficos'
 import { entrar, sair, useSessao, type Aba, type Perfil } from './sessao'
 
 // ---------- Abas embaixo (só para quem entrou) ----------
@@ -384,13 +385,63 @@ export function Aviso({ texto, tentar }: { texto: string; tentar?: () => void })
 
 export type Tom = 'bom' | 'ruim' | undefined
 
-export function Kpi({ rotulo, valor, nota, tom }: { rotulo: string; valor: string; nota?: string; tom?: Tom }) {
+// Cartão de número (guia de UX, igual ao Vendas): rótulo pequeno, número grande, linha de contexto e, quando há
+// meta, o medidor fino (barra = quanto foi, traço verde = onde deveria estar). "heroi": o número da tela, em azul.
+export function Kpi({
+  rotulo,
+  valor,
+  nota,
+  tom,
+  medidor,
+  heroi,
+  children,
+}: {
+  rotulo: string
+  valor: string
+  nota?: ReactNode
+  tom?: Tom
+  medidor?: { fracao: number | null; marca?: number | null; estouro?: boolean }
+  heroi?: boolean
+  children?: ReactNode
+}) {
   return (
-    <div className="b-kpi">
+    <div className={`b-kpi${heroi ? ' heroi' : ''}`}>
       <span className="b-rotulo">{rotulo}</span>
       <b>{valor}</b>
+      {medidor && <Medidor {...medidor} claro={heroi} />}
       {nota && <span className={`b-kpi-nota${tom ? ` ${tom}` : ''}`}>{nota}</span>}
+      {children}
     </div>
+  )
+}
+
+// Bloco branco com título (h2) e, opcional, uma linha de explicação e ações à direita.
+export function Bloco({
+  titulo,
+  sub,
+  acoes,
+  className,
+  children,
+}: {
+  titulo?: ReactNode
+  sub?: ReactNode
+  acoes?: ReactNode
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <section className={`b-cartao${className ? ` ${className}` : ''}`}>
+      {(titulo || acoes) && (
+        <header className="b-cartao-cab">
+          <div>
+            {titulo && <h2>{titulo}</h2>}
+            {sub && <p>{sub}</p>}
+          </div>
+          {acoes}
+        </header>
+      )}
+      {children}
+    </section>
   )
 }
 
@@ -504,17 +555,6 @@ export function Chip({
   )
 }
 
-// Barra de quanto foi usado; a marca verde é onde deveria estar.
-export function Barra({ fracao, marca, estouro }: { fracao: number | null; marca?: number | null; estouro?: boolean }) {
-  const largura = Math.max(0, Math.min(1, fracao ?? 0)) * 100
-  return (
-    <div className={`b-barra${estouro ? ' estouro' : ''}`}>
-      <i style={{ width: `${largura}%` }} />
-      {marca !== undefined && marca !== null && <span style={{ left: `${Math.min(1, marca) * 100}%` }} />}
-    </div>
-  )
-}
-
 // De quando é o dado e qual budget vale: uma linha pequena, sem tirar espaço dos números.
 export function Origem({ partes }: { partes: (string | null | undefined | false)[] }) {
   const texto = partes.filter(Boolean).join(' · ')
@@ -529,17 +569,15 @@ export function Lista({ itens, total }: { itens: { nome: string; valor: string }
   if (!itens.length) return <p className="v-nota">Nada neste recorte.</p>
   const maior = Math.max(...itens.map((i) => Math.abs(Number(i.valor))), 1)
   return (
-    <ul className="b-lista">
+    <ul className="b-rank">
       {itens.map((i) => (
         <li key={i.nome}>
-          <div className="b-lista-cab">
-            <span>{i.nome}</span>
-            <span className="b-num">
-              {Number(i.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}
-              {total ? <small> · {Math.round((Number(i.valor) / total) * 100)}%</small> : null}
-            </span>
-          </div>
-          <Barra fracao={Math.abs(Number(i.valor)) / maior} />
+          <span className="b-rank-nome">{i.nome}</span>
+          <Medidor fracao={Math.abs(Number(i.valor)) / maior} />
+          <span className="b-rank-valor b-num">
+            {Number(i.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}
+            {total ? <small>{Math.round((Number(i.valor) / total) * 100)}%</small> : null}
+          </span>
         </li>
       ))}
     </ul>

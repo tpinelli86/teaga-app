@@ -1,6 +1,6 @@
 /* Financeiro no bolso: telas com login. Usa as cores do portfólio (vitrine.css). Celular primeiro: números grandes em
-   cima, detalhe embaixo, alvos de 44 px, abas embaixo ao alcance do polegar. Verde só como acento; texto verde usa
-   --verde-texto. */
+   cima, detalhe embaixo, alvos de 44 px, abas embaixo ao alcance do polegar. Verde só como acento, nunca texto verde
+   sobre branco (docs/ux/GUIA.md); tokens e peças comuns em ../tema.css. */
 
 :root {
   --ruim: #b42318;
@@ -134,7 +134,7 @@
 }
 
 .b-aba.ativa svg {
-  stroke: var(--verde-texto);
+  stroke: var(--verde);
 }
 
 .b-aba.ativa::before {
@@ -230,11 +230,6 @@ body.b-com-abas .v-rodape {
   color: var(--texto-2);
 }
 
-.b-titulo {
-  font-size: 1.15rem;
-  margin: 0;
-}
-
 .b-filtros,
 .b-opcoes {
   display: flex;
@@ -322,7 +317,7 @@ body.b-com-abas .v-rodape {
 }
 
 .bom {
-  color: var(--verde-texto);
+  color: var(--texto);
 }
 
 .ruim {
@@ -491,31 +486,11 @@ body.b-com-abas .v-rodape {
 
 /* ---------- DRE ---------- */
 
-.b-dre {
-  background: var(--cartao);
-  border: 1px solid var(--borda-suave);
-  border-radius: var(--raio);
-  padding: 4px 12px 10px;
-}
-
-.b-dre-cab,
 .b-dre-linha > button {
   display: grid;
   grid-template-columns: 1fr auto 58px;
   gap: 8px;
   align-items: center;
-}
-
-.b-dre-cab {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--texto-2);
-  padding: 8px 0 6px;
-}
-
-.b-dre-cab span + span {
-  text-align: right;
 }
 
 .b-dre-linha {
@@ -613,103 +588,6 @@ body.b-com-abas .v-rodape {
   font-size: 0.78rem;
   color: var(--texto-2);
   font-variant-numeric: tabular-nums;
-}
-
-.b-lista > li > .b-barra,
-.b-lista > li > .b-lista-cab + .b-barra {
-  margin-top: 6px;
-}
-
-.b-barra {
-  position: relative;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--borda-suave);
-}
-
-.b-barra i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 4px;
-  background: var(--azul);
-}
-
-@media (prefers-color-scheme: dark) {
-  .b-barra i {
-    background: #6f8ff0;
-  }
-}
-
-.b-barra.estouro i {
-  background: var(--ruim);
-}
-
-.b-barra span {
-  position: absolute;
-  top: -3px;
-  bottom: -3px;
-  width: 3px;
-  margin-left: -1px;
-  border-radius: 2px;
-  background: var(--verde);
-}
-
-.b-colunas {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 4px;
-  height: 120px;
-  align-items: end;
-}
-
-.b-colunas.dias {
-  grid-template-columns: repeat(auto-fit, minmax(10px, 1fr));
-}
-
-.b-coluna {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  height: 100%;
-  gap: 4px;
-  min-width: 0;
-}
-
-.b-coluna > span {
-  font-size: 0.62rem;
-  color: var(--texto-2);
-  text-align: center;
-}
-
-.b-coluna-area {
-  position: relative;
-}
-
-.b-coluna-area i {
-  position: absolute;
-  bottom: 0;
-  border-radius: 3px 3px 0 0;
-}
-
-.b-coluna-area i.orcado {
-  left: 0;
-  right: 0;
-  background: var(--borda);
-}
-
-.b-coluna-area i.real {
-  left: 22%;
-  right: 22%;
-  background: var(--azul);
-}
-
-@media (prefers-color-scheme: dark) {
-  .b-coluna-area i.real {
-    background: #6f8ff0;
-  }
-}
-
-.b-coluna-area i.real.ruim {
-  background: var(--ruim);
 }
 
 .b-pedidos {
@@ -882,20 +760,6 @@ body.b-com-abas .v-rodape {
   font-size: 0.85rem;
 }
 
-.b-ponto {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  margin-left: 6px;
-  vertical-align: middle;
-  background: var(--ruim);
-}
-
-.b-ponto.bom {
-  background: var(--verde);
-}
-
 .b-categorias,
 .b-fornecedores,
 .b-versoes {
@@ -1004,15 +868,6 @@ body.b-com-abas .v-rodape {
   gap: 10px;
 }
 
-.b-medida {
-  display: grid;
-  gap: 4px;
-}
-
-.b-medida small {
-  color: var(--texto-2);
-}
-
 .b-tabela tr.b-total td {
   font-weight: 700;
 }
@@ -1047,25 +902,6 @@ body.b-com-abas .v-rodape {
 .b-busca input:focus {
   outline: 2px solid var(--verde);
   outline-offset: 1px;
-}
-
-.b-par {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.b-par span {
-  display: grid;
-}
-
-.b-par small {
-  color: var(--texto-2);
-  font-size: 0.74rem;
-}
-
-.b-par b {
-  font-size: 1.05rem;
 }
 
 /* ---------- Estoque e a chegar (Etapa 3) ---------- */
@@ -1114,8 +950,7 @@ body.b-com-abas .v-rodape {
 }
 
 .b-chegada,
-.b-produto,
-.b-base {
+.b-produto {
   width: 100%;
   min-height: 52px;
   display: flex;
@@ -1129,94 +964,6 @@ body.b-com-abas .v-rodape {
   text-decoration: none;
   font: inherit;
   cursor: pointer;
-}
-
-.b-base {
-  cursor: default;
-  justify-content: space-between;
-}
-
-.b-chegada-txt {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 1px;
-}
-
-.b-chegada-txt code {
-  font-family: var(--mono);
-  font-weight: 700;
-  font-size: 0.9rem;
-  overflow-wrap: anywhere;
-}
-
-.b-chegada-txt small {
-  color: var(--texto-2);
-  font-size: 0.78rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.b-chegada-qtd {
-  text-align: right;
-  font-weight: 700;
-  font-size: 1.05rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.b-chegada-qtd small {
-  display: block;
-  font-weight: 400;
-  font-size: 0.74rem;
-  color: var(--texto-2);
-}
-
-.b-pill {
-  flex: none;
-  font-size: 0.7rem;
-  font-weight: 500;
-  padding: 2px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.b-pill.livre {
-  background: var(--verde-claro);
-  color: var(--verde-texto);
-}
-
-.b-pill.vendido {
-  background: var(--vendido-claro);
-  color: var(--texto);
-}
-
-.b-pill.sem_followup {
-  background: var(--fundo-alt);
-  color: var(--texto-2);
-}
-
-.b-pill.atrasado {
-  background: var(--ruim-claro);
-  color: var(--ruim);
-}
-
-.b-cabeca-produto {
-  display: grid;
-  gap: 2px;
-}
-
-.b-cabeca-produto code {
-  font-family: var(--mono);
-  font-weight: 700;
-  font-size: 1rem;
-  overflow-wrap: anywhere;
-}
-
-.b-cabeca-produto a {
-  font-size: 0.85rem;
-  color: var(--texto-2);
 }
 
 .b-ficha {
@@ -1245,36 +992,14 @@ body.b-com-abas .v-rodape {
 }
 
 /* Faixa de estoque na ficha do produto (só com login) */
-.b-faixa {
-  margin: 10px 0 0;
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--verde);
-  background: var(--verde-claro);
-  font-size: 0.88rem;
-  line-height: 1.45;
-}
-
-.b-faixa.vazia {
-  border-color: var(--borda);
-  background: var(--fundo-alt);
-}
 
 .b-faixa-link {
   color: inherit;
   font-weight: 500;
 }
 
-.b-mais {
-  justify-self: start;
-}
-
 .b-campo input::-webkit-search-cancel-button {
   display: none; /* o × do próprio campo já limpa */
-}
-
-.b-sem-folga {
-  padding-top: 0;
 }
 
 /* ---------- Comitês (Etapa 4): só leitura, o que foi fechado no financeiro ---------- */
@@ -1298,7 +1023,7 @@ a.b-recado-botao {
 
 .b-selo.bom {
   background: var(--verde-claro);
-  color: var(--verde-texto);
+  color: var(--texto);
 }
 
 .b-selo.alerta {
@@ -1311,12 +1036,6 @@ a.b-recado-botao {
   white-space: nowrap;
   font-size: 0.78rem;
   padding: 1px 8px;
-}
-
-.b-linha-fraca {
-  color: var(--texto-2);
-  font-size: 0.8rem;
-  overflow-wrap: anywhere;
 }
 
 .b-cab-projeto {
@@ -1334,11 +1053,6 @@ a.b-recado-botao {
 .b-cab-projeto p {
   margin: 0;
   font-size: 0.85rem;
-}
-
-.b-avanco {
-  display: grid;
-  gap: 6px;
 }
 
 .b-texto-livre {
@@ -1395,11 +1109,6 @@ a.b-recado-botao {
   letter-spacing: -0.01em;
 }
 
-.b-pill.alerta {
-  background: var(--alerta-claro);
-  color: var(--alerta);
-}
-
 .b-sem-toque {
   cursor: default;
 }
@@ -1434,249 +1143,13 @@ a.b-recado-botao {
   background: none;
   font: inherit;
   font-size: 0.9rem;
-  color: var(--verde-texto);
+  color: var(--azul-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
   cursor: pointer;
   min-height: 32px;
 }
 
-.b-as {
-  max-width: 760px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-bottom: 0;
-}
-
-.b-as-topo {
-  display: flex;
-  gap: 8px;
-  justify-content: space-between;
-}
-
-.b-as-mensagens {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-height: 40vh;
-}
-
-.b-as-boas-vindas {
-  display: grid;
-  gap: 10px;
-  justify-items: center;
-  text-align: center;
-  padding: 12px 4px;
-}
-
-.b-as-boas-vindas h2 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-
-.b-as-boas-vindas p {
-  margin: 0;
-  color: var(--texto);
-  opacity: 0.8;
-  line-height: 1.5;
-}
-
-.b-as-exemplo {
-  width: 100%;
-  text-align: left;
-  padding: 12px 14px;
-  min-height: 44px;
-  border-radius: var(--raio);
-  border: 1px solid var(--borda-suave);
-  background: var(--cartao);
-  color: var(--texto);
-  font: inherit;
-  font-size: 0.92rem;
-  cursor: pointer;
-}
-
-.b-as-nota {
-  font-size: 0.8rem;
-  opacity: 0.7;
-}
-
-.b-as-avatar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--azul);
-  color: var(--verde);
-}
-
-.b-as-avatar svg {
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
-}
-
-.b-as-avatar.grande {
-  width: 52px;
-  height: 52px;
-}
-
-.b-as-avatar.grande svg {
-  width: 28px;
-  height: 28px;
-}
-
-.b-as-msg {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-}
-
-.b-as-msg.usuario {
-  justify-content: flex-end;
-}
-
-.b-as-balao {
-  max-width: 88%;
-  display: grid;
-  gap: 8px;
-}
-
-.b-as-msg.usuario .b-as-balao {
-  padding: 10px 14px;
-  border-radius: 16px 16px 4px 16px;
-  background: var(--azul);
-  color: #fff;
-}
-
-.b-as-msg.agente .b-as-balao {
-  padding: 10px 14px;
-  border-radius: 4px 16px 16px 16px;
-  background: var(--cartao);
-  border: 1px solid var(--borda-suave);
-}
-
-.b-as-msg.erro .b-as-balao {
-  border-color: var(--ruim);
-  background: var(--ruim-claro);
-}
-
-.b-as-texto {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  line-height: 1.5;
-  font-size: 0.95rem;
-}
-
-.b-as-canal,
-.b-as-anexo {
-  font-size: 0.75rem;
-  opacity: 0.8;
-}
-
-.b-as-acoes {
-  display: grid;
-  gap: 6px;
-}
-
-.b-as-acoes .v-botao {
-  justify-content: flex-start;
-  text-align: left;
-}
-
-.b-as-pensando {
-  display: flex;
-  gap: 5px;
-  padding: 14px;
-}
-
-.b-as-pensando i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--verde);
-  animation: b-as-pulo 1.2s infinite ease-in-out;
-}
-
-.b-as-pensando i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.b-as-pensando i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-@keyframes b-as-pulo {
-  0%,
-  80%,
-  100% {
-    opacity: 0.3;
-    transform: translateY(0);
-  }
-  40% {
-    opacity: 1;
-    transform: translateY(-3px);
-  }
-}
-
-.b-as-aviso {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--alerta-claro);
-  color: var(--alerta);
-  font-size: 0.88rem;
-}
-
-.b-as-compor {
-  position: sticky;
-  bottom: 0;
-  z-index: 15;
-  display: grid;
-  gap: 6px;
-  margin: 0 -16px;
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
-  background: var(--fundo);
-  border-top: 1px solid var(--borda-suave);
-}
-
-body.b-com-abas .b-as-compor {
-  bottom: calc(var(--abas-altura) + env(safe-area-inset-bottom, 0px));
-  padding-bottom: 10px;
-}
-
-body.b-com-abas .b-as {
-  padding-bottom: calc(var(--abas-altura) + env(safe-area-inset-bottom, 0px));
-}
-
-.b-as-linha {
-  display: flex;
-  gap: 8px;
-  align-items: flex-end;
-}
-
-.b-as-linha textarea {
-  flex: 1;
-  min-height: 44px;
-  max-height: 160px;
-  resize: none;
-  padding: 11px 14px;
-  border-radius: 22px;
-  border: 1px solid var(--borda);
-  background: var(--cartao);
-  color: var(--texto);
-  font: inherit;
-  font-size: 16px; /* 16 px evita o zoom do iPhone ao tocar no campo */
-  line-height: 1.35;
-}
-
-.b-as-linha textarea:focus {
-  outline: none;
-  border: 2px solid var(--azul);
-  box-shadow: 0 0 0 3px rgba(115, 191, 2, 0.35);
-}
-
-.b-as-anexar,
 .b-as-enviar {
   flex: none;
   display: grid;
@@ -1690,15 +1163,6 @@ body.b-com-abas .b-as {
   cursor: pointer;
 }
 
-.b-as-anexar input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.b-as-anexar svg,
 .b-as-enviar svg {
   width: 20px;
   height: 20px;
@@ -1718,23 +1182,6 @@ body.b-com-abas .b-as {
 .b-as-enviar:disabled {
   opacity: 0.4;
   cursor: default;
-}
-
-.b-as-escolhido {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.85rem;
-}
-
-.b-as-escolhido button {
-  border: 0;
-  background: none;
-  font-size: 1.2rem;
-  color: inherit;
-  cursor: pointer;
-  min-width: 32px;
-  min-height: 32px;
 }
 
 .b-as-anterior {
