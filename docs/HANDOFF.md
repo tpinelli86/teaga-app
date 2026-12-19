@@ -1,5 +1,55 @@
 # Handoff — App do Grupo Teagá
 
+## Entrega 6: redesenho das telas no padrão do Vendas (18/12/2026)
+
+O mesmo padrão do Vendas da Autho (PRs #30 e #31 do `tpinelli86/vendas`), para os três sistemas ficarem coerentes.
+PR #1, mesclado e publicado no Render em 18/12/2026 (commit 69e0dc3). Só apresentação: leituras, endereços,
+permissões e regras são os mesmos. Guia em `docs/ux/GUIA.md`; capturas de antes e depois do portfólio em
+`docs/ux/telas/`.
+
+- Base comum em `frontend/src/tema.css` (vem depois de `vitrine.css` e `bolso.css`):
+  - tokens do Vendas;
+  - letra de 15 px no computador e 16 px no celular;
+  - rótulos sem caixa alta;
+  - cartões com raio de 14 px;
+  - no computador (≥ 961 px, com login), menu lateral azul e topo branco com o título da tela;
+  - no celular, barra azul embaixo;
+  - nunca texto verde sobre branco ("bom" é texto azul com ▲ verde).
+- Peças comuns:
+  - `Kpi`, com medidor (barra e traço verde da meta) e cartão `heroi`;
+  - `Bloco` e `Lista`, esta em linhas nome · barra · valor;
+  - `bolso/Graficos.tsx`: `GraficoColunas` (meta como traço, previsão como ponto, alerta com palavra, dica e
+    "Ver como tabela"), `Medidor` e `Segmentos`.
+  - Cada tela tem o próprio CSS (`dre.css`, `orcamento.css`, `projetos.css`, `vendas.css`, `metas.css`,
+    `estoque.css`, `faixa.css`, `comites.css`, `assistente.css`).
+- Telas repensadas:
+  - DRE: budget, desvio e variação na tabela, e maiores desvios ao lado.
+  - Orçamento: gráfico mensal com o orçado como traço; áreas e linhas lado a lado.
+  - Projetos: gasto ÷ faturado só quando os dois contam desde o mesmo ano.
+  - Vendas: herói do mês e gráfico do ano; a carteira em barra segmentada.
+  - Metas: herói contra a meta e gráfico mensal.
+  - Estoque: chegadas por semana e tabela; barras de composição no produto e nos pedidos.
+  - Comitês: ranking por desvio; previsto × realizado em gráfico.
+  - Assistente: no desenho do chat do Vendas.
+  - Portfólio: ficha do item em duas colunas no computador.
+- Comportamento novo, só de apresentação:
+  - tocar num mês do gráfico de Vendas abre o mês;
+  - no Assistente, a lista de conversas é lida ao abrir e Enter envia no teclado físico.
+- CSS sem uso removido: cerca de 100 seletores de `bolso.css` e `vitrine.css`, o componente `Barra` e o token
+  `--verde-texto`.
+
+**Verificado**: `tsc -b`, oxlint e build; portfólio em 1366 e 390 px com o build servido pelo Django local (banco
+local); produção servindo o tema novo depois da publicação.
+
+**Falta**
+- Conferir com login as telas com login: DRE, Orçamento, Projetos, Vendas, Metas, Estoque, Pedidos, Comitês e
+  Assistente. Foram feitas pelo código; localmente o login fica desligado porque o `.env` não tem
+  `SUPABASE_URL`/`SUPABASE_CHAVE_PUBLICA` nem `FINANCEIRO_URL`. Os pontos mais prováveis de ajuste são a largura das
+  tabelas no computador e a altura do Assistente.
+- Confirmar com o financeiro a conta da carteira em Vendas (em dia = total − previsão vencida − sem previsão).
+- DRE em 12 meses sem gráfico mensal: a leitura `app/bolso/dre/` só traz o total dos 12 meses por linha. Para o
+  gráfico, o financeiro precisa mandar a série por mês (real e budget).
+
 ## Entrega 5.3: aba Assistente (18/12/2026)
 
 Porta para o assistente do Vendas (o único). `api/vendas/<caminho>` em `modules/bolso/vendas.py` repassa ao Vendas com
