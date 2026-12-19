@@ -1,0 +1,625 @@
+/* Tema comum do App Teagá (redesenho de 18/12/2026, docs/ux/GUIA.md). Vem depois de vitrine.css e bolso.css e segue
+   o padrão do Vendas da Autho: letra-base 15 px no computador e 16 px no celular, rótulos em frase normal (sem caixa
+   alta), cartões brancos com raio de 14 px, menu lateral compacto no computador e barra azul embaixo no celular.
+   Nunca texto verde sobre branco: o verde é forma (barra, marcador, traço de meta); "bom" é texto azul com ▲ verde. */
+
+:root {
+  --tinta: #061644;
+  --suave: #515c7c;
+  --borda-forte: #cdd0da;
+  --linha-suave: #f6f7f9;
+  --cabecalho-tabela: #f0f1f4;
+  --info-fundo: #e8ecf8;
+  --erro: #b42318;
+  --erro-fundo: #fdecea;
+  --alerta-texto: #7a5a00;
+  --azul-link: #122b78;
+  --raio: 14px;
+  --raio-p: 10px;
+  --alvo: 36px;
+  --sombra: 0 1px 2px rgba(6, 22, 68, 0.05), 0 6px 20px rgba(6, 22, 68, 0.05);
+  --lateral: 224px;
+  /* gráficos (os mesmos do Vendas, validados para daltonismo) */
+  --c-real: #2e5bdb;
+  --c-real-claro: #9db3ee;
+  --c-meta: #73bf02;
+  --c-prev: #8b5cf6;
+  --c-trilho: #e8ecf8;
+  --grade-grafico: #eceef3;
+  /* mesmos nomes de antes, com os valores novos */
+  --fundo: #f3f4f7;
+  --borda: #e1e3e9;
+  --borda-suave: #e1e3e9;
+  --texto-2: #515c7c;
+  font-size: 15px;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (pointer: coarse), (max-width: 960px) {
+  :root {
+    --alvo: 44px;
+    font-size: 16px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --suave: #b9bfd1;
+    --texto-2: #b9bfd1;
+    --borda: #1b3a8f;
+    --borda-suave: #1b3a8f;
+    --borda-forte: #2a4aa8;
+    --linha-suave: #0d2266;
+    --cabecalho-tabela: #0d2266;
+    --info-fundo: #142b78;
+    --erro: #ff8a7a;
+    --erro-fundo: #3a1414;
+    --alerta-texto: #ffd27a;
+    --azul-link: #b9c8ff;
+    --fundo: #040f30;
+    --sombra: none;
+    --c-real: #6f8ff0;
+    --c-real-claro: #3a5bc0;
+    --c-trilho: #1b3a8f;
+    --grade-grafico: #14296f;
+  }
+}
+
+body {
+  font-size: 1rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Topo ---------- */
+.v-titulo {
+  color: #fff;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.v-titulo::before {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+/* ---------- Abas: barra azul embaixo no celular (como no Vendas) ---------- */
+.b-abas {
+  background: var(--azul);
+  border-top: 0;
+  box-shadow: 0 -4px 20px rgba(6, 22, 68, 0.18);
+}
+
+.b-aba {
+  color: #cdd5ea;
+  font-size: 0.72rem;
+  font-weight: 500;
+  min-height: 52px;
+  padding-top: 6px;
+}
+
+.b-aba.ativa {
+  color: #fff;
+  font-weight: 500;
+}
+
+.b-aba.ativa svg {
+  stroke: var(--verde);
+}
+
+.b-aba.ativa::before {
+  top: -6px;
+}
+
+/* ---------- Computador: menu lateral compacto em vez das abas de baixo ---------- */
+@media (min-width: 961px) {
+  body.b-com-abas #vitrine {
+    padding-left: var(--lateral);
+  }
+
+  body.b-com-abas .b-abas {
+    top: 0;
+    right: auto;
+    width: var(--lateral);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 76px 12px 16px;
+    box-shadow: none;
+    z-index: 30;
+  }
+
+  /* a marca do grupo no alto do menu (o topo branco fica só com o título da tela) */
+  body.b-com-abas .b-abas::before {
+    content: '';
+    position: absolute;
+    top: 18px;
+    left: 20px;
+    width: 120px;
+    height: 28px;
+    background: url('/marca/teaga-horizontal-fundo-escuro.png') left center / contain no-repeat;
+  }
+
+  body.b-com-abas .b-aba {
+    display: flex;
+    align-items: center;
+    justify-items: start;
+    gap: 12px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    text-decoration: none;
+  }
+
+  body.b-com-abas .b-aba:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+  }
+
+  body.b-com-abas .b-aba svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  body.b-com-abas .b-aba.ativa {
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 4px 0 0 var(--verde);
+  }
+
+  body.b-com-abas .b-aba.ativa::before {
+    display: none;
+  }
+
+  /* topo branco com o título da tela, como a barra de título do Vendas */
+  body.b-com-abas .v-topo {
+    background: var(--cartao);
+    color: var(--texto);
+    border-bottom: 1px solid var(--borda);
+    padding: 12px 32px;
+  }
+
+  body.b-com-abas .v-topo-linha {
+    max-width: none;
+    min-height: 40px;
+  }
+
+  body.b-com-abas .v-topo:not(.so-marca) .v-topo-linha {
+    margin-bottom: 10px;
+  }
+
+  body.b-com-abas .v-topo .v-busca {
+    max-width: none;
+    border-color: var(--borda-forte);
+  }
+
+  body.b-com-abas .v-marca {
+    display: none;
+  }
+
+  body.b-com-abas .v-titulo {
+    color: var(--texto);
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  body.b-com-abas .v-titulo::before {
+    display: none;
+  }
+
+  body.b-com-abas .v-voltar {
+    color: var(--texto);
+  }
+
+  body.b-com-abas .b-topo-assistente {
+    border-color: var(--borda-forte);
+    color: var(--texto);
+  }
+
+  body.b-com-abas .b-topo-assistente:hover {
+    background: var(--linha-suave);
+  }
+
+  body.b-com-abas .v-rodape {
+    padding-bottom: 24px;
+  }
+
+  /* telas com login: mais largas no computador */
+  body.b-com-abas .b-tela {
+    max-width: 1240px;
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  /* menu que sobe de baixo vira janela no meio da tela */
+  .b-folha-fundo {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .b-folha {
+    border-radius: 16px;
+    max-height: 84vh;
+  }
+
+  .b-folha-pega {
+    display: none;
+  }
+}
+
+/* ---------- Telas com login ---------- */
+.b-tela {
+  gap: 16px;
+  padding-top: 16px;
+}
+
+.b-tela-topo {
+  padding-bottom: 0;
+}
+
+.b-tela .v-secao {
+  margin: 12px 0 0;
+  font-size: 1.08rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--texto);
+}
+
+.b-tela .v-secao::before {
+  display: none;
+}
+
+.b-rotulo {
+  font-size: 0.82rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--suave);
+}
+
+.b-origem {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+/* "bom" nunca em verde sobre branco: texto azul com ▲ verde; "ruim" vermelho com ▼ */
+.bom {
+  color: var(--texto);
+}
+
+.b-kpi-nota.bom::before,
+.b-seta-bom::before {
+  content: '▲';
+  margin-right: 4px;
+  font-size: 0.7em;
+  color: var(--c-meta);
+}
+
+.b-kpi-nota.ruim::before,
+.b-seta-ruim::before {
+  content: '▼';
+  margin-right: 4px;
+  font-size: 0.7em;
+}
+
+.ruim {
+  color: var(--erro);
+}
+
+/* ---------- Cartão de número ---------- */
+.b-kpis {
+  gap: 12px;
+}
+
+.b-kpi {
+  gap: 4px;
+  min-height: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.b-kpi b {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 2px 0;
+}
+
+.b-kpi .g-medidor {
+  margin: 6px 0 2px;
+}
+
+.b-kpi-nota {
+  font-size: 0.82rem;
+  color: var(--suave);
+}
+
+.b-kpi-nota.ruim {
+  color: var(--erro);
+  font-weight: 500;
+}
+
+.b-kpi-nota.bom {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+.b-kpi.heroi {
+  background: linear-gradient(135deg, #061644 0%, #10286d 100%);
+  border-color: transparent;
+  color: #fff;
+}
+
+.b-kpi.heroi .b-rotulo,
+.b-kpi.heroi .b-kpi-nota {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.b-kpi.heroi .b-kpi-nota.bom,
+.b-kpi.heroi .b-kpi-nota.ruim {
+  color: #fff;
+}
+
+.b-kpi.heroi .b-kpi-nota.ruim::before {
+  color: #ffb4a8;
+}
+
+.b-kpi.heroi b {
+  font-size: 2.2rem;
+  line-height: 1.1;
+}
+
+@media (min-width: 820px) {
+  /* o herói ocupa duas colunas quando houver */
+  .b-kpis:has(.heroi) {
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+  }
+}
+
+@media (max-width: 819px) {
+  .b-kpis > .b-kpi.heroi {
+    grid-column: 1 / -1;
+  }
+
+  /* com o herói na linha inteira, o último cartão sozinho também ocupa a linha */
+  .b-kpis:has(> .heroi) > .b-kpi:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+
+  .b-kpi {
+    padding: 14px;
+  }
+
+  .b-kpi b {
+    font-size: 1.35rem;
+  }
+
+  .b-kpi.heroi b {
+    font-size: 1.9rem;
+  }
+}
+
+/* ---------- Bloco branco com título ---------- */
+.b-cartao {
+  min-width: 0;
+  padding: 18px 20px;
+  background: var(--cartao);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.b-cartao-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.b-cartao-cab h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 500;
+  color: var(--texto);
+}
+
+.b-cartao-cab p {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--suave);
+}
+
+@media (max-width: 760px) {
+  .b-cartao {
+    padding: 16px 14px;
+  }
+}
+
+/* duas colunas no computador */
+.b-duas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .b-duas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Controles ---------- */
+.b-seg {
+  border-color: var(--borda-forte);
+  border-radius: var(--raio-p);
+}
+
+.b-seg button {
+  min-height: calc(var(--alvo) - 6px);
+  font-size: 0.9rem;
+  padding: 0 14px;
+}
+
+.b-chip {
+  border-color: var(--borda-forte);
+  font-size: 0.88rem;
+  min-height: var(--alvo);
+}
+
+.b-chip button {
+  min-height: var(--alvo);
+  padding: 0 14px;
+}
+
+.b-partes {
+  gap: 4px;
+}
+
+.b-partes button {
+  font-size: 0.95rem;
+}
+
+@media (min-width: 761px) {
+  /* no computador os controles ficam do tamanho do texto, à esquerda */
+  .b-seg {
+    justify-self: start;
+    display: inline-grid;
+    min-width: 0;
+  }
+
+  .b-seg button {
+    padding: 0 20px;
+  }
+
+  .b-partes {
+    justify-content: flex-start;
+    gap: 28px;
+  }
+
+  .b-mes {
+    justify-self: start;
+    display: inline-grid;
+    grid-template-columns: 36px auto 36px;
+    border: 1px solid var(--borda-forte);
+    border-radius: var(--raio-p);
+    background: var(--cartao);
+  }
+
+  .b-mes strong {
+    min-width: 150px;
+    padding: 0 8px;
+    font-size: 0.95rem;
+    font-weight: 500;
+  }
+
+  .b-mes button {
+    width: 36px;
+    height: 34px;
+    font-size: 1.3rem;
+  }
+}
+
+/* ---------- Listas em linhas compactas: nome · barra · valor ---------- */
+.b-rank {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.b-rank > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(80px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--linha-suave);
+  font-size: 0.9rem;
+}
+
+.b-rank > li:last-child {
+  border-bottom: 0;
+}
+
+.b-rank-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.b-rank-valor {
+  display: inline-flex;
+  gap: 8px;
+  justify-content: flex-end;
+  min-width: 7.5em;
+  font-weight: 500;
+}
+
+.b-rank-valor small {
+  min-width: 2.6em;
+  text-align: right;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+@media (max-width: 760px) {
+  .b-rank > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+
+  .b-rank > li > .g-medidor {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+/* barra simples (Comum.tsx Barra) no desenho do medidor */
+
+/* ---------- Tabelas: rótulos em frase normal ---------- */
+.b-tabela {
+  font-size: 0.9rem;
+}
+
+.b-tabela th,
+.b-tabela td {
+  padding: 10px 12px;
+}
+
+.b-tabela thead th {
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  text-transform: none;
+  background: var(--cabecalho-tabela);
+  color: var(--suave);
+}
+
+.b-tabela tbody tr:hover {
+  background: var(--linha-suave);
+}
+
+/* ---------- Recados ---------- */
+.b-recado {
+  border-radius: var(--raio-p);
+  background: var(--info-fundo);
+}
+
+.b-recado.bom {
+  background: var(--verde-claro);
+  color: var(--texto);
+}
+
+.b-recado.ruim {
+  background: var(--erro-fundo);
+  color: var(--erro);
+}

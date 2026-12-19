@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { Aviso, Carregando, Chip, Folha, Kpi, Lista, Mes, Origem, Secao, Segmentado, useDeslize } from './Comum'
+import { Aviso, Bloco, Carregando, Chip, Folha, Kpi, Lista, Mes, Origem, Segmentado, useDeslize } from './Comum'
+import { GraficoColunas, Segmentos } from './Graficos'
 import { MESES_CURTOS, mesAtual, moeda, moedaCheia, nomeDoMes, num, pct, quando, somarMes, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
 import { useSessao } from './sessao'
+import './vendas.css'
 
 // Vendas de bolso: a tela Vendas do financeiro no celular. Quatro medidas que não se misturam (budget de faturamento,
 // faturado, S&OP e vendido) mais a carteira. Gestor, S&OP e direção usam a rota da própria tela; o vendedor, a versão
@@ -66,40 +68,92 @@ type Parte = 'resumo' | 'semanas' | 'carteira' | 'cortes' | 'ano'
 
 const data = (iso: string | null) => (iso ? iso.split('-').reverse().slice(0, 2).join('/') : 'sem previsão')
 
-function Resumo({ d }: { d: Painel }) {
+// eixo dos gráficos: curto, sem "R$" (o título do bloco já diz que é dinheiro)
+const curto = (n: number) => {
+  const a = Math.abs(n)
+  const s = n < 0 ? '−' : ''
+  const f = (x: number) => x.toLocaleString('pt-BR', { maximumFractionDigits: x < 10 ? 1 : 0 })
+  if (a >= 1e9) return `${s}${f(a / 1e9)} bi`
+  if (a >= 1e6) return `${s}${f(a / 1e6)} mi`
+  if (a >= 1e3) return `${s}${f(a / 1e3)} mil`
+  return `${s}${f(a)}`
+}
+
+const serie = (valores: Valor[]) => valores.map((v) => num(v))
+
+function Resumo({ d, aoEscolherMes }: { d: Painel; aoEscolherMes: (i: number) => void }) {
   const f = d.faturamento
   const v = d.vendas
+  const a = d.ano
   const [verFora, definirVerFora] = useState(false)
   const vendidoNoSop = num(v?.mes_no_sop) ?? num(v?.mes) ?? 0
   const evolucao = f.evolucao_do_orcamento ?? []
   const fracaoMes = num(f.orcamento_do_mes) ? (num(f.mes) ?? 0) / (num(f.orcamento_do_mes) ?? 1) : null
   const fracaoAno = num(f.orcamento_acumulado) ? (num(f.acumulado_do_ano) ?? 0) / (num(f.orcamento_acumulado) ?? 1) : null
+  const fracaoSop = v && num(v.planejado) ? vendidoNoSop / (num(v.planejado) ?? 1) : null
+  const mesAberto = Number(d.competencia.split('-')[1]) - 1
+  const temFora = !!f.fora && !!num(f.fora.total)
+  const aoLado = evolucao.length > 1 || temFora || !!d.avisos?.length
+  const grafico = (
+    <Bloco titulo="Faturamento no ano" sub="Faturado contra o orçamento de cada mês. Toque num mês para abri-lo.">
+      <GraficoColunas
+        titulo="Faturado e orçamento de faturamento por mês"
+        rotulos={MESES_CURTOS}
+        series={[
+          { nome: 'Faturado', tipo: 'barra', valores: serie(a.faturado) },
+          { nome: 'Orçamento', tipo: 'marca', valores: serie(a.budget) },
+          ...(a.vendas ? [{ nome: 'Vendido', tipo: 'ponto' as const, valores: serie(a.vendas) }] : []),
+        ]}
+        formatar={moeda}
+        formatarEixo={curto}
+        escolhido={mesAberto}
+        aoEscolher={aoEscolherMes}
+        rotuloEm={[mesAberto]}
+        altura={210}
+      />
+    </Bloco>
+  )
   return (
     <>
-      <div className="b-kpis">
+      <div className="b-kpis vd-kpis">
         <Kpi
-          rotulo={f.previa || d.previa ? 'Faturado (prévia)' : 'Faturado'}
+          heroi
+          rotulo={f.previa || d.previa ? 'Faturado no mês (prévia)' : 'Faturado no mês'}
           valor={moeda(f.mes)}
-          nota={fracaoMes !== null ? `${pct(fracaoMes)} do orçamento` : undefined}
+          medidor={fracaoMes !== null ? { fracao: fracaoMes } : undefined}
+          nota={
+            fracaoMes !== null ? (
+              <>
+                {pct(fracaoMes)} do orçamento de {moeda(f.orcamento_do_mes)}
+                {num(f.necessario_por_dia) ? ` · precisa ${moeda(f.necessario_por_dia)} por dia útil` : ''}
+              </>
+            ) : (
+              `Orçamento do mês: ${moeda(f.orcamento_do_mes)}`
+            )
+          }
         />
         {v ? (
           <Kpi
-            rotulo="Vendido"
+            rotulo="Vendido no mês"
             valor={moeda(v.mes)}
             // % do S&OP só com a venda das empresas que têm S&OP no mês; o valor grande é a venda toda
-            nota={num(v.planejado) ? `${pct(vendidoNoSop / (num(v.planejado) ?? 1))} do S&OP` : `${v.pedidos} pedidos`}
+            medidor={fracaoSop !== null ? { fracao: fracaoSop } : undefined}
+            nota={fracaoSop !== null ? `${pct(fracaoSop)} do S&OP` : `${v.pedidos} pedidos`}
             tom={num(v.planejado) ? (vendidoNoSop >= (num(v.planejado) ?? 0) ? 'bom' : 'ruim') : undefined}
           />
         ) : (
           <Kpi rotulo="Clientes no mês" valor={String(f.clientes)} />
         )}
         <Kpi rotulo="Carteira" valor={moeda(d.carteira.total)} nota={`${d.carteira.pedidos} pedidos a faturar`} />
-        <Kpi rotulo="Orçamento do mês" valor={moeda(f.orcamento_do_mes)} nota={num(f.necessario_por_dia) ? `${moeda(f.necessario_por_dia)} por dia útil` : undefined} />
-      </div>
-      <Secao>No ano</Secao>
-      <div className="b-kpis">
-        <Kpi rotulo="Faturado no ano" valor={moeda(f.acumulado_do_ano)} nota={fracaoAno !== null ? `${pct(fracaoAno)} do orçado até o mês` : undefined} tom={fracaoAno === null ? undefined : fracaoAno >= 1 ? 'bom' : 'ruim'} />
-        <Kpi rotulo="Orçamento do ano" valor={moeda(f.orcamento_do_ano)} />
+        <Kpi
+          rotulo="Faturado no ano"
+          valor={moeda(f.acumulado_do_ano)}
+          medidor={fracaoAno !== null ? { fracao: fracaoAno } : undefined}
+          nota={fracaoAno !== null ? `${pct(fracaoAno)} do orçado até o mês` : undefined}
+          tom={fracaoAno === null ? undefined : fracaoAno >= 1 ? 'bom' : 'ruim'}
+        >
+          <span className="vd-kpi-pe">Orçamento do ano: {moeda(f.orcamento_do_ano)}</span>
+        </Kpi>
         {d.comissao && (
           <Kpi
             rotulo="Minha comissão no mês"
@@ -108,27 +162,40 @@ function Resumo({ d }: { d: Painel }) {
           />
         )}
       </div>
-      {evolucao.length > 1 && (
-        <>
-          <Secao>Orçamento do mês em cada versão</Secao>
-          <ul className="b-versoes">
-            {evolucao.map((e) => (
-              <li key={e.nome} className={e.vigente ? 'vigente' : ''}>
-                <span>
-                  {e.nome}
-                  {e.vigente && <em className="b-selo">vale hoje</em>}
-                </span>
-                <span className="b-num">{moeda(e.valor)}</span>
-              </li>
+      {aoLado ? (
+        <div className="b-duas">
+          {grafico}
+          <div className="vd-pilha">
+            {evolucao.length > 1 && (
+              <Bloco titulo="Orçamento do mês em cada versão">
+                <ul className="b-versoes vd-versoes">
+                  {evolucao.map((e) => (
+                    <li key={e.nome} className={e.vigente ? 'vigente' : ''}>
+                      <span>
+                        {e.nome}
+                        {e.vigente && <em className="b-selo">vale hoje</em>}
+                      </span>
+                      <span className="b-num">{moeda(e.valor)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Bloco>
+            )}
+            {temFora && (
+              <button className="b-recado b-recado-botao" onClick={() => definirVerFora(true)}>
+                {moeda(f.fora!.total)} em notas fora do faturado (canceladas e devoluções) <span aria-hidden="true">›</span>
+              </button>
+            )}
+            {d.avisos?.map((x) => (
+              <p key={x} className="v-nota vd-aviso">
+                {x}
+              </p>
             ))}
-          </ul>
-        </>
+          </div>
+        </div>
+      ) : (
+        grafico
       )}
-      {f.fora && num(f.fora.total) ? (
-        <button className="b-recado b-recado-botao" onClick={() => definirVerFora(true)}>
-          {moeda(f.fora.total)} em notas fora do faturado (canceladas e devoluções) <span aria-hidden="true">›</span>
-        </button>
-      ) : null}
       {verFora && f.fora && (
         <Folha titulo="Notas fora do faturado" aoFechar={() => definirVerFora(false)}>
           <p className="v-nota">Notas do mês que não entram no faturado: canceladas e devoluções (a devolução sai no mês em que ocorreu).</p>
@@ -147,96 +214,148 @@ function Resumo({ d }: { d: Painel }) {
           </ul>
         </Folha>
       )}
-      {d.avisos?.map((a) => (
-        <p key={a} className="v-nota">
-          {a}
-        </p>
-      ))}
     </>
   )
 }
 
 function Semanas({ d, corrente }: { d: Painel; corrente: boolean }) {
   const f = d.faturamento
-  const maior = Math.max(...f.por_dia.map((x) => Number(x.valor)), 1)
   const semanas = d.carteira.por_semana ?? []
-  const maiorSemana = Math.max(...semanas.map((s) => Number(s.valor)), 1)
   return (
     <>
       <div className="b-kpis">
         {corrente && <Kpi rotulo="Faturado na semana" valor={moeda(f.semana)} nota={`desde ${data(f.semana_de)}`} />}
-        <Kpi rotulo="A faturar em 8 semanas" valor={moeda(semanas.reduce((s, x) => s + Number(x.valor), 0))} />
+        <Kpi rotulo="A faturar em 8 semanas" valor={moeda(semanas.reduce((s, x) => s + Number(x.valor), 0))} nota="carteira de hoje, pela previsão" />
+        {num(d.carteira.atrasados) ? <Kpi rotulo="Previsão vencida" valor={moeda(d.carteira.atrasados)} nota="em carteira" tom="ruim" /> : null}
       </div>
-      <Secao>Faturado por dia</Secao>
-      {f.por_dia.length ? (
-        <div className="b-colunas dias">
-          {f.por_dia.map((x) => (
-            <div key={x.dia} className="b-coluna">
-              <div className="b-coluna-area">
-                <i className="real" style={{ height: `${(Number(x.valor) / maior) * 100}%` }} />
-              </div>
-              <span>{x.dia}</span>
+      <div className={semanas.length > 0 ? 'vd-grade' : undefined}>
+        <Bloco titulo="Faturado por dia" sub="Notas do mês, no dia da emissão.">
+          {f.por_dia.length ? (
+            <div className="vd-dias">
+              <GraficoColunas
+                titulo="Faturado por dia do mês"
+                rotulos={f.por_dia.map((x) => String(x.dia))}
+                series={[{ nome: 'Faturado', tipo: 'barra', valores: f.por_dia.map((x) => Number(x.valor)) }]}
+                formatar={moeda}
+                formatarEixo={curto}
+                altura={220}
+              />
             </div>
-          ))}
-        </div>
-      ) : (
-        <p className="v-nota">Nenhuma nota neste mês ainda.</p>
-      )}
-      {semanas.length > 0 && (
-        <>
-          <Secao>Carteira de hoje por semana de previsão</Secao>
-          <ul className="b-lista">
-            {semanas.map((s) => (
-              <li key={s.de}>
-                <div className="b-lista-cab">
-                  <span>Semana de {data(s.de)}</span>
-                  <span className="b-num">{moeda(s.valor)}</span>
-                </div>
-                <div className="b-barra">
-                  <i style={{ width: `${(Number(s.valor) / maiorSemana) * 100}%` }} />
-                </div>
-              </li>
-            ))}
-          </ul>
-          {num(d.carteira.atrasados) ? <p className="b-recado ruim">{moeda(d.carteira.atrasados)} com previsão vencida.</p> : null}
-        </>
-      )}
+          ) : (
+            <p className="v-nota">Nenhuma nota neste mês ainda.</p>
+          )}
+        </Bloco>
+        {semanas.length > 0 && (
+          <Bloco titulo="Carteira por semana de previsão" sub="O que está em carteira hoje, na semana em que deve faturar.">
+            <GraficoColunas
+              titulo="Carteira de hoje por semana de previsão"
+              rotulos={semanas.map((s) => data(s.de))}
+              series={[{ nome: 'A faturar', tipo: 'barra', valores: semanas.map((s) => Number(s.valor)) }]}
+              formatar={moeda}
+              formatarEixo={curto}
+              altura={220}
+            />
+          </Bloco>
+        )}
+      </div>
     </>
   )
 }
 
 function Carteira({ d }: { d: Painel }) {
   const c = d.carteira
+  const total = num(c.total) ?? 0
+  const vencida = num(c.atrasados) ?? 0
+  const semPrevisao = num(c.sem_previsao) ?? 0
+  // a barra só aparece quando as partes cabem no total (previsão vencida e sem previsão são pedaços da carteira)
+  const emDia = total - vencida - semPrevisao
+  const partes =
+    c.atrasados !== undefined && total > 0 && emDia >= 0
+      ? [
+          { nome: 'Com previsão em dia', valor: emDia, tom: 'real' as const },
+          { nome: 'Previsão vencida', valor: vencida, tom: 'alerta' as const },
+          ...(c.sem_previsao !== undefined ? [{ nome: 'Sem previsão', valor: semPrevisao, tom: 'claro' as const }] : []),
+        ]
+      : null
+  const porMes = (c.por_mes ?? []).map((m) => ({ nome: /^\d{4}-\d{2}$/.test(m.nome) ? nomeDoMes(m.nome) : m.nome, valor: m.valor }))
   return (
     <>
-      <div className="b-kpis">
-        <Kpi rotulo="A faturar hoje" valor={moeda(c.total)} nota={`${c.pedidos} pedidos`} />
-        {c.atrasados !== undefined && <Kpi rotulo="Previsão vencida" valor={moeda(c.atrasados)} tom={num(c.atrasados) ? 'ruim' : undefined} />}
+      <Bloco className="vd-carteira">
+        <div className="vd-carteira-topo">
+          <div>
+            <span className="b-rotulo">A faturar hoje</span>
+            <b className="vd-numero b-num">{moeda(c.total)}</b>
+            <span className="b-kpi-nota">{c.pedidos} pedidos em carteira</span>
+          </div>
+          {!partes && c.atrasados !== undefined && (
+            <div>
+              <span className="b-rotulo">Previsão vencida</span>
+              <b className={`vd-numero menor b-num${vencida ? ' ruim' : ''}`}>{moeda(c.atrasados)}</b>
+            </div>
+          )}
+        </div>
+        {partes && (
+          <>
+            <Segmentos partes={partes} />
+            <ul className="vd-partes">
+              {partes.map((p) => (
+                <li key={p.nome}>
+                  <i className={`vd-chave ${p.tom}`} aria-hidden="true" />
+                  <span>{p.nome}</span>
+                  <b className="b-num">{moeda(p.valor)}</b>
+                  <small className="b-num">{pct(p.valor / total)}</small>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Bloco>
+      <div className="b-duas">
+        <Bloco titulo="Maiores pedidos" sub={c.lista.length > 20 ? 'Os 20 maiores saldos a faturar.' : undefined}>
+          {c.lista.length ? (
+            <ul className="vd-pedidos">
+              <li className="vd-pedidos-cab" aria-hidden="true">
+                <span>Cliente</span>
+                <span>Pedido</span>
+                <span>Etapa</span>
+                <span>Previsão</span>
+                <span>Saldo</span>
+              </li>
+              {c.lista.slice(0, 20).map((p) => (
+                <li key={`${p.numero}-${p.cliente}`}>
+                  <strong>{p.cliente || 'Sem cliente'}</strong>
+                  <span className="vd-pedido-dados">
+                    <span>
+                      <i>Pedido </i>
+                      {p.numero}
+                    </span>
+                    <span>{p.etapa}</span>
+                    <span>
+                      <i>previsão </i>
+                      {data(p.previsao)}
+                    </span>
+                  </span>
+                  <span className="vd-pedido-saldo b-num">{moedaCheia(p.saldo)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="v-nota">Nenhum pedido em carteira.</p>
+          )}
+        </Bloco>
+        <div className="vd-pilha">
+          {porMes.length > 0 && (
+            <Bloco titulo="Por mês de previsão">
+              <Lista itens={porMes} total={total || null} />
+            </Bloco>
+          )}
+          {c.por_cliente.length > 0 && (
+            <Bloco titulo="Por cliente">
+              <Lista itens={c.por_cliente} total={total || null} />
+            </Bloco>
+          )}
+        </div>
       </div>
-      {c.por_mes && c.por_mes.length > 0 && (
-        <>
-          <Secao>Por mês de previsão</Secao>
-          <Lista itens={c.por_mes.map((m) => ({ nome: /^\d{4}-\d{2}$/.test(m.nome) ? nomeDoMes(m.nome) : m.nome, valor: m.valor }))} />
-        </>
-      )}
-      <Secao>Maiores pedidos</Secao>
-      {c.lista.length ? (
-        <ul className="b-pedidos">
-          {c.lista.slice(0, 20).map((p) => (
-            <li key={`${p.numero}-${p.cliente}`}>
-              <div>
-                <strong>{p.cliente || 'Sem cliente'}</strong>
-                <span>
-                  Pedido {p.numero} · {p.etapa} · previsão {data(p.previsao)}
-                </span>
-              </div>
-              <span className="b-num">{moedaCheia(p.saldo)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="v-nota">Nenhum pedido em carteira.</p>
-      )}
     </>
   )
 }
@@ -246,6 +365,7 @@ function Detalhes({ d }: { d: Painel }) {
   const fonte = qual === 'faturado' || !d.vendas ? d.faturamento : d.vendas
   const total = num(qual === 'faturado' || !d.vendas ? d.faturamento.mes : d.vendas.mes)
   const porProjeto = d.modo === 'projeto'
+  const medida = qual === 'faturado' || !d.vendas ? 'faturado' : 'vendido'
   return (
     <>
       {d.vendas && (
@@ -258,101 +378,122 @@ function Detalhes({ d }: { d: Painel }) {
           ]}
         />
       )}
-      <Secao>Clientes</Secao>
-      <Lista itens={fonte.por_cliente} total={total} />
-      {porProjeto && fonte.por_projeto?.length ? (
-        <>
-          <Secao>Projetos</Secao>
-          <Lista itens={fonte.por_projeto} total={total} />
-        </>
-      ) : (
-        <>
-          <Secao>Marcas</Secao>
-          <Lista itens={fonte.por_marca} total={total} />
-        </>
-      )}
-      {fonte.por_vendedor && fonte.por_vendedor.length > 0 && (
-        <>
-          <Secao>Vendedores</Secao>
-          <Lista itens={fonte.por_vendedor} total={total} />
-        </>
-      )}
-      {qual === 'faturado' && (
-        <>
-          {d.faturamento.comissoes && d.faturamento.comissoes.por_vendedor.length > 0 && (
-            <>
-              <Secao>Comissões do mês</Secao>
-              <Lista itens={d.faturamento.comissoes.por_vendedor} />
-              {num(d.faturamento.comissoes.sem_percentual) ? (
-                <p className="v-nota">{moeda(d.faturamento.comissoes.sem_percentual)} faturado em projeto sem % de comissão no orçamento.</p>
-              ) : null}
-            </>
-          )}
-          {(d.faturamento.por_prazo?.length ?? 0) > 0 && (
-            <>
-              <Secao>Prazos de pagamento</Secao>
-              <Lista itens={d.faturamento.por_prazo!} total={total} />
-            </>
-          )}
-          {(d.faturamento.por_estado?.length ?? 0) > 0 && (
-            <>
-              <Secao>Estados</Secao>
-              <Lista itens={d.faturamento.por_estado!} total={total} />
-            </>
-          )}
-          {(d.faturamento.por_tipo?.length ?? 0) > 1 && (
-            <>
-              <Secao>Produto e serviço</Secao>
-              <Lista itens={d.faturamento.por_tipo!} total={total} />
-            </>
-          )}
-        </>
-      )}
+      <div className="vd-grade">
+        <Bloco titulo="Clientes" sub={`Quanto cada um pesa no ${medida} do mês.`}>
+          <Lista itens={fonte.por_cliente} total={total} />
+        </Bloco>
+        {porProjeto && fonte.por_projeto?.length ? (
+          <Bloco titulo="Projetos">
+            <Lista itens={fonte.por_projeto} total={total} />
+          </Bloco>
+        ) : (
+          <Bloco titulo="Marcas">
+            <Lista itens={fonte.por_marca} total={total} />
+          </Bloco>
+        )}
+        {fonte.por_vendedor && fonte.por_vendedor.length > 0 && (
+          <Bloco titulo="Vendedores">
+            <Lista itens={fonte.por_vendedor} total={total} />
+          </Bloco>
+        )}
+        {qual === 'faturado' && (
+          <>
+            {d.faturamento.comissoes && d.faturamento.comissoes.por_vendedor.length > 0 && (
+              <Bloco titulo="Comissões do mês">
+                <Lista itens={d.faturamento.comissoes.por_vendedor} />
+                {num(d.faturamento.comissoes.sem_percentual) ? (
+                  <p className="v-nota vd-aviso">{moeda(d.faturamento.comissoes.sem_percentual)} faturado em projeto sem % de comissão no orçamento.</p>
+                ) : null}
+              </Bloco>
+            )}
+            {(d.faturamento.por_prazo?.length ?? 0) > 0 && (
+              <Bloco titulo="Prazos de pagamento">
+                <Lista itens={d.faturamento.por_prazo!} total={total} />
+              </Bloco>
+            )}
+            {(d.faturamento.por_estado?.length ?? 0) > 0 && (
+              <Bloco titulo="Estados">
+                <Lista itens={d.faturamento.por_estado!} total={total} />
+              </Bloco>
+            )}
+            {(d.faturamento.por_tipo?.length ?? 0) > 1 && (
+              <Bloco titulo="Produto e serviço">
+                <Lista itens={d.faturamento.por_tipo!} total={total} />
+              </Bloco>
+            )}
+          </>
+        )}
+      </div>
     </>
   )
 }
 
-function Ano({ d }: { d: Painel }) {
+function Ano({ d, aoEscolherMes }: { d: Painel; aoEscolherMes: (i: number) => void }) {
   const a = d.ano
-  const maior = Math.max(...[...a.budget, ...a.faturado].map((v) => num(v) ?? 0), 1)
+  const mesAberto = Number(d.competencia.split('-')[1]) - 1
+  const vendido = a.vendas || a.sop
   return (
     <>
-      <div className="b-colunas" aria-label="Orçamento e faturado por mês">
-        {a.budget.map((b, i) => (
-          <div key={i} className="b-coluna">
-            <div className="b-coluna-area">
-              <i className="orcado" style={{ height: `${((num(b) ?? 0) / maior) * 100}%` }} />
-              <i className="real" style={{ height: `${((num(a.faturado[i]) ?? 0) / maior) * 100}%` }} />
-            </div>
-            <span>{MESES_CURTOS[i]}</span>
-          </div>
-        ))}
+      <div className={vendido ? 'vd-grade' : undefined}>
+        <Bloco titulo="Faturado × orçamento" sub="Barra: faturado no mês. Traço verde: orçamento de faturamento.">
+          <GraficoColunas
+            titulo="Faturado e orçamento de faturamento por mês"
+            rotulos={MESES_CURTOS}
+            series={[
+              { nome: 'Faturado', tipo: 'barra', valores: serie(a.faturado) },
+              { nome: 'Orçamento', tipo: 'marca', valores: serie(a.budget) },
+            ]}
+            formatar={moeda}
+            formatarEixo={curto}
+            escolhido={mesAberto}
+            aoEscolher={aoEscolherMes}
+            rotuloEm={[mesAberto]}
+          />
+        </Bloco>
+        {vendido && (
+          <Bloco titulo="Vendido × S&OP" sub="Barra: pedidos vendidos no mês. Traço verde: o planejado no S&OP.">
+            <GraficoColunas
+              titulo="Vendido e planejado no S&OP por mês"
+              rotulos={MESES_CURTOS}
+              series={[
+                ...(a.vendas ? [{ nome: 'Vendido', tipo: 'barra' as const, valores: serie(a.vendas) }] : []),
+                ...(a.sop ? [{ nome: 'S&OP', tipo: 'marca' as const, valores: serie(a.sop) }] : []),
+              ]}
+              formatar={moeda}
+              formatarEixo={curto}
+              escolhido={mesAberto}
+              aoEscolher={aoEscolherMes}
+              rotuloEm={a.vendas ? [mesAberto] : []}
+            />
+          </Bloco>
+        )}
       </div>
-      <p className="v-nota">Barra clara: orçamento de faturamento. Barra escura: faturado.</p>
-      <div className="b-tabela-rolagem">
-        <table className="b-tabela">
-          <thead>
-            <tr>
-              <th>Mês</th>
-              <th>Orçamento</th>
-              <th>Faturado</th>
-              {a.sop && <th>S&amp;OP</th>}
-              {a.vendas && <th>Vendido</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {a.budget.map((b, i) => (
-              <tr key={i}>
-                <td>{MESES_CURTOS[i]}</td>
-                <td>{moeda(b)}</td>
-                <td>{moeda(a.faturado[i])}</td>
-                {a.sop && <td>{moeda(a.sop[i])}</td>}
-                {a.vendas && <td>{moeda(a.vendas[i])}</td>}
+      <Bloco titulo="Mês a mês" className="vd-ano-tabela">
+        <div className="b-tabela-rolagem">
+          <table className="b-tabela vd-tabela">
+            <thead>
+              <tr>
+                <th scope="col">Mês</th>
+                <th scope="col">Orçamento</th>
+                <th scope="col">Faturado</th>
+                {a.sop && <th scope="col">S&amp;OP</th>}
+                {a.vendas && <th scope="col">Vendido</th>}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {a.budget.map((b, i) => (
+                <tr key={i} className={i === mesAberto ? 'g-linha-escolhida' : undefined}>
+                  <td>{MESES_CURTOS[i]}</td>
+                  <td>{moeda(b)}</td>
+                  <td>{moeda(a.faturado[i])}</td>
+                  {a.sop && <td>{moeda(a.sop[i])}</td>}
+                  {a.vendas && <td>{moeda(a.vendas[i])}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Bloco>
     </>
   )
 }
@@ -380,30 +521,39 @@ export function TelaVendas() {
     () => definirMes(somarMes(mes, -1)),
     podeAvancar ? () => definirMes(somarMes(mes, 1)) : undefined,
   )
+  // tocar numa coluna do gráfico do ano abre aquele mês (dentro do mesmo limite das setas)
+  const abrirMesDoAno = (i: number) => {
+    const alvo = `${(dados?.competencia ?? mes).slice(0, 4)}-${String(i + 1).padStart(2, '0')}`
+    if (alvo <= somarMes(mesAtual(), 12)) definirMes(alvo)
+  }
 
   return (
-    <main className="v-pagina b-tela" {...deslize}>
-      <div className="b-filtros">
-        <Chip ativo aoTocar={opcoes.length > 1 ? () => definirEscolher(true) : undefined}>
-          {proprias ? `Minhas vendas · ${nome}` : nome}
-          {opcoes.length > 1 ? ' ▾' : ''}
-        </Chip>
-      </div>
-      <Mes titulo={nomeDoMes(mes)} anterior={() => definirMes(somarMes(mes, -1))} proximo={podeAvancar ? () => definirMes(somarMes(mes, 1)) : undefined} />
-      <div className="b-partes" role="tablist">
-        {(
-          [
-            ['resumo', 'Resumo'],
-            ['semanas', 'Semanas'],
-            ['carteira', 'Carteira'],
-            ['cortes', 'Detalhes'],
-            ['ano', 'Ano'],
-          ] as [Parte, string][]
-        ).map(([valor, rotulo]) => (
-          <button key={valor} role="tab" aria-selected={parte === valor} className={parte === valor ? 'on' : ''} onClick={() => definirParte(valor)}>
-            {rotulo}
-          </button>
-        ))}
+    <main className="v-pagina b-tela vd" {...deslize}>
+      <div className="vd-controles">
+        <div className="vd-faixa">
+          <div className="b-filtros">
+            <Chip ativo aoTocar={opcoes.length > 1 ? () => definirEscolher(true) : undefined}>
+              {nome}
+              {opcoes.length > 1 ? ' ▾' : ''}
+            </Chip>
+          </div>
+          <Mes titulo={nomeDoMes(mes)} anterior={() => definirMes(somarMes(mes, -1))} proximo={podeAvancar ? () => definirMes(somarMes(mes, 1)) : undefined} />
+        </div>
+        <div className="b-partes" role="tablist">
+          {(
+            [
+              ['resumo', 'Resumo'],
+              ['semanas', 'Semanas'],
+              ['carteira', 'Carteira'],
+              ['cortes', 'Detalhes'],
+              ['ano', 'Ano'],
+            ] as [Parte, string][]
+          ).map(([valor, rotulo]) => (
+            <button key={valor} role="tab" aria-selected={parte === valor} className={parte === valor ? 'on' : ''} onClick={() => definirParte(valor)}>
+              {rotulo}
+            </button>
+          ))}
+        </div>
       </div>
       {unidades.erro && !proprias && <Aviso texto={unidades.erro} tentar={unidades.recarregar} />}
       {!proprias && lista && lista.length === 0 && <Aviso texto="Seu perfil não acompanha as vendas de nenhuma empresa." />}
@@ -417,12 +567,12 @@ export function TelaVendas() {
               dados.budget && `Orçamento: ${dados.budget}`,
             ]}
           />
-          {parte === 'resumo' && <Resumo d={dados} />}
+          {parte === 'resumo' && <Resumo d={dados} aoEscolherMes={abrirMesDoAno} />}
           {parte === 'semanas' && <Semanas d={dados} corrente={mes === mesAtual()} />}
           {parte === 'carteira' && <Carteira d={dados} />}
           {parte === 'cortes' && <Detalhes d={dados} />}
-          {parte === 'ano' && <Ano d={dados} />}
-          {carregando && <p className="v-nota">Atualizando…</p>}
+          {parte === 'ano' && <Ano d={dados} aoEscolherMes={abrirMesDoAno} />}
+          {carregando && <p className="v-nota vd-aviso">Atualizando…</p>}
         </>
       )}
       {escolher && (

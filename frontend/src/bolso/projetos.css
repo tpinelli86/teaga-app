@@ -1,0 +1,192 @@
+/* Projetos (Projetos.tsx). Pergunta da tela: "quanto cada projeto faturou e quanto já gastou?" — totais no topo, a
+   lista como tabela compacta (faturado, gasto e a barra do gasto sobre o faturado) e o ano a ano ao lado. */
+
+.p-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* lista + gráfico por ano lado a lado no computador */
+.p-duas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.p-duas.sozinho {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 1279px) {
+  .p-duas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* no detalhe do projeto: dois cartões ocupando a largura toda */
+.b-kpis.p-kpis-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* ---------- busca no cabeçalho do bloco ---------- */
+.p-busca {
+  position: relative;
+  flex: 1 1 240px;
+  max-width: 340px;
+}
+
+.p-busca input {
+  width: 100%;
+  min-height: var(--alvo);
+  border-color: var(--borda-forte);
+  border-radius: var(--raio-p);
+}
+
+/* ---------- lista como tabela ---------- */
+.p-cab,
+.p-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.4em 6.4em minmax(70px, 110px) 4.2em 10px;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.p-cab {
+  padding: 0 6px 8px;
+  border-bottom: 1px solid var(--borda);
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+.p-cab span + span {
+  text-align: right;
+}
+
+.p-cab .p-cab-barra {
+  grid-column: 4 / 6;
+}
+
+.p-linhas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.p-linhas > li {
+  border-bottom: 1px solid var(--linha-suave);
+}
+
+.p-linhas > li:last-child {
+  border-bottom: 0;
+}
+
+.p-linha {
+  position: relative;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 6px;
+  border-radius: 6px;
+  color: var(--texto);
+  font-size: 0.9rem;
+}
+
+.p-linha:hover,
+.p-linha:focus-visible {
+  background: var(--linha-suave);
+}
+
+.p-nome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.p-nome strong {
+  font-weight: 500;
+}
+
+.p-nome small {
+  font-size: 0.78rem;
+}
+
+.p-valor,
+.p-pct {
+  text-align: right;
+}
+
+.p-valor {
+  font-weight: 500;
+}
+
+.p-valor small {
+  display: none;
+}
+
+.p-pct {
+  font-size: 0.82rem;
+  color: var(--suave);
+}
+
+.p-pct.ruim {
+  color: var(--erro);
+  font-weight: 500;
+}
+
+.p-mais {
+  margin-top: 12px;
+}
+
+/* celular: nome em cima; faturado, gasto e % embaixo; a barra fecha a linha */
+@media (max-width: 760px) {
+  .p-cab {
+    display: none;
+  }
+
+  .p-busca {
+    max-width: none;
+    flex-basis: 100%;
+  }
+
+  .p-linha {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'nome nome seta'
+      'faturado gasto pct'
+      'barra barra barra';
+    gap: 6px 12px;
+    padding: 12px 0;
+  }
+
+  .p-nome {
+    grid-area: nome;
+  }
+
+  .p-seta {
+    grid-area: seta;
+  }
+
+  .p-valor {
+    display: grid;
+    text-align: left;
+  }
+
+  .p-valor small {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 400;
+    color: var(--suave);
+  }
+
+  .p-pct {
+    grid-area: pct;
+    align-self: end;
+  }
+
+  .p-linha > .g-medidor {
+    grid-area: barra;
+  }
+}

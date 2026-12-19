@@ -1,0 +1,653 @@
+/* Comitês de Projetos e de S&OP (Comites.tsx). Segue docs/ux/GUIA.md: tokens em tema.css, gráficos em graficos.css.
+   Prefixo cm-. Nunca texto verde: "bom" é texto azul com ▲ verde (b-seta-bom), "ruim" vermelho com ▼ (b-seta-ruim). */
+
+.b-pilha.cm-pilha {
+  gap: 16px;
+}
+
+/* ---------- Faixa de controles: troca de comitê, reunião ou mês, recorte e de quando é o dado ---------- */
+.cm-faixa {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.cm-faixa .b-origem {
+  margin: 0;
+}
+
+@media (min-width: 761px) {
+  .cm-faixa {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+  }
+
+  .cm-faixa .b-origem {
+    margin-left: auto;
+    text-align: right;
+  }
+}
+
+/* ---------- Cartões de número ---------- */
+@media (max-width: 819px) {
+  /* com o herói em cima sobram três cartões: o último ocupa a linha inteira em vez de ficar sozinho num canto */
+  .cm-kpis:has(.heroi) > .b-kpi:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+}
+
+.cm-kpis .b-kpi-nota + .b-kpi-nota {
+  font-weight: 400;
+}
+
+/* ---------- Duas colunas ---------- */
+.b-duas.cm-duas {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+@media (max-width: 1100px) {
+  .b-duas.cm-duas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cm-coluna {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  align-content: start;
+}
+
+.cm-tela .b-cartao > .g-legenda {
+  margin-bottom: 10px;
+}
+
+.cm-etiqueta {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--info-fundo);
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--texto);
+}
+
+/* ---------- Desvio: barra divergente e valor com seta ---------- */
+.cm-div {
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--linha-suave);
+}
+
+.cm-div::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--borda-forte);
+}
+
+.cm-div.vazio {
+  background: none;
+}
+
+.cm-div.vazio::before {
+  display: none;
+}
+
+.cm-div > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.cm-div.pos > i {
+  left: 50%;
+  border-radius: 0 4px 4px 0;
+  background: var(--c-real);
+}
+
+.cm-div.neg > i {
+  right: 50%;
+  border-radius: 4px 0 0 4px;
+  background: var(--erro);
+}
+
+.cm-desvio {
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--texto);
+}
+
+.cm-desvio.ruim {
+  color: var(--erro);
+}
+
+.cm-sem-base {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+/* ---------- Lista de projetos da reunião: ranking pelo desvio ---------- */
+.cm-projetos {
+  container-type: inline-size;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cm-projetos ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cm-projetos li {
+  border-bottom: 1px solid var(--linha-suave);
+}
+
+.cm-projetos li:last-child {
+  border-bottom: 0;
+}
+
+/* estreito (celular e a janela dos pequenos projetos): nome e desvio em cima, barra, depois as medidas */
+.cm-projetos .cm-proj {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'nome desvio'
+    'barra barra'
+    'medidas medidas';
+  align-items: start;
+  gap: 8px 12px;
+  padding: 12px 0;
+  font-size: 0.9rem;
+  color: var(--texto);
+}
+
+.cm-projetos .cm-proj-cab {
+  display: none;
+}
+
+.cm-proj-nome {
+  grid-area: nome;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cm-proj-nome strong {
+  font-weight: 500;
+}
+
+.cm-proj-nome small {
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+.cm-proj > .cm-div {
+  grid-area: barra;
+}
+
+.cm-proj > .cm-desvio {
+  grid-area: desvio;
+  text-align: right;
+}
+
+.cm-proj-medidas {
+  grid-area: medidas;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) auto auto;
+  gap: 16px;
+  align-items: end;
+}
+
+.cm-proj-medidas small {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--suave);
+}
+
+.cm-proj-medidas b {
+  font-weight: 500;
+}
+
+.cm-avanco {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.cm-avanco small {
+  grid-column: 1 / -1;
+}
+
+.cm-medida {
+  text-align: right;
+}
+
+.cm-selo-alerta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 1px 8px 1px 6px;
+  border-radius: 999px;
+  background: var(--alerta-claro);
+  color: var(--alerta-texto);
+  font-size: 0.76rem;
+  font-weight: 500;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
+.cm-selo-alerta svg {
+  width: 12px;
+  height: 12px;
+}
+
+.cm-icone-alerta {
+  flex: none;
+}
+
+.cm-direita {
+  text-align: right;
+}
+
+/* largo (computador): uma linha por projeto, em colunas, com cabeçalho */
+@container (min-width: 760px) {
+  .cm-projetos .cm-proj {
+    grid-template-columns: minmax(0, 2.2fr) minmax(120px, 1.3fr) 7.5em minmax(110px, 0.9fr) 7em 7em;
+    grid-template-areas: 'nome barra desvio avanco fat gasto';
+    align-items: center;
+    gap: 16px;
+    padding: 10px 8px;
+    border-radius: 8px;
+  }
+
+  .cm-projetos a.cm-proj:hover {
+    background: var(--linha-suave);
+  }
+
+  .cm-projetos .cm-proj-cab {
+    display: grid;
+    padding-top: 4px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--borda);
+    border-radius: 0;
+    font-size: 0.8rem;
+    color: var(--suave);
+  }
+
+  .cm-cab-desvio {
+    grid-column: 2 / 4;
+    text-align: center;
+  }
+
+  .cm-proj-medidas {
+    display: contents;
+  }
+
+  .cm-proj-medidas small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .cm-avanco {
+    grid-area: avanco;
+    position: relative;
+  }
+
+  .cm-avanco b {
+    min-width: 2.8em;
+    text-align: right;
+  }
+
+  .cm-medida {
+    position: relative;
+  }
+}
+
+/* ---------- Projeto no comitê ---------- */
+.cm-alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--raio-p);
+  background: var(--alerta-claro);
+  color: var(--alerta-texto);
+  font-size: 0.9rem;
+}
+
+.cm-alerta > svg {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+
+.cm-alerta strong {
+  display: block;
+  font-weight: 700;
+}
+
+.cm-alerta p {
+  margin: 2px 0 0;
+}
+
+/* tabelas compactas dentro dos blocos e das janelas */
+.b-tabela.cm-compacta th,
+.b-tabela.cm-compacta td {
+  padding: 8px 10px;
+}
+
+.b-tabela.cm-compacta th:first-child,
+.b-tabela.cm-compacta td:first-child {
+  padding-left: 4px;
+}
+
+.b-tabela.cm-compacta th:last-child,
+.b-tabela.cm-compacta td:last-child {
+  padding-right: 4px;
+}
+
+.b-tabela.cm-compacta thead th {
+  background: none;
+  border-bottom: 1px solid var(--borda);
+  font-weight: 400;
+}
+
+.b-tabela.cm-compacta tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.b-tabela.cm-compacta tr.b-total td {
+  border-top: 1px solid var(--borda-forte);
+}
+
+.b-tabela td.cm-cel-nome {
+  white-space: normal;
+  min-width: 7.5em;
+  overflow-wrap: anywhere;
+}
+
+.cm-cel-nome > .g-medidor,
+.cm-cel-nome > .cm-so-estreito > .g-medidor {
+  margin-top: 6px;
+  max-width: 220px;
+}
+
+.cm-cel-barra {
+  width: 34%;
+  min-width: 120px;
+}
+
+.cm-nada {
+  color: var(--suave);
+}
+
+.cm-custos tr.b-tocavel:focus-visible {
+  outline: 2px solid var(--c-real);
+  outline-offset: -2px;
+}
+
+.cm-so-estreito {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .cm-so-largo {
+    display: none;
+  }
+
+  .cm-so-estreito {
+    display: block;
+  }
+
+  .b-tabela.cm-compacta {
+    font-size: 0.84rem;
+  }
+
+  .b-tabela.cm-compacta th,
+  .b-tabela.cm-compacta td {
+    padding: 8px 6px;
+  }
+}
+
+.cm-textos {
+  display: grid;
+  gap: 14px;
+}
+
+.cm-textos h2 {
+  margin: 0 0 4px;
+  font-size: 1.08rem;
+  font-weight: 500;
+}
+
+.cm-cronograma {
+  display: grid;
+  gap: 12px;
+}
+
+.cm-cronograma .b-cartao-cab {
+  margin-bottom: 0;
+}
+
+.v-botao.cm-botao-cronograma {
+  justify-self: start;
+  width: auto;
+}
+
+@media (max-width: 760px) {
+  .v-botao.cm-botao-cronograma {
+    justify-self: stretch;
+    width: 100%;
+  }
+}
+
+/* ---------- S&OP ---------- */
+/* ranking com alvo: nome · barra com traço · valor, alvo e % */
+.b-rank.cm-rank > li {
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 1.1fr) auto;
+}
+
+.cm-rank-valor {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.cm-rank-valor b {
+  font-weight: 500;
+}
+
+.cm-de {
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+.cm-pct {
+  min-width: 5.2em;
+  text-align: right;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--texto);
+}
+
+.cm-pct.ruim {
+  color: var(--erro);
+}
+
+.cm-rank-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borda-forte);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.cm-rank-total .cm-rank-valor b {
+  font-weight: 700;
+}
+
+.cm-legenda-fim {
+  margin-left: auto;
+}
+
+@media (max-width: 760px) {
+  .b-rank.cm-rank > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .cm-pct {
+    min-width: 0;
+  }
+}
+
+.cm-tela .b-cartao > .b-comentario,
+.cm-rank-caixa + .b-comentario {
+  margin-top: 14px;
+}
+
+/* partes do comitê que abrem em janela: uma linha cada */
+.b-lista.cm-mais {
+  gap: 0;
+}
+
+.b-lista.cm-mais > li {
+  padding: 0;
+  border-bottom: 1px solid var(--linha-suave);
+}
+
+.b-lista.cm-mais > li:last-child {
+  border-bottom: 0;
+}
+
+.cm-mais .b-lista-botao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  color: var(--texto);
+}
+
+.cm-mais .b-lista-botao:hover {
+  background: var(--linha-suave);
+}
+
+.cm-mais-titulo {
+  flex: 1;
+  min-width: 0;
+}
+
+.cm-mais-nota {
+  font-size: 0.8rem;
+  color: var(--suave);
+  white-space: nowrap;
+}
+
+/* barra de duas partes embaixo do nome da marca (projeção; em atraso e a faturar) */
+.cm-partes {
+  display: block;
+  width: 100%;
+  min-width: 90px;
+  max-width: 220px;
+  height: 6px;
+  margin-top: 6px;
+}
+
+.cm-partes > span {
+  display: flex;
+  gap: 2px;
+  height: 100%;
+  min-width: 6px;
+}
+
+.cm-partes i {
+  display: block;
+  min-width: 3px;
+  border-radius: 999px;
+  background: var(--c-real);
+}
+
+.cm-partes i.claro,
+.g-chave.cm-chave-claro {
+  background: var(--c-real-claro);
+}
+
+.cm-partes i.alerta,
+.g-chave.cm-chave-alerta {
+  background: var(--erro);
+}
+
+.cm-sub {
+  margin: 8px 0 0;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--texto);
+}
+
+/* tabelas digitadas no comitê: cartão por linha, campos em grade */
+.cm-digitada {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.cm-digitada > li {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-p);
+}
+
+.cm-digitada strong {
+  font-weight: 500;
+}
+
+.cm-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.cm-campos:empty {
+  display: none;
+}
+
+.cm-campos dt {
+  font-size: 0.74rem;
+  color: var(--suave);
+}
+
+.cm-campos dd {
+  margin: 0;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}

@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Aviso, Carregando, Chip, Folha, Kpi, Lista, Origem, Secao } from './Comum'
-import { moeda, moedaCheia, num, quando, type Valor } from './formato'
+import { Aviso, Bloco, Carregando, Chip, Folha, Kpi, Lista, Origem, Secao } from './Comum'
+import { GraficoColunas, Medidor } from './Graficos'
+import { moeda, moedaCheia, num, pct, quando, type Valor } from './formato'
 import { enderecoDe, useLeitura } from './leitura'
 import { useSessao } from './sessao'
+import './projetos.css'
 
 // Projetos de bolso (B&S, Multh, Vallenge…): o acumulado de cada projeto, sem budget, decisão do Thomaz (28/11/2026).
 // Gasto: o que foi lançado no centro de custo do projeto, a mesma base do Acompanhamento do orçamento, em todos os anos
@@ -34,6 +36,43 @@ type Dados = {
 
 const PASSO = 40
 
+// Quanto do faturado já foi gasto: a barra dos cartões e das linhas (vermelha quando o gasto passa do faturado).
+// Só compara quando gasto e faturado contam desde o mesmo ano (senão a razão engana).
+function gastoSobreFaturado(faturado: Valor, gasto: Valor, comparavel = true) {
+  if (!comparavel) return { uso: null, semComparar: true, medidor: { fracao: null, estouro: false } }
+  const f = num(faturado) ?? 0
+  const g = num(gasto) ?? 0
+  const uso = f > 0 ? g / f : null
+  return { uso, semComparar: false, medidor: { fracao: uso ?? (g > 0 ? 1 : 0), estouro: uso !== null && uso > 1 } }
+}
+
+// eixo do gráfico: curto ("300 mil", "1,2 mi")
+function eixo(n: number) {
+  const a = Math.abs(n)
+  const sinal = n < 0 ? '−' : ''
+  if (a >= 1e6) return `${sinal}${(a / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi`
+  if (a >= 1e3) return `${sinal}${Math.round(a / 1e3)} mil`
+  return `${sinal}${Math.round(a)}`
+}
+
+// Por ano: coluna = gasto, traço verde = faturado; a coluna fica vermelha no ano em que o gasto passou do faturado.
+function PorAno({ anos }: { anos: { ano: number; faturado: number; gasto: number }[] }) {
+  return (
+    <GraficoColunas
+      titulo="Gasto e faturado dos projetos por ano"
+      rotulos={anos.map((a) => String(a.ano))}
+      series={[
+        { nome: 'Gasto', tipo: 'barra', valores: anos.map((a) => a.gasto) },
+        { nome: 'Faturado', tipo: 'marca', valores: anos.map((a) => a.faturado) },
+      ]}
+      formatar={moeda}
+      formatarEixo={eixo}
+      alerta={(i) => (anos[i].gasto > anos[i].faturado ? 'Gasto acima do faturado' : null)}
+      altura={220}
+    />
+  )
+}
+
 const normalizar = (texto: string) =>
   texto
     .normalize('NFD')
@@ -60,16 +99,23 @@ function UltimaReuniao({ codigo }: { codigo: string }) {
   )
 }
 
-function DetalheDoProjeto({ p, aoFechar }: { p: Projeto; aoFechar: () => void }) {
+function DetalheDoProjeto({ p, aoFechar, comparavel }: { p: Projeto; aoFechar: () => void; comparavel: boolean }) {
   const sessao = useSessao()
   const veComite = sessao.estado === 'dentro' && !!sessao.perfil.comites?.projetos
+  const sobre = gastoSobreFaturado(p.faturado, p.gasto, comparavel)
   return (
     <Folha titulo={p.nome} aoFechar={aoFechar}>
       <span className="b-rotulo">{p.codigo} · acumulado</span>
       {veComite && <UltimaReuniao codigo={p.codigo} />}
-      <div className="b-kpis">
+      <div className="b-kpis p-kpis-2">
         <Kpi rotulo="Faturado" valor={moeda(p.faturado)} nota="notas ligadas ao projeto" />
-        <Kpi rotulo="Gasto" valor={moeda(p.gasto)} nota="lançado no centro de custo" />
+        <Kpi
+          rotulo="Gasto"
+          valor={moeda(p.gasto)}
+          medidor={sobre.semComparar ? undefined : sobre.medidor}
+          nota={sobre.semComparar ? undefined : sobre.uso === null ? 'lançado no centro de custo' : `${pct(sobre.uso)} do faturado`}
+          tom={sobre.medidor.estouro ? 'ruim' : undefined}
+        />
       </div>
       {num(p.comprometido) ? (
         <p className="b-recado">Mais {moeda(p.comprometido)} em pedidos de compra em aberto, ainda não gastos.</p>
@@ -138,6 +184,20 @@ export function TelaProjetos({ empresaInicial, abrir }: { empresaInicial?: strin
     return termo ? lista.filter((p) => normalizar(`${p.codigo} ${p.nome}`).includes(termo)) : lista
   }, [dados, busca])
 
+  // a soma dos projetos por ano, para o gráfico (os mesmos números de "Por ano" de cada projeto)
+  const porAno = useMemo(() => {
+    const soma = new Map<number, { faturado: number; gasto: number }>()
+    for (const p of dados?.projetos ?? []) {
+      for (const a of p.por_ano) {
+        const s = soma.get(a.ano) ?? { faturado: 0, gasto: 0 }
+        soma.set(a.ano, { faturado: s.faturado + (num(a.faturado) ?? 0), gasto: s.gasto + (num(a.gasto) ?? 0) })
+      }
+    }
+    return [...soma].sort((a, b) => a[0] - b[0]).map(([ano, v]) => ({ ano, ...v }))
+  }, [dados])
+  const comparavel = (dados?.gasto_desde ?? null) === (dados?.faturado_desde ?? null)
+  const doTotal = gastoSobreFaturado(t?.faturado, t?.gasto, comparavel)
+
   const desde = (ano?: number | null) => (ano ? `desde ${ano}` : 'sem dados')
   // vindo do comitê: abre o projeto pedido assim que a lista chegar
   const pedido = !pedidoAtendido ? (dados?.projetos?.find((p) => p.codigo === abrir) ?? null) : null
@@ -163,60 +223,93 @@ export function TelaProjetos({ empresaInicial, abrir }: { empresaInicial?: strin
             ]}
           />
           <div className="b-kpis">
-            <Kpi rotulo="Faturado" valor={moeda(t.faturado)} nota="notas ligadas a projeto" />
-            <Kpi rotulo="Gasto" valor={moeda(t.gasto)} nota="lançado no centro de custo" />
+            <Kpi heroi rotulo="Faturado" valor={moeda(t.faturado)} nota="notas ligadas a projeto" />
+            <Kpi
+              rotulo="Gasto"
+              valor={moeda(t.gasto)}
+              medidor={doTotal.semComparar ? undefined : doTotal.medidor}
+              nota={doTotal.semComparar ? undefined : doTotal.uso === null ? 'lançado no centro de custo' : `${pct(doTotal.uso)} do faturado`}
+              tom={doTotal.medidor.estouro ? 'ruim' : undefined}
+            />
             <Kpi rotulo="Comprometido" valor={moeda(t.comprometido)} nota="pedidos de compra em aberto" />
             <Kpi rotulo="Projetos" valor={String(dados.projetos?.length ?? 0)} nota="com gasto ou faturado" />
           </div>
-          <label className="b-busca">
-            <span className="b-rotulo">Buscar projeto</span>
-            <input
-              type="search"
-              value={busca}
-              onChange={(e) => {
-                definirBusca(e.target.value)
-                definirQuantos(PASSO)
-              }}
-              placeholder="Código ou nome, ex.: 1925"
-              enterKeyHint="search"
-              autoComplete="off"
-            />
-          </label>
-          {filtrados.length ? (
-            <ul className="b-lista">
-              {filtrados.slice(0, quantos).map((p) => (
-                <li key={p.codigo}>
-                  <button className="b-lista-botao b-projeto" onClick={() => definirAberto(p)}>
-                    <div className="b-lista-cab">
-                      <span>
-                        <strong>{p.nome}</strong> <small className="b-fraco">{p.codigo}</small>
-                      </span>
-                      <span aria-hidden="true" className="b-fraco">
-                        ›
-                      </span>
-                    </div>
-                    <div className="b-par">
-                      <span>
-                        <small>Faturado</small>
-                        <b className="b-num">{moeda(p.faturado)}</b>
-                      </span>
-                      <span>
-                        <small>Gasto</small>
-                        <b className="b-num">{moeda(p.gasto)}</b>
-                      </span>
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="v-nota">{busca ? 'Nenhum projeto com esse código ou nome.' : 'Nenhum projeto com gasto ou faturado.'}</p>
-          )}
-          {filtrados.length > quantos && (
-            <button className="v-botao secundario" onClick={() => definirQuantos((q) => q + PASSO)}>
-              Mostrar mais {Math.min(PASSO, filtrados.length - quantos)} de {filtrados.length - quantos}
-            </button>
-          )}
+          <div className={`p-duas${porAno.length > 1 ? '' : ' sozinho'}`}>
+            <Bloco
+              titulo="Projetos"
+              sub="Toque num projeto para ver por ano e por linha de gasto."
+              acoes={
+                <label className="b-busca p-busca">
+                  <span className="b-rotulo p-sr">Buscar projeto</span>
+                  <input
+                    type="search"
+                    value={busca}
+                    onChange={(e) => {
+                      definirBusca(e.target.value)
+                      definirQuantos(PASSO)
+                    }}
+                    placeholder="Buscar por código ou nome, ex.: 1925"
+                    enterKeyHint="search"
+                    autoComplete="off"
+                  />
+                </label>
+              }
+            >
+              {filtrados.length ? (
+                <>
+                  <div className="p-cab" aria-hidden="true">
+                    <span>Projeto</span>
+                    <span>Faturado</span>
+                    <span>Gasto</span>
+                    <span className="p-cab-barra">Gasto sobre o faturado</span>
+                    <span />
+                  </div>
+                  <ul className="p-linhas">
+                    {filtrados.slice(0, quantos).map((p) => {
+                      const sobre = gastoSobreFaturado(p.faturado, p.gasto, comparavel)
+                      return (
+                        <li key={p.codigo}>
+                          <button className="b-lista-botao b-projeto p-linha" onClick={() => definirAberto(p)}>
+                            <span className="p-nome">
+                              <strong>{p.nome}</strong> <small className="b-fraco">{p.codigo}</small>
+                            </span>
+                            <span className="p-valor b-num">
+                              <small>Faturado</small>
+                              {moeda(p.faturado)}
+                            </span>
+                            <span className="p-valor b-num">
+                              <small>Gasto</small>
+                              {moeda(p.gasto)}
+                            </span>
+                            <Medidor {...sobre.medidor} />
+                            <span className={`p-pct b-num${sobre.medidor.estouro ? ' ruim' : ''}`}>
+                              {sobre.uso === null ? '—' : pct(sobre.uso)}
+                              {sobre.medidor.estouro && <span className="p-sr"> gasto acima do faturado</span>}
+                            </span>
+                            <span aria-hidden="true" className="b-fraco p-seta">
+                              ›
+                            </span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </>
+              ) : (
+                <p className="v-nota">{busca ? 'Nenhum projeto com esse código ou nome.' : 'Nenhum projeto com gasto ou faturado.'}</p>
+              )}
+              {filtrados.length > quantos && (
+                <button className="v-botao secundario p-mais" onClick={() => definirQuantos((q) => q + PASSO)}>
+                  Mostrar mais {Math.min(PASSO, filtrados.length - quantos)} de {filtrados.length - quantos}
+                </button>
+              )}
+            </Bloco>
+            {porAno.length > 1 && (
+              <Bloco titulo="Por ano" sub="Gasto de todos os projetos contra o faturado de cada ano.">
+                <PorAno anos={porAno} />
+              </Bloco>
+            )}
+          </div>
           {num(t.faturado_sem_projeto) ? (
             <p className="v-nota">{moeda(t.faturado_sem_projeto)} faturado em notas sem projeto não entra em nenhum projeto.</p>
           ) : null}
@@ -224,7 +317,7 @@ export function TelaProjetos({ empresaInicial, abrir }: { empresaInicial?: strin
         </>
       )}
       {exibido && (
-        <DetalheDoProjeto
+        <DetalheDoProjeto comparavel={comparavel}
           p={exibido}
           aoFechar={() => {
             definirAberto(null)

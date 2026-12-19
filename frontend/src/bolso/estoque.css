@@ -1,0 +1,805 @@
+/* Estoque, chegadas e pedidos de venda (Estoque.tsx). Prefixo e-. Segue docs/ux/GUIA.md: estado sempre com palavra
+   (marcador de cor + nome), nunca texto verde; lista em dois níveis no celular e tabela compacta no computador. */
+
+/* ---------- cores dos estados (marcador, barra e legenda usam a mesma) ---------- */
+:is(.e-estado, .e-comp i, .e-semanas i, .e-grupo-nome).verde {
+  --e-cor: var(--c-meta);
+}
+
+:is(.e-estado, .e-comp i, .e-semanas i, .e-grupo-nome).azul {
+  --e-cor: var(--c-real);
+}
+
+:is(.e-estado, .e-comp i, .e-semanas i, .e-grupo-nome).azul-claro {
+  --e-cor: var(--c-real-claro);
+}
+
+:is(.e-estado, .e-comp i, .e-semanas i, .e-grupo-nome).vermelho {
+  --e-cor: var(--erro);
+}
+
+:is(.e-estado, .e-comp i, .e-semanas i, .e-grupo-nome).ambar {
+  --e-cor: #d9a400;
+}
+
+:is(.e-estado, .e-comp i, .e-semanas i, .e-grupo-nome).escuro {
+  --e-cor: var(--texto);
+}
+
+:is(.e-estado, .e-comp i, .e-semanas i, .e-grupo-nome).cinza {
+  --e-cor: var(--borda-forte);
+}
+
+:is(.e-estado, .e-comp i, .e-semanas i, .e-grupo-nome).vazio {
+  --e-cor: transparent;
+}
+
+.e-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--texto);
+}
+
+.e-estado > i,
+.e-grupo-nome > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--e-cor);
+}
+
+.e-estado.vazio > i {
+  box-shadow: inset 0 0 0 1.5px var(--suave);
+}
+
+.e-estado.vermelho {
+  color: var(--erro);
+  font-weight: 500;
+}
+
+.e-estado.ambar {
+  color: var(--alerta-texto);
+}
+
+/* ---------- controles do topo: busca, unidade e troca numa faixa só no computador ---------- */
+.e-controles {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.e-faixa {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 4px;
+}
+
+.e-faixa h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 500;
+  color: var(--texto);
+}
+
+@media (min-width: 761px) {
+  .e-controles {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+  }
+
+  .e-controles .b-campo {
+    flex: 1 1 300px;
+    width: auto;
+    max-width: 460px;
+  }
+}
+
+/* ---------- principal + lateral: no computador a lista fica à esquerda e os resumos à direita ---------- */
+.e-lado,
+.e-pilha,
+.e-pedido {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.e-lado > *,
+.e-pilha > * {
+  min-width: 0;
+}
+
+.e-pedido + .e-pedido {
+  margin-top: 12px;
+}
+
+@media (min-width: 1101px) {
+  .e-lado {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+
+  .e-lado > .e-principal {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .e-lado > .e-lateral {
+    grid-column: 2;
+  }
+
+  .e-lado:not(:has(> .e-lateral)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- cabeçalho do produto e do pedido ---------- */
+.e-cabeca {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.e-cabeca code {
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--suave);
+  overflow-wrap: anywhere;
+}
+
+.e-cabeca h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--texto);
+}
+
+.e-cabeca a,
+.e-cabeca span {
+  font-size: 0.85rem;
+  color: var(--suave);
+}
+
+.e-cabeca a {
+  justify-self: start;
+  color: var(--azul-link);
+}
+
+/* número herói + três: no celular o herói ocupa a linha e os três ficam lado a lado */
+@media (max-width: 819px) {
+  .b-kpis.e-kpis-heroi {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .b-kpis.e-kpis-heroi > .b-kpi:not(.heroi) {
+    padding: 12px 10px;
+  }
+
+  .b-kpis.e-kpis-heroi > .b-kpi:not(.heroi) b {
+    font-size: 1.25rem;
+  }
+
+  .b-kpis.e-kpis-heroi > .b-kpi:not(.heroi) .b-kpi-nota {
+    font-size: 0.74rem;
+  }
+}
+
+/* ---------- composição numa barra só, com legenda e números ---------- */
+.e-comp {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.e-comp-barra {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+}
+
+.e-comp-barra > i {
+  display: block;
+  flex-basis: 0;
+  min-width: 6px;
+  border-radius: 3px;
+  background: var(--e-cor);
+}
+
+.e-comp-barra > i.cinza,
+.e-comp-legenda i.cinza {
+  box-shadow: inset 0 0 0 1px var(--suave);
+}
+
+.e-comp-legenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 0.85rem;
+}
+
+.e-comp-legenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.e-comp-legenda i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--e-cor);
+}
+
+.e-comp-legenda b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.e-comp-legenda li.zero,
+.e-comp-legenda li.zero b {
+  color: var(--suave);
+  font-weight: 400;
+}
+
+.e-comp + .e-larga,
+.e-comp + .e-subtitulo {
+  margin-top: 16px;
+}
+
+/* ---------- o que chega por semana: uma linha por semana, barra do tamanho do número de itens ---------- */
+.e-semanas-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 8px;
+  font-size: 0.78rem;
+  color: var(--suave);
+}
+
+.e-semanas-legenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.e-semanas-legenda i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--e-cor);
+}
+
+.e-semanas ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.e-semanas button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 8.6em minmax(0, 1fr) 2.4em;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.e-semanas button:hover,
+.e-semanas button:focus-visible {
+  background: var(--linha-suave);
+}
+
+.e-semana-nome {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.e-semanas button.atrasado .e-semana-nome,
+.e-semanas button.atrasado .e-semana-n {
+  color: var(--erro);
+  font-weight: 500;
+}
+
+.e-semana-trilho {
+  display: block;
+  min-width: 0;
+}
+
+.e-semana-barra {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  min-width: 6px;
+}
+
+.e-semana-barra > i {
+  display: block;
+  flex-basis: 0;
+  min-width: 3px;
+  border-radius: 3px;
+  background: var(--e-cor);
+}
+
+.e-semana-n {
+  text-align: right;
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- listas em linhas (dentro de um bloco, sem caixa própria) ---------- */
+ul.e-linhas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+
+ul.e-linhas > li + li {
+  border-top: 1px solid var(--linha-suave);
+}
+
+/* uma linha: no celular (e nos blocos estreitos) dois níveis */
+.b-chegada.e-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'cod cod qtd'
+    'quem estado data';
+  align-items: baseline;
+  gap: 2px 10px;
+  min-height: 52px;
+  padding: 8px 0;
+  font-size: 0.9rem;
+}
+
+.e-do-produto .b-chegada.e-linha {
+  grid-template-areas:
+    'cod cod qtd'
+    'quem estado estado';
+}
+
+button.b-chegada.e-linha:hover,
+button.b-chegada.e-linha:focus-visible {
+  background: var(--linha-suave);
+}
+
+.e-c-cod {
+  grid-area: cod;
+  min-width: 0;
+}
+
+.e-c-cod code,
+.e-pedido-linha code,
+.e-achado code {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.e-c-cod b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.e-c-quem {
+  grid-area: quem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+.e-c-pc {
+  grid-area: pc;
+  display: none;
+  white-space: nowrap;
+  color: var(--suave);
+}
+
+.e-c-estado {
+  grid-area: estado;
+  font-size: 0.8rem;
+  justify-self: end;
+}
+
+.e-c-qtd {
+  grid-area: qtd;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.e-c-data {
+  grid-area: data;
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.e-cab {
+  display: none;
+}
+
+/* no computador, dentro de .e-larga, as mesmas células viram colunas */
+@media (min-width: 761px) {
+  .e-larga {
+    --e-colunas: minmax(0, 1.25fr) minmax(0, 1.3fr) 5.2em 8.6em 3.6em 5em;
+    --e-areas: 'cod quem pc estado qtd data';
+  }
+
+  .e-larga.e-do-produto {
+    --e-colunas: 5.5em minmax(0, 1.6fr) 6em 8.6em 4em;
+    --e-areas: 'cod quem pc estado qtd';
+  }
+
+  .e-larga.e-itens {
+    --e-colunas: minmax(8em, 1fr) minmax(0, 2fr) 12em 4em 5.5em;
+    --e-areas: 'cod quem estado qtd data';
+  }
+
+  .e-larga .e-cab,
+  .e-larga .b-chegada.e-linha {
+    display: grid;
+    grid-template-columns: var(--e-colunas);
+    grid-template-areas: var(--e-areas);
+    align-items: center;
+    gap: 0 12px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .e-larga .b-chegada.e-linha {
+    min-height: 40px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-radius: 6px;
+  }
+
+  .e-larga .e-cab {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    border-radius: 8px;
+    background: var(--cabecalho-tabela);
+  }
+
+  .e-larga .e-cab > span {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--suave);
+    white-space: nowrap;
+  }
+
+  .e-larga .e-c-pc {
+    display: block;
+  }
+
+  .e-larga .e-so-celular {
+    display: none;
+  }
+
+  .e-larga .e-c-quem,
+  .e-larga .e-c-estado,
+  .e-larga .e-c-data {
+    font-size: 0.9rem;
+  }
+
+  .e-larga .b-chegada.e-linha .e-c-quem,
+  .e-larga .b-chegada.e-linha .e-c-data {
+    color: var(--texto);
+  }
+
+  .e-larga .e-c-estado {
+    justify-self: start;
+  }
+
+  .e-larga .e-grupo h3 {
+    padding-left: 10px;
+  }
+}
+
+/* grupo da lista (uma semana, os atrasados): título em frase normal com o total */
+.e-grupo {
+  scroll-margin-top: 84px;
+}
+
+.e-grupo h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 16px 0 2px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.e-grupo:first-of-type h3 {
+  margin-top: 10px;
+}
+
+.e-grupo h3 small {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+.e-grupo h3.atrasado {
+  color: var(--erro);
+}
+
+.e-ver-mais {
+  min-height: var(--alvo);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--azul-link);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.e-larga .e-ver-mais {
+  margin-left: 10px;
+}
+
+.e-vazio {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--suave);
+}
+
+.e-ajuda {
+  margin-top: 12px;
+  font-size: 0.82rem;
+  color: var(--suave);
+}
+
+.e-ajuda summary {
+  display: inline-block;
+  padding: 4px 0;
+  color: var(--azul-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.e-ajuda summary::-webkit-details-marker {
+  display: none;
+}
+
+.e-ajuda p {
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+
+/* ---------- produto: disponível por base ---------- */
+.e-subtitulo {
+  margin: 16px 0 4px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--suave);
+}
+
+.e-bases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.e-bases li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(60px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 6px 0;
+  font-size: 0.9rem;
+}
+
+.e-bases li + li {
+  border-top: 1px solid var(--linha-suave);
+}
+
+.e-base-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.e-base-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.e-base-num b {
+  display: block;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.e-base-num small {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--suave);
+}
+
+/* ---------- pedidos de venda ---------- */
+.e-grupos {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+.e-grupos > * {
+  min-width: 0;
+}
+
+@media (min-width: 1101px) {
+  .e-grupos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .e-grupos:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.e-grupo-nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.e-grupo-nome > i {
+  width: 10px;
+  height: 10px;
+}
+
+.e-grupo-nome.vermelho {
+  color: var(--erro);
+}
+
+.b-produto.e-pedido-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-height: 52px;
+  padding: 8px 0;
+  font-size: 0.9rem;
+}
+
+.b-produto.e-pedido-linha:hover,
+.b-produto.e-achado:hover {
+  background: var(--linha-suave);
+}
+
+.e-pedido-linha .e-estado {
+  font-size: 0.8rem;
+  justify-self: end;
+}
+
+.e-pedido-cliente {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+.e-pedido-quando {
+  text-align: right;
+  font-size: 0.8rem;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  /* no celular o "quando fica pronto" pode ser uma frase: vai para a linha de baixo */
+  .e-pedido-cliente,
+  .e-pedido-quando {
+    grid-column: 1 / -1;
+    text-align: left;
+    white-space: normal;
+  }
+}
+
+/* ---------- resultado da busca ---------- */
+.b-produto.e-achado {
+  padding: 8px 0;
+  min-height: 52px;
+}
+
+.e-achado-txt {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.e-achado-txt small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+.e-achado-txt small.e-achado-chega {
+  color: var(--texto);
+}
+
+.e-achado-qtd {
+  text-align: right;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.e-achado-qtd small {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 400;
+  color: var(--suave);
+}
+
+.e-achado-qtd.zero {
+  color: var(--suave);
+}
+
+@media (min-width: 1101px) {
+  /* resultados em duas colunas no computador: sem linha comprida com um vazio no meio */
+  ul.e-em-duas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+  }
+
+  ul.e-em-duas > li,
+  ul.e-em-duas > li + li {
+    border-top: 0;
+    border-bottom: 1px solid var(--linha-suave);
+  }
+}
