@@ -257,14 +257,14 @@ export function TelaProjetos({ empresaInicial, abrir }: { empresaInicial?: strin
             >
               {filtrados.length ? (
                 <>
-                  <div className="p-cab" aria-hidden="true">
+                  <div className={`p-cab${comparavel ? '' : ' sem-razao'}`} aria-hidden="true">
                     <span>Projeto</span>
                     <span>Faturado</span>
                     <span>Gasto</span>
                     <span className="p-cab-barra">Gasto sobre o faturado</span>
                     <span />
                   </div>
-                  <ul className="p-linhas">
+                  <ul className={`p-linhas${comparavel ? '' : ' sem-razao'}`}>
                     {filtrados.slice(0, quantos).map((p) => {
                       const sobre = gastoSobreFaturado(p.faturado, p.gasto, comparavel)
                       return (

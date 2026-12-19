@@ -231,6 +231,11 @@
   grid-column: 1 / -1;
 }
 
+/* sem avanço informado: no cartão empilhado a linha some; na tabela fica o "—" na coluna */
+.cm-avanco.vazio {
+  display: none;
+}
+
 .cm-medida {
   text-align: right;
 }
@@ -305,7 +310,9 @@
     clip: rect(0 0 0 0);
   }
 
-  .cm-avanco {
+  .cm-avanco,
+  .cm-avanco.vazio {
+    display: grid;
     grid-area: avanco;
     position: relative;
   }

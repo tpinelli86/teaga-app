@@ -180,7 +180,7 @@ function ListaDeProjetos({ itens, reuniao }: { itens: ProjetoNaReuniao[]; reunia
               <Divergente valor={num(p.desvio)} escala={escala} />
               <ValorDoDesvio valor={p.desvio} />
               <span className="cm-proj-medidas">
-                <span className="cm-avanco">
+                <span className={`cm-avanco${num(p.avanco_pct) === null ? ' vazio' : ''}`}>
                   <small>Avanço</small>
                   {num(p.avanco_pct) !== null ? (
                     <>

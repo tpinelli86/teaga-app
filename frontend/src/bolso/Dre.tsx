@@ -92,6 +92,11 @@ function Indicadores({ linhas, coluna }: { linhas: Linha[]; coluna: Coluna }) {
   const ebitda: Linha | undefined = por.EBITDA
   const comBudget = coluna !== 'doze_meses'
   const tom = (l?: Linha) => (l && comBudget ? tomDoDesvio(l) : undefined)
+  // margem: mais pontos que o budget é bom (a cor segue os pontos, não o valor em R$)
+  const tomDaMargem = (l?: Linha): Tom => {
+    const d = l && comBudget ? num(l.pontos_percentuais) : null
+    return d ? (d > 0 ? 'bom' : 'ruim') : undefined
+  }
   // valor: "14,2% abaixo do budget de R$ 1,76 mi"
   const nota = (l?: Linha) => {
     if (!comBudget || !l) return undefined
@@ -108,8 +113,8 @@ function Indicadores({ linhas, coluna }: { linhas: Linha[]; coluna: Coluna }) {
     <div className="b-kpis">
       <Kpi heroi rotulo="EBITDA" valor={moeda(ebitda?.real)} nota={nota(ebitda)} tom={tom(ebitda)} medidor={comBudget ? medidorContraOBudget(ebitda) : undefined} />
       <Kpi rotulo="Receita líquida" valor={moeda(rol?.real)} nota={nota(rol)} tom={tom(rol)} medidor={comBudget ? medidorContraOBudget(rol) : undefined} />
-      <Kpi rotulo="Margem bruta" valor={pct(bruto?.pct_real)} nota={notaPp(bruto)} tom={tom(bruto)} />
-      <Kpi rotulo="Margem EBITDA" valor={pct(ebitda?.pct_real)} nota={notaPp(ebitda)} tom={tom(ebitda)} />
+      <Kpi rotulo="Margem bruta" valor={pct(bruto?.pct_real)} nota={notaPp(bruto)} tom={tomDaMargem(bruto)} />
+      <Kpi rotulo="Margem EBITDA" valor={pct(ebitda?.pct_real)} nota={notaPp(ebitda)} tom={tomDaMargem(ebitda)} />
     </div>
   )
 }

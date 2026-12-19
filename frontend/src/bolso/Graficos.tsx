@@ -29,12 +29,14 @@ type Props = {
   semTabela?: boolean
 }
 
-// 0, 1, 2, 2,5, 5 × 10^n: eixo com números redondos
+// Topo do eixo = 4 passos redondos (passo 1, 2, 2,5, 3, 4, 5, 6 ou 8 × 10^n): marcas como 4 · 8 · 12 · 16 mi,
+// nunca 3,8 · 7,5 · 11 mi.
 function teto(n: number) {
   if (n <= 0) return 1
-  const p = 10 ** Math.floor(Math.log10(n))
-  for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= n) return m * p
-  return 10 * p
+  const bruto = n / 4
+  const p = 10 ** Math.floor(Math.log10(bruto))
+  for (const m of [1, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= bruto) return 4 * m * p
+  return 40 * p
 }
 
 const CLASSE: Record<Serie['tipo'], string> = { barra: 'real', marca: 'meta', ponto: 'previsao' }

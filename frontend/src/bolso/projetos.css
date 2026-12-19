@@ -190,3 +190,18 @@
     grid-area: barra;
   }
 }
+
+/* gasto e faturado contados desde anos diferentes: sem a coluna "gasto sobre o faturado" (a razão enganaria) */
+@media (min-width: 761px) {
+  .p-cab.sem-razao,
+  .p-linhas.sem-razao .p-linha {
+    grid-template-columns: minmax(0, 1fr) 6.4em 6.4em 10px;
+  }
+}
+
+.p-cab.sem-razao .p-cab-barra,
+.p-cab.sem-razao .p-cab-barra + span,
+.p-linhas.sem-razao .g-medidor,
+.p-linhas.sem-razao .p-pct {
+  display: none;
+}
