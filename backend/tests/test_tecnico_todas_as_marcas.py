@@ -97,7 +97,7 @@ def test_consulta_traz_a_internet_nas_fontes_e_diz_que_a_festo_ainda_responde():
             _resp([NS(type="text", text="A Festo ainda responde.", citations=None)], "end_turn"),
         ]
     )
-    chat.PRAZO, antes = 30, chat.PRAZO  # sem espera
+    chat.PRAZO, antes = chat.FOLGA, chat.PRAZO  # sem espera
     try:
         r = chat.responder([{"papel": "usuario", "texto": "Equivalente?"}], "", cliente, False, "B&S")
     finally:
@@ -106,6 +106,7 @@ def test_consulta_traz_a_internet_nas_fontes_e_diz_que_a_festo_ainda_responde():
     assert PerguntaFesto.objects.get().sistema == "B&S"
     nomes = [f["name"] for f in cliente.pedidos[0]["tools"]]
     assert {"web_search", "web_fetch", "perguntar_festo"} <= set(nomes)
+    assert cliente.pedidos[-1]["messages"][2]["content"][-1]["text"] == chat.ESCREVA
     assert cliente.pedidos[-1]["tool_choice"] == {"type": "none"}  # no fim do prazo, só escreve
 
 
@@ -120,3 +121,37 @@ def test_consulta_aceita_qualquer_marca_do_acervo(monkeypatch):
     corpo = {"pergunta": "x", "marca": "murr"}
     r = Client().post("/api/assistente/consulta-tecnica/", corpo, content_type="application/json", **VENDAS)
     assert r.json()["pendente"] is True and "Murrelektronik" in visto[0][0] and visto[0][1] == "Vendas"
+
+
+def _festo_ja_respondeu():
+    _ligar()
+    fontes = [{"titulo": "DNC-100-500-PPV-A"}, {"titulo": "DSBC-32-100-PPVA-N3"}]
+    agora = timezone.now()
+    PerguntaFesto.objects.create(
+        texto=CARACTERISTICAS,
+        situacao="respondida",
+        resposta="É o DSBC-32-100-PPVA-N3.",
+        fontes=fontes,
+        respondida_em=agora,
+    )
+    return _resp(
+        [NS(type="tool_use", id="t1", name="perguntar_festo", input={"pergunta": CARACTERISTICAS})], "tool_use"
+    )
+
+
+def _perguntar(*respostas):
+    cliente = _ClienteFalso(respostas)
+    return chat.responder([{"papel": "usuario", "texto": "Equivalente?"}], "", cliente, False, "B&S"), cliente
+
+
+def test_sem_texto_o_tecnico_insiste_uma_vez_e_mostra_so_a_ficha_citada():
+    mudo = _resp([NS(type="thinking", thinking="", signature="x")], "end_turn")
+    fala = _resp([NS(type="text", text="Use o DSBC-32-100-PPVA-N3.", citations=None)], "end_turn")
+    r, cliente = _perguntar(_festo_ja_respondeu(), mudo, fala)
+    assert r["resposta"].startswith("Use o DSBC") and len(cliente.pedidos) == 3
+    assert [c["titulo"] for c in r["consultados"]] == ["DSBC-32-100-PPVA-N3"]
+
+
+def test_mudo_ate_o_fim_a_pessoa_recebe_o_que_a_festo_disse():
+    r, _ = _perguntar(_festo_ja_respondeu(), _resp([], "end_turn"), _resp([], "end_turn"))
+    assert "É o DSBC-32-100-PPVA-N3." in r["resposta"]

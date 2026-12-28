@@ -6,6 +6,7 @@ gravado: nem no Omie, nem no financeiro, nem aqui (a conversa vive no aparelho d
 """
 
 import json
+import logging
 import time
 import urllib.error
 import urllib.parse
@@ -21,8 +22,9 @@ from . import busca, festo, marcas
 MAX_VOLTAS = 10  # chamadas ao modelo por pergunta (cada busca ou leitura é uma volta)
 MAX_TOKENS = 16000
 TEMPO_FINANCEIRO = 60
-PRAZO = 95  # segundos por pergunta: quem chama desiste em 115 a 120, e o servidor corta em 120
-FOLGA = 30  # o que a última volta do modelo precisa para escrever a resposta
+log = logging.getLogger(__name__)
+PRAZO = 98  # segundos por pergunta: quem chama desiste em 115 a 120, e o servidor corta em 120
+FOLGA = 24  # o que a última volta do modelo precisa para escrever a resposta
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 SISTEMA = """\
@@ -48,7 +50,8 @@ Regras:
   custo ou cliente.
 - Festo: o acervo tem poucos catálogos. Para o resto, use perguntar_festo, uma pergunta completa por vez. O assistente da
   Festo recusa referência de outra marca: mande só as características, sem citar marca nem código do concorrente, e sem nome
-  de cliente. Peça sempre a linha atual: ele às vezes indica uma série antiga (já indicou DNC onde o acervo tem DSBC).
+  de cliente. O tempo é curto:
+  se o acervo já permitir montar o código da Festo, peça a confirmação dele e a ficha já na primeira pergunta. Peça sempre a linha atual: ele às vezes indica uma série antiga (já indicou DNC onde o acervo tem DSBC).
   Confira o código no acervo e, se divergirem, mostre os dois e diga o que confirmar. Se a situação vier "pendente", responda com o que já levantou e diga para perguntar de novo em um minuto. Se
   vier "fora", diga o aviso e responda com o que tiver.
 - Os documentos são de uso interno da Autho.
@@ -157,6 +160,36 @@ def _acervo():
     return "\n\n".join(partes)
 
 
+ESCREVA = (
+    "O tempo desta consulta acabou. Escreva agora a resposta final para a pessoa, só com o que você já levantou: o que "
+    "achou, o que confere, o que não confere e o que falta confirmar. Não use mais ferramentas."
+)
+
+
+def _pedir_o_texto(mensagens):
+    """Sem este aviso, o modelo que ainda queria consultar termina sem escrever nada (visto no ar em 27/12/2026)."""
+    aviso = {"type": "text", "text": ESCREVA}
+    if mensagens[-1]["role"] == "user" and isinstance(mensagens[-1]["content"], list):
+        mensagens[-1]["content"].append(aviso)
+    else:
+        mensagens.append({"role": "user", "content": [aviso]})
+
+
+def _so_com_a_festo(respostas, pendente):
+    """O modelo não escreveu: a pessoa recebe o que a Festo disse, sem comparação."""
+    texto = "Não consegui montar uma resposta."
+    if respostas:
+        texto = "Não consegui montar a comparação. O assistente da Festo respondeu:\n\n" + "\n\n".join(respostas)
+    return texto + ("\n\nA Festo ainda está respondendo: pergunte de novo em um minuto." if pendente else "")
+
+
+def _fontes_usadas(consultados, texto):
+    """A Festo devolve várias fichas por pergunta: ficam as citadas na resposta e, sem nenhuma, só a primeira."""
+    dela = [c for c in consultados if c["marca"] == "festo" and c["documento_id"] is None]
+    ficam = [c for c in dela if c["titulo"].lower() in texto.lower()] or dela[:1]
+    return [c for c in consultados if c not in dela or c in ficam]
+
+
 def _da_internet(conteudo, consultados):
     """As páginas da internet que o modelo abriu ou citou: entram nas fontes, com o endereço."""
     vistos = {c.get("url") for c in consultados}
@@ -260,8 +293,12 @@ def responder(conversa, token, cliente=None, com_estoque=True, sistema=""):
     mensagens = [{"role": "user" if m["papel"] == "usuario" else "assistant", "content": m["texto"]} for m in conversa]
     consultados, uso, pendente = [], {"entrada": 0, "saida": 0, "cache": 0}, False
     fim, acervo = time.monotonic() + PRAZO, _acervo()
+    da_festo, avisado, insistiu = [], False, False
     for _volta in range(MAX_VOLTAS):
-        acabou = time.monotonic() > fim - FOLGA or _volta == MAX_VOLTAS - 1  # hora de escrever com o que já tem
+        acabou = time.monotonic() > fim - FOLGA or _volta >= MAX_VOLTAS - 2  # hora de escrever
+        if acabou and not avisado and mensagens[-1]["role"] == "user" and _volta:
+            _pedir_o_texto(mensagens)
+            avisado = True
         try:
             resposta = cliente.beta.messages.create(
                 model=settings.ASSISTENTE_MODELO,
@@ -290,10 +327,13 @@ def responder(conversa, token, cliente=None, com_estoque=True, sistema=""):
         uso["cache"] += resposta.usage.cache_read_input_tokens or 0
 
         _da_internet(resposta.content, consultados)
+        if fora := [b.name for b in resposta.content if b.type == "server_tool_use"]:
+            log.warning("Técnico pesquisou na internet: %s", ", ".join(fora))  # só o nome da ferramenta, nunca a busca
         if resposta.stop_reason == "refusal":
             recusa = "Não posso responder a essa pergunta."
             return {"resposta": recusa, "consultados": consultados, "uso": uso, "pendente": False}
-        mensagens.append({"role": "assistant", "content": resposta.content})
+        if resposta.content:
+            mensagens.append({"role": "assistant", "content": resposta.content})
         pedidos = [b for b in resposta.content if b.type == "tool_use"]
         if resposta.stop_reason == "tool_use" and pedidos:
             resultados = []
@@ -302,6 +342,8 @@ def responder(conversa, token, cliente=None, com_estoque=True, sistema=""):
                 saida = executar(b.name, b.input, token, consultados, com_estoque, espera, sistema)
                 if b.name == "perguntar_festo":
                     pendente = saida.get("situacao") == "pendente"
+                    if saida.get("situacao") == "respondida":
+                        da_festo.append(saida["resposta"])
                 resultados.append(
                     {"type": "tool_result", "tool_use_id": b.id, "content": json.dumps(saida, ensure_ascii=False)}
                 )
@@ -312,8 +354,15 @@ def responder(conversa, token, cliente=None, com_estoque=True, sistema=""):
         texto = "\n\n".join(b.text for b in resposta.content if b.type == "text").strip()
         if resposta.stop_reason == "max_tokens":
             texto += "\n\n(A resposta foi cortada por ser longa demais. Peça a continuação.)"
-        texto = texto or "Não consegui montar uma resposta."
-        return {"resposta": texto, "consultados": consultados, "uso": uso, "pendente": pendente}
+        if not texto and not insistiu and time.monotonic() < fim - 5:
+            insistiu = avisado = True
+            _pedir_o_texto(mensagens)
+            continue
+        if not texto:
+            log.warning("Técnico sem texto: parada %s", resposta.stop_reason)
+            texto = _so_com_a_festo(da_festo, pendente)
+        fontes = _fontes_usadas(consultados, texto)
+        return {"resposta": texto, "consultados": fontes, "uso": uso, "pendente": pendente}
     return {
         "resposta": "A pergunta pediu buscas demais. Tente ser mais específico (código do produto, série, assunto).",
         "consultados": consultados,
