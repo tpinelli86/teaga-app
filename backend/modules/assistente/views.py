@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 
 from modules.bolso.views import TOKEN, _contexto_ssl
 
-from . import chat
+from . import chat, festo, marcas
 
 log = logging.getLogger(__name__)
 MAX_MENSAGENS = 30
@@ -99,7 +99,6 @@ def perguntar(request):
     return resposta
 
 
-MARCAS = ("lenze", "omron")
 MAX_LICOES, MAX_LICAO = 10, 1500
 DA_BES = (
     "(Quem pergunta é o sistema da B&S, empresa do Grupo que projeta e monta máquinas, em nome da engenharia: responda "
@@ -150,7 +149,7 @@ def consulta_tecnica(request):
     pergunta, contexto, marca = corpo.get("pergunta"), corpo.get("contexto") or "", corpo.get("marca")
     if not isinstance(pergunta, str) or not pergunta.strip() or len(pergunta) > MAX_TEXTO:
         return _erro("Pergunta inválida.", 400)
-    if not isinstance(contexto, str) or len(contexto) > MAX_TEXTO or marca not in (None, *MARCAS):
+    if not isinstance(contexto, str) or len(contexto) > MAX_TEXTO or not (marca is None or marcas.valida(marca)):
         return _erro("Pergunta inválida.", 400)
     licoes = _licoes(corpo.get("licoes"))
     if licoes is None:
@@ -159,7 +158,7 @@ def consulta_tecnica(request):
     if contexto.strip():
         texto = f"O que já se sabe na conversa: {contexto.strip()}\n\nPergunta: {texto}"
     if marca:
-        texto += f"\n\n(Procure nos documentos da {marca.capitalize()}.)"
+        texto += f"\n\n(Procure primeiro nos documentos da {marcas.nome(marca)}.)"
     if licoes:
         texto += (
             "\n\n<licoes_aprovadas>\nCorreções já aprovadas por quem conhece o assunto. Siga as que servem a este caso e "
@@ -170,7 +169,7 @@ def consulta_tecnica(request):
     if sistema == "B&S":
         texto = DA_BES + texto
     try:
-        resultado = chat.responder([{"papel": "usuario", "texto": texto}], token="", com_estoque=False)
+        resultado = chat.responder([{"papel": "usuario", "texto": texto}], token="", com_estoque=False, sistema=sistema)
     except chat.ErroAssistente as e:
         return _erro(str(e), 502)
     log.info(
@@ -183,9 +182,40 @@ def consulta_tecnica(request):
     )
     fontes = [
         {"titulo": c["titulo"], "documento": c["documento_id"], "pagina": c["pagina"], "marca": c["marca"]}
+        | ({"url": c["url"]} if c.get("url") else {})
         for c in resultado["consultados"]
     ]
     uso = {"entrada": resultado["uso"]["entrada"], "saida": resultado["uso"]["saida"]}
-    resposta = JsonResponse({"resposta": resultado["resposta"], "fontes": fontes, "uso": uso})
+    resposta = JsonResponse(
+        {"resposta": resultado["resposta"], "fontes": fontes, "uso": uso, "pendente": bool(resultado.get("pendente"))}
+    )
     resposta["Cache-Control"] = "no-store"
     return resposta
+
+
+@csrf_exempt  # servidor a servidor: a extensão do Chrome fala com o Vendas, e o Vendas repassa para cá
+@require_POST
+def festo_sinal(request):
+    """A extensão da Festo deu sinal: entra o que ela respondeu, sai a próxima pergunta (no máximo uma)."""
+    if not settings.CHAVE_CONSULTA_TECNICA or _de_quem(request.headers.get("Authorization", "")) != "Vendas":
+        return _erro("Chave inválida.", 401)
+    try:
+        corpo = json.loads(request.body or b"{}")
+        respostas = []
+        for r in (corpo.get("respostas") or [])[:5]:
+            respostas.append(
+                {
+                    "id": int(r["id"]),
+                    "resposta": str(r.get("resposta") or "").strip()[:20000],
+                    "erro": str(r.get("erro") or "").strip()[:300],
+                    "fontes": [
+                        {"titulo": str(f.get("titulo") or "")[:300], "tipo": str(f.get("tipo") or "")[:80]}
+                        for f in (r.get("fontes") or [])[:20]
+                        if isinstance(f, dict) and f.get("titulo")
+                    ],
+                }
+            )
+        perguntas = festo.sinal(corpo.get("logada") is not False, str(corpo.get("versao") or ""), respostas)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return _erro("Sinal inválido.", 400)
+    return JsonResponse({"perguntas": perguntas})

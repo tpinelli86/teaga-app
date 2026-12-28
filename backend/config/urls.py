@@ -30,4 +30,5 @@ urlpatterns = [
     # Assistente técnico (com login Microsoft): documentos dos fabricantes e estoque, pela API da Anthropic.
     path("api/assistente/perguntar/", assistente.perguntar, name="assistente-perguntar"),
     path("api/assistente/consulta-tecnica/", assistente.consulta_tecnica, name="assistente-consulta-tecnica"),
+    path("api/assistente/festo/", assistente.festo_sinal, name="assistente-festo"),
 ]

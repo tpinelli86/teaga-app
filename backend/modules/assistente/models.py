@@ -3,7 +3,8 @@
 Origem (decisões do Thomaz, dez/2026): o repositório é o Google Drive dele, pasta "Assistente Tecnico".
 - Lenze: base de conhecimento da Lenze Brasil para parceiros (copiada pelo scripts/copiar_lenze_akb.py);
 - Omron: o compartilhamento que a Omron fez para a B&S no Showpad (scripts/copiar_omron_showpad.py);
-- Festo: não guarda documentos; a Festo responde pelo assistente dela (scripts/perguntar_festo.py).
+- Festo: poucos catálogos; o resto a Festo responde pelo assistente dela, pela extensão do Chrome (festo.py);
+- as outras marcas (27/12/2026): os manuais guardados na tela Marcas da B&S (scripts/manuais_para_o_tecnico.py de lá).
 
 O texto é extraído fora do servidor (scripts/extrair_documentos.py) e entra pelo comando importar_documentos. Só
 quem entrou com a conta da empresa consulta (nada disto vai para o portfólio aberto). Nenhum preço, custo ou cliente.
@@ -13,15 +14,11 @@ from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 
-
-class Marca(models.TextChoices):
-    LENZE = "lenze", "Lenze"
-    OMRON = "omron", "Omron"
-    FESTO = "festo", "Festo"
+from .marcas import nome
 
 
 class Documento(models.Model):
-    marca = models.CharField(max_length=20, choices=Marca.choices)
+    marca = models.CharField(max_length=20, help_text="Apelido da marca (marcas.py).")
     caminho = models.CharField(
         max_length=500, help_text="Caminho do arquivo dentro da pasta da marca no Drive (identifica o documento)."
     )
@@ -42,7 +39,7 @@ class Documento(models.Model):
         ordering = ["marca", "titulo"]
 
     def __str__(self):
-        return f"{self.get_marca_display()}: {self.titulo}"
+        return f"{nome(self.marca)}: {self.titulo}"
 
 
 class Pagina(models.Model):
@@ -58,3 +55,44 @@ class Pagina(models.Model):
 
     def __str__(self):
         return f"{self.documento.titulo}, p. {self.numero}"
+
+
+class PerguntaFesto(models.Model):
+    """Uma pergunta ao assistente da Festo, feita pela extensão do Chrome. Sem nome de cliente, pessoa ou projeto."""
+
+    texto = models.TextField()
+    sistema = models.CharField(max_length=20, blank=True, help_text="Quem pediu: Vendas ou B&S.")
+    situacao = models.CharField(
+        max_length=12,
+        default="pendente",
+        choices=[
+            ("pendente", "Na fila"),
+            ("entregue", "Com a extensão"),
+            ("respondida", "Respondida"),
+            ("falha", "Falha"),
+        ],
+    )
+    resposta = models.TextField(blank=True)
+    fontes = models.JSONField(default=list, blank=True)
+    erro = models.CharField(max_length=300, blank=True)
+    pedida_em = models.DateTimeField(auto_now_add=True)
+    entregue_em = models.DateTimeField(null=True, blank=True)
+    respondida_em = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+        indexes = [models.Index(fields=["situacao", "pedida_em"], name="festo_fila")]
+
+    def __str__(self):
+        return self.texto[:80]
+
+
+class SinalFesto(models.Model):
+    """O último sinal da extensão (uma linha só)."""
+
+    visto_em = models.DateTimeField()
+    logada = models.BooleanField(default=False)
+    versao = models.CharField(max_length=20, blank=True)
+
+    def __str__(self):
+        return f"{self.visto_em:%d/%m %H:%M}"
