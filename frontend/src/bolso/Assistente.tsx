@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Aviso, Carregando, RASCUNHO_DO_ASSISTENTE as RASCUNHO } from './Comum'
+import { CorrigirResposta, EnviarAoCliente, type Envio } from './AssistenteExtras'
 import { tokenAtual, useSessao } from './sessao'
 import './assistente.css'
 
@@ -8,9 +9,10 @@ import './assistente.css'
 // grava no Omie, pede a confirmação em dois passos. Este app só repassa (servidor do app → Vendas, com o token da
 // pessoa e X-Canal: app) e não guarda nada.
 
-type Acao = { tipo: 'abrir_cotacao' | 'pdf_pedido' | string; id: number | string; rotulo: string }
+type Acao = { tipo: 'abrir_cotacao' | 'pdf_pedido' | string; id: number | string; rotulo: string } & Partial<Envio>
 type Resposta = {
   conversa: number
+  mensagem?: number
   texto: string
   acoes?: Acao[]
   interrompida?: boolean
@@ -19,14 +21,14 @@ type Resposta = {
 }
 type Estado = { ligado: boolean; so_tecnico?: boolean }
 type ConversaAnterior = { id: number; criada_em: string; canal?: string; primeira: string }
-type Linha = { papel: 'usuario' | 'agente'; texto: string; arquivo?: string; acoes?: Acao[]; erro?: boolean; canal?: string }
+type Linha = { id?: number; papel: 'usuario' | 'agente'; texto: string; arquivo?: string; acoes?: Acao[]; erro?: boolean; canal?: string }
 
 const CANAL: Record<string, string> = { app: 'app', whatsapp: 'WhatsApp', tela: 'Vendas' }
 
 const EXEMPLOS = [
   'Qual o preço e o mínimo do DSBC-32-100-PPVA-N3 para um cliente de SP?',
   'O cliente usa o SMC CP96SDB32-100. Qual o equivalente Festo e tem em estoque?',
-  'Monte a cotação deste pedido do cliente (anexe o PDF ou a foto).',
+  'Monte a cotação deste pedido do cliente (anexe o PDF ou a foto) e prepare o envio.',
 ]
 const EXEMPLOS_TECNICO = [
   'Qual o substituto do Lenze 8200 vector de 2,2 kW?',
@@ -119,6 +121,7 @@ export function TelaAssistente() {
   const [ocupado, definirOcupado] = useState(false)
   const [anteriores, definirAnteriores] = useState<ConversaAnterior[] | null>(null)
   const [listaAberta, definirListaAberta] = useState(false)
+  const [envio, definirEnvio] = useState<Acao | null>(null)
   const [aviso, definirAviso] = useState<string | null>(null)
   const fim = useRef<HTMLDivElement>(null)
   const campoArquivo = useRef<HTMLInputElement>(null)
@@ -178,7 +181,7 @@ export function TelaAssistente() {
       const r = await chamar<Resposta>('assistente/mensagens/', corpo)
       definirConversa(r.conversa)
       const doc = r.documento ? `Li o arquivo: ${r.documento.achados} de ${r.documento.total} itens com produto achado.\n\n` : ''
-      definirLinhas((l) => [...l, { papel: 'agente', texto: doc + r.texto, acoes: r.acoes, erro: !!r.interrompida }])
+      definirLinhas((l) => [...l, { id: r.mensagem, papel: 'agente', texto: doc + r.texto, acoes: r.acoes, erro: !!r.interrompida }])
       if (r.teto_atingido) definirAviso('O assistente chegou ao limite de gasto do mês. Avise a Direção.')
       if (anteriores) carregarAnteriores()
     } catch (e) {
@@ -191,12 +194,12 @@ export function TelaAssistente() {
   const abrirAnterior = async (id: number) => {
     definirListaAberta(false)
     try {
-      const c = await chamar<{ id: number; mensagens: { papel: string; texto: string; canal?: string }[] }>(
+      const c = await chamar<{ id: number; mensagens: { id?: number; papel: string; texto: string; canal?: string }[] }>(
         `assistente/conversas/${id}/`,
       )
       definirConversa(c.id)
       definirLinhas(
-        c.mensagens.map((m) => ({ papel: m.papel === 'usuario' ? 'usuario' : 'agente', texto: m.texto, canal: m.canal })),
+        c.mensagens.map((m) => ({ id: m.id, papel: m.papel === 'usuario' ? 'usuario' : 'agente', texto: m.texto, canal: m.canal })),
       )
     } catch (e) {
       definirAviso((e as Error).message)
@@ -206,13 +209,16 @@ export function TelaAssistente() {
   const nova = () => {
     definirConversa(null)
     definirLinhas([])
+    definirEnvio(null)
     definirAviso(null)
     definirListaAberta(false)
     entrada.current?.focus()
   }
 
   const agir = (a: Acao) => {
-    if (a.tipo === 'pdf_pedido') {
+    if (a.tipo === 'enviar_pdf') {
+      definirEnvio(a)
+    } else if (a.tipo === 'pdf_pedido') {
       // a janela abre já no toque (senão o navegador bloqueia) e recebe o link temporário do Omie depois
       const janela = window.open('', '_blank')
       chamar<{ url: string }>(`assistente/pdf-pedido/?id=${encodeURIComponent(String(a.id))}`).then(
@@ -359,6 +365,10 @@ export function TelaAssistente() {
                       ))}
                     </div>
                   )}
+                  {envio && l.acoes?.includes(envio) && (
+                    <EnviarAoCliente id={String(envio.id)} envio={envio} fechar={() => definirEnvio(null)} />
+                  )}
+                  {l.papel === 'agente' && !!l.id && !l.erro && <CorrigirResposta key={l.id} mensagem={l.id} />}
                 </div>
               </div>
             ))}

@@ -31,5 +31,7 @@ services:
         sync: false
       - key: CHAVE_CONSULTA_TECNICA # chave que o Vendas usa para chamar a consulta técnica (a mesma lá)
         sync: false
+      - key: CHAVE_CONSULTA_TECNICA_BES # a mesma consulta para o sistema da B&S (a mesma lá); vazia, a B&S não consulta
+        sync: false
       - key: VENDAS_URL # aba Assistente: endereço público do Vendas (o app repassa com o token da pessoa)
         value: https://vendas-autho.onrender.com

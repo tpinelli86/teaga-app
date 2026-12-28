@@ -128,3 +128,34 @@ def test_vendas_fora_do_ar_e_demora(settings, monkeypatch):
 def test_sem_vendas_configurado(settings):
     settings.VENDAS_URL = ""
     assert Client().get("/api/vendas/assistente/estado/", HTTP_AUTHORIZATION=TOKEN).status_code == 503
+
+
+def test_pdf_da_cotacao_passa_como_arquivo(vendas_no_ar, monkeypatch):
+    def responde(corpo, tipo):
+        monkeypatch.setattr(vendas.urllib.request, "urlopen", lambda *a, **k: _Resposta(corpo, tipo=tipo))
+
+    url = "/api/vendas/assistente/pdf-pedido/arquivo/?id=AUTHO::1"
+    responde(b"%PDF-1.4", "application/pdf")
+    r = Client().get(url, HTTP_AUTHORIZATION=TOKEN)
+    assert r.status_code == 200 and r["Content-Type"] == "application/pdf" and r.content == b"%PDF-1.4"
+    assert Client().get(url).status_code == 401
+    # só essa rota devolve PDF, e página HTML nunca passa
+    assert Client().get("/api/vendas/assistente/estado/", HTTP_AUTHORIZATION=TOKEN).status_code == 502
+    responde(b"<html>", "text/html")
+    assert Client().get(url, HTTP_AUTHORIZATION=TOKEN).status_code == 502
+
+
+def test_correcao_vai_ao_vendas(vendas_no_ar):
+    url = "/api/vendas/assistente/corrigir/"
+    r = Client().post(url, {"mensagem": "9", "certo": " É aéreo. "}, HTTP_AUTHORIZATION=TOKEN)
+    assert r.status_code == 200
+    pedido, _ = vendas_no_ar[0]
+    assert json.loads(pedido.data) == {"mensagem": 9, "certo": "É aéreo."}
+    assert Client().get(url, HTTP_AUTHORIZATION=TOKEN).status_code == 405
+    for ruim in (
+        {"mensagem": "x", "certo": "a"},
+        {"mensagem": "9", "certo": ""},
+        {"mensagem": "9", "certo": "a" * 1201},
+    ):
+        assert Client().post(url, ruim, HTTP_AUTHORIZATION=TOKEN).status_code == 400
+    assert len(vendas_no_ar) == 1
