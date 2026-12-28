@@ -792,3 +792,58 @@ body:has(.as) .v-rodape {
     display: none;
   }
 }
+
+/* enviar ao cliente e corrigir */
+.as-envio {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 12px;
+  background: #fff;
+}
+.as-envio label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.as-envio input,
+.as-envio textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 16px;
+}
+.as-envio .as-acoes {
+  margin-top: 0;
+}
+.as-corrigida {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.as .as-corrigir {
+  min-height: var(--alvo);
+  justify-self: start;
+  margin-top: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  opacity: 0.7;
+  cursor: pointer;
+}
+.as-envio input,
+.as-envio textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  color: var(--tinta);
+}
+.as .as-envio .as-acao:not(:first-child) {
+  background: #fff;
+  border-color: var(--borda-forte);
+  color: var(--tinta);
+}

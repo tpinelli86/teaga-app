@@ -265,3 +265,31 @@ def test_sem_estoque_a_ferramenta_some_e_nao_roda(settings):
     assert "consultar_estoque" not in nomes and "buscar_documentos" in nomes
     r = chat.executar("consultar_estoque", {"codigo": "R88D"}, "", [], com_estoque=False)
     assert "erro" in r
+
+
+def test_consulta_da_bes_tem_chave_propria_e_leva_as_licoes(settings, monkeypatch):
+    settings.ASSISTENTE_LIGADO = True
+    settings.CHAVE_CONSULTA_TECNICA, settings.CHAVE_CONSULTA_TECNICA_BES = "do-vendas", "da-bes"
+    visto = []
+
+    def responder(conversa, token, cliente=None, com_estoque=True):
+        visto.append((conversa[0]["texto"], token, com_estoque))
+        return {"resposta": "ok", "consultados": [], "uso": {"entrada": 1, "saida": 1, "cache": 0}}
+
+    monkeypatch.setattr(chat, "responder", responder)
+    c, url = Client(), "/api/assistente/consulta-tecnica/"
+
+    def pedir(chave, **corpo):
+        dados = {"pergunta": "Qual o i650?", **corpo}
+        return c.post(url, dados, content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {chave}")
+
+    assert pedir("da-bes", licoes=["Conferir a furação."]).status_code == 200
+    texto, token, com_estoque = visto[-1]
+    assert "B&S" in texto and "- Conferir a furação." in texto and token == "" and com_estoque is False
+    assert pedir("do-vendas").status_code == 200
+    assert "B&S" not in visto[-1][0] and "licoes_aprovadas" not in visto[-1][0]
+    for ruim in ("texto", ["x"] * 11, [""], [1], ["x" * 1501]):
+        assert pedir("da-bes", licoes=ruim).status_code == 400
+    # vazia, a chave da B&S não abre nada
+    settings.CHAVE_CONSULTA_TECNICA_BES = ""
+    assert pedir("").status_code == 401 and pedir("da-bes").status_code == 401

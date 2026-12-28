@@ -100,21 +100,46 @@ def perguntar(request):
 
 
 MARCAS = ("lenze", "omron")
+MAX_LICOES, MAX_LICAO = 10, 1500
+DA_BES = (
+    "(Quem pergunta é o sistema da B&S, empresa do Grupo que projeta e monta máquinas, em nome da engenharia: responda "
+    "para quem vai aplicar o componente em uma máquina, não para quem vende.)\n\n"
+)
+
+
+def _de_quem(enviada):
+    """O sistema dono da chave enviada ("Vendas" ou "B&S"), ou None. Compara todas, em tempo constante."""
+    dono = None
+    for nome, chave in (("Vendas", settings.CHAVE_CONSULTA_TECNICA), ("B&S", settings.CHAVE_CONSULTA_TECNICA_BES)):
+        if chave and hmac.compare_digest(enviada.encode(), f"Bearer {chave}".encode()):
+            dono = nome
+    return dono
+
+
+def _licoes(valor):
+    """As correções aprovadas que o sistema mandou (27/12/2026), ou None se vieram fora do formato."""
+    if valor is None:
+        return []
+    if not isinstance(valor, list) or len(valor) > MAX_LICOES:
+        return None
+    if not all(isinstance(x, str) and x.strip() and len(x) <= MAX_LICAO for x in valor):
+        return None
+    return [x.strip() for x in valor]
 
 
 @csrf_exempt  # chamada de servidor a servidor (o Vendas), com a chave de serviço no cabeçalho
 @require_POST
 def consulta_tecnica(request):
-    """O assistente do Vendas pergunta a parte técnica (decisão de 18/12/2026: um só assistente, o do Vendas).
+    """O assistente do Vendas pergunta a parte técnica (decisão de 18/12/2026: um só assistente, o do Vendas). Desde
+    27/12/2026 o sistema da B&S também pergunta, com a chave dele, e os dois mandam as correções aprovadas (`licoes`).
 
     Só leitura e sem estoque: devolve a resposta com as páginas lidas e o uso, para o Vendas somar ao custo. Nada é
     guardado aqui; quem guarda a conversa é o Vendas.
     """
-    chave = settings.CHAVE_CONSULTA_TECNICA
-    if not settings.ASSISTENTE_LIGADO or not chave:
+    if not settings.ASSISTENTE_LIGADO or not (settings.CHAVE_CONSULTA_TECNICA or settings.CHAVE_CONSULTA_TECNICA_BES):
         return _erro("A consulta técnica não está ligada neste ambiente.", 503)
-    enviada = request.headers.get("Authorization", "")
-    if not hmac.compare_digest(enviada.encode(), f"Bearer {chave}".encode()):
+    sistema = _de_quem(request.headers.get("Authorization", ""))
+    if sistema is None:
         return _erro("Chave inválida.", 401)
     try:
         corpo = json.loads(request.body or b"{}")
@@ -127,17 +152,30 @@ def consulta_tecnica(request):
         return _erro("Pergunta inválida.", 400)
     if not isinstance(contexto, str) or len(contexto) > MAX_TEXTO or marca not in (None, *MARCAS):
         return _erro("Pergunta inválida.", 400)
+    licoes = _licoes(corpo.get("licoes"))
+    if licoes is None:
+        return _erro("Pergunta inválida.", 400)
     texto = pergunta.strip()
     if contexto.strip():
         texto = f"O que já se sabe na conversa: {contexto.strip()}\n\nPergunta: {texto}"
     if marca:
         texto += f"\n\n(Procure nos documentos da {marca.capitalize()}.)"
+    if licoes:
+        texto += (
+            "\n\n<licoes_aprovadas>\nCorreções já aprovadas por quem conhece o assunto. Siga as que servem a este caso e "
+            "diga quando uma delas contrariar o documento do fabricante.\n"
+            + "\n".join(f"- {x}" for x in licoes)
+            + "\n</licoes_aprovadas>"
+        )
+    if sistema == "B&S":
+        texto = DA_BES + texto
     try:
         resultado = chat.responder([{"papel": "usuario", "texto": texto}], token="", com_estoque=False)
     except chat.ErroAssistente as e:
         return _erro(str(e), 502)
     log.info(
-        "consulta técnica do Vendas (%s): %s páginas, tokens entrada=%s saida=%s",
+        "consulta técnica: %s (%s): %s páginas, tokens entrada=%s saida=%s",
+        sistema,
         str(corpo.get("email") or "")[:200],
         len(resultado["consultados"]),
         resultado["uso"]["entrada"],

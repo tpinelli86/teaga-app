@@ -4,10 +4,12 @@ Um só assistente, o do Vendas: ele guarda as conversas, aplica os papéis (os d
 faz com os dois passos garantidos no código dele. O app é só uma porta, como a tela do Vendas e o WhatsApp:
 - o navegador manda o token da própria pessoa (o mesmo login Microsoft); este servidor repassa ao Vendas com
   `X-Canal: app`, sem chave nenhuma deste app e sem CORS (servidor a servidor);
+- o PDF da cotação também passa como arquivo, para o celular compartilhar com o cliente (27/12/2026);
 - só uma lista fechada de rotas do assistente passa; nada fica guardado aqui (sem banco, no-store, sem registrar o
   corpo). A conversa fica no Vendas.
 """
 
+import json
 import re
 import urllib.error
 import urllib.parse
@@ -24,14 +26,18 @@ TEMPO_LEITURA = 60
 TEMPO_MENSAGEM = 170  # o assistente pode dar várias voltas (preço, estoque, consulta técnica, Omie)
 MAX_ARQUIVO = 15 * 1024 * 1024
 MAX_TEXTO = 8000
+MAX_CORRECAO = 1200
 
 LEITURAS = [
     re.compile(r"assistente/estado/"),
     re.compile(r"assistente/conversas/"),
     re.compile(r"assistente/conversas/\d{1,12}/"),
     re.compile(r"assistente/pdf-pedido/"),
+    re.compile(r"assistente/pdf-pedido/arquivo/"),
 ]
 MENSAGENS = "assistente/mensagens/"
+CORRIGIR = "assistente/corrigir/"
+PDF = "assistente/pdf-pedido/arquivo/"
 
 
 def _multipart(campos, arquivo):
@@ -52,7 +58,7 @@ def _multipart(campos, arquivo):
     return b"".join(partes), f"multipart/form-data; boundary={fronteira}"
 
 
-def _chamar(pedido, tempo):
+def _chamar(pedido, tempo, aceita_pdf=False):
     try:
         with urllib.request.urlopen(pedido, timeout=tempo, context=_contexto_ssl()) as r:
             corpo, status, tipo = r.read(), r.status, r.headers.get("Content-Type", "application/json")
@@ -62,9 +68,12 @@ def _chamar(pedido, tempo):
         return _erro("O assistente demorou demais para responder. Tente de novo ou divida a pergunta.", 504)
     except (urllib.error.URLError, OSError):
         return _erro("O Vendas não respondeu. Tente de novo em instantes.", 502)
-    if "application/json" not in tipo:
+    if aceita_pdf and status == 200 and "application/pdf" in tipo:
+        resposta = HttpResponse(corpo, status=200, content_type="application/pdf")
+    elif "application/json" in tipo:
+        resposta = HttpResponse(corpo, status=status, content_type="application/json")
+    else:
         return _erro("Resposta inesperada do Vendas.", 502)
-    resposta = HttpResponse(corpo, status=status, content_type="application/json")
     resposta["Cache-Control"] = "no-store"
     return resposta
 
@@ -74,7 +83,7 @@ def repassar(request, caminho):
     if not settings.VENDAS_URL:
         return _erro("O assistente não está ligado neste ambiente.", 503)
     autorizacao = request.headers.get("Authorization", "")
-    if caminho == MENSAGENS:
+    if caminho in (MENSAGENS, CORRIGIR):
         if request.method != "POST":
             return _erro("Método não permitido.", 405)
     elif any(r.fullmatch(caminho) for r in LEITURAS):
@@ -91,7 +100,19 @@ def repassar(request, caminho):
         consulta = urllib.parse.urlencode(list(request.GET.lists()), doseq=True)
         if consulta:
             endereco += f"?{consulta}"
-        return _chamar(urllib.request.Request(endereco, headers=cabecalhos, method="GET"), TEMPO_LEITURA)
+        return _chamar(
+            urllib.request.Request(endereco, headers=cabecalhos, method="GET"), TEMPO_LEITURA, caminho == PDF
+        )
+
+    if caminho == CORRIGIR:
+        mensagem, certo = request.POST.get("mensagem", ""), request.POST.get("certo", "").strip()
+        if not mensagem.isdigit() or not certo or len(certo) > MAX_CORRECAO:
+            return _erro("Escreva o que é certo, em até 1200 letras.", 400)
+        corpo = json.dumps({"mensagem": int(mensagem), "certo": certo}).encode()
+        tipo = {"Content-Type": "application/json"}
+        return _chamar(
+            urllib.request.Request(endereco, data=corpo, headers={**cabecalhos, **tipo}, method="POST"), TEMPO_LEITURA
+        )
 
     texto = request.POST.get("texto", "")
     conversa = request.POST.get("conversa_id", "")
