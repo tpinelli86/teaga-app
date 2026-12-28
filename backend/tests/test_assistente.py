@@ -232,12 +232,12 @@ def test_consulta_tecnica_do_vendas_pede_a_chave_e_nao_usa_estoque(settings, mon
     assert c.post(url, corpo, content_type="application/json", HTTP_AUTHORIZATION=TOKEN).status_code == 401
 
     chave = {"HTTP_AUTHORIZATION": "Bearer chave-do-vendas"}
-    for ruim in ({}, {"pergunta": ""}, {"pergunta": "x", "marca": "festo"}, {"pergunta": "x" * 4001}):
+    for ruim in ({}, {"pergunta": ""}, {"pergunta": "x", "marca": "../x"}, {"pergunta": "x" * 4001}):
         assert c.post(url, ruim, content_type="application/json", **chave).status_code == 400
 
     visto = {}
 
-    def responder(conversa, token, cliente=None, com_estoque=True):
+    def responder(conversa, token, cliente=None, com_estoque=True, sistema=""):
         visto.update(texto=conversa[0]["texto"], token=token, com_estoque=com_estoque)
         consultado = {"documento_id": 7, "marca": "omron", "titulo": "R88D manual", "pagina": 12}
         return {"resposta": "Use o R88M.", "consultados": [consultado], "uso": {"entrada": 10, "saida": 5, "cache": 2}}
@@ -249,6 +249,7 @@ def test_consulta_tecnica_do_vendas_pede_a_chave_e_nao_usa_estoque(settings, mon
         "resposta": "Use o R88M.",
         "fontes": [{"titulo": "R88D manual", "documento": 7, "pagina": 12, "marca": "omron"}],
         "uso": {"entrada": 10, "saida": 5},
+        "pendente": False,
     }
     assert visto["com_estoque"] is False and visto["token"] == ""
     assert "Ø32, curso 100" in visto["texto"] and "Omron" in visto["texto"]
@@ -272,7 +273,7 @@ def test_consulta_da_bes_tem_chave_propria_e_leva_as_licoes(settings, monkeypatc
     settings.CHAVE_CONSULTA_TECNICA, settings.CHAVE_CONSULTA_TECNICA_BES = "do-vendas", "da-bes"
     visto = []
 
-    def responder(conversa, token, cliente=None, com_estoque=True):
+    def responder(conversa, token, cliente=None, com_estoque=True, sistema=""):
         visto.append((conversa[0]["texto"], token, com_estoque))
         return {"resposta": "ok", "consultados": [], "uso": {"entrada": 1, "saida": 1, "cache": 0}}
 

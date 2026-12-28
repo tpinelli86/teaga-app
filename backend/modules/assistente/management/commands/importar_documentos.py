@@ -14,7 +14,8 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from modules.assistente.busca import atualizar_busca
-from modules.assistente.models import Documento, Marca, Pagina
+from modules.assistente.marcas import valida
+from modules.assistente.models import Documento, Pagina
 
 LOTE = 2000
 
@@ -40,7 +41,7 @@ class Command(BaseCommand):
         with gzip.open(arquivo, "rt", encoding="utf-8") as f:
             for numero_linha, linha in enumerate(f, 1):
                 d = json.loads(linha)
-                if d["marca"] not in Marca.values:
+                if not valida(d["marca"]):
                     raise ValueError(f"linha {numero_linha}: marca desconhecida {d['marca']!r}")
                 marcas.add(d["marca"])
                 vistos.add((d["marca"], d["caminho"]))
