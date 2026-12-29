@@ -12,7 +12,7 @@ import {
   type ResumoItem,
   type Video,
 } from './api'
-import { Abas, BotaoConta, CartaoInventario, ComLogin, NOMES_DAS_ABAS, TelaEntrar } from '../bolso/Comum'
+import { Abas, AtalhoDoAssistente, BotaoAssistente, BotaoConta, CartaoInventario, ComLogin, ComLoginDoAssistente, grupoDaTela, NOMES_DOS_GRUPOS, pedidosAParte, TelaEntrar, TrocaDoGrupo } from '../bolso/Comum'
 import { FaixaEstoque } from '../bolso/FaixaEstoque'
 import { useSessao, type Aba } from '../bolso/sessao'
 import { carregarParte } from './versao'
@@ -23,6 +23,7 @@ const TelaOrcamento = lazy(carregarParte(() => import('../bolso/Orcamento').then
 const TelaMetas = lazy(carregarParte(() => import('../bolso/Metas').then((m) => ({ default: m.TelaMetas }))))
 const TelaVendas = lazy(carregarParte(() => import('../bolso/Vendas').then((m) => ({ default: m.TelaVendas }))))
 const TelaEstoque = lazy(carregarParte(() => import('../bolso/Estoque').then((m) => ({ default: m.TelaEstoque }))))
+const TelaAssistente = lazy(carregarParte(() => import('../bolso/Assistente').then((m) => ({ default: m.TelaAssistente }))))
 const TelaComites = lazy(carregarParte(() => import('../bolso/Comites').then((m) => ({ default: m.TelaComites }))))
 const TelaInventario = lazy(carregarParte(() => import('../bolso/Inventario').then((m) => ({ default: m.TelaInventario }))))
 
@@ -51,6 +52,8 @@ type Rota =
   | { tela: 'item'; id: number }
   | { tela: 'empresa'; empresa: Empresa }
   | { tela: 'bolso'; aba: Aba; codigo?: string } // Financeiro no bolso: telas com login Microsoft
+  | { tela: 'assistente' } // aba Assistente: porta para o assistente do Vendas
+  | { tela: 'pedidos' } // pedidos de venda numa aba própria (quem não tem a visão completa); o pedido abre em #/estoque/pedido/<n>
   | { tela: 'entrar' }
 
 const ABAS_DO_BOLSO: Aba[] = ['dre', 'orcamento', 'metas', 'vendas', 'estoque', 'comites', 'inventario']
@@ -66,6 +69,8 @@ function lerRota(): Rota {
     return { tela: 'bolso', aba: partes[0] as Aba, codigo: decodeURIComponent(partes.slice(1).join('/')) }
   if (ABAS_DO_BOLSO.includes(partes[0] as Aba)) return { tela: 'bolso', aba: partes[0] as Aba }
   if (partes[0] === 'entrar') return { tela: 'entrar' }
+  if (partes[0] === 'pedidos') return { tela: 'pedidos' }
+  if (partes[0] === 'assistente') return { tela: 'assistente' }
   if (partes[0] === 'busca') {
     const p = new URLSearchParams(consulta)
     return {
@@ -85,6 +90,8 @@ function lerRota(): Rota {
 function temVolta(aba: Aba, codigo?: string) {
   if (!codigo) return false
   if (aba === 'comites') return codigo.split('/').filter(Boolean).length >= 3
+  // "projetos" sozinho é a parte Projetos do Resultado; o projeto aberto (projetos/<empresa>/<código>) tem volta
+  if (aba === 'orcamento') return codigo.split('/').filter(Boolean).length >= 3
   return true
 }
 
@@ -187,7 +194,10 @@ function Topo({ q, comBusca, voltar, titulo = 'Portfólio' }: { q: string; comBu
           <img src="/marca/teaga-horizontal-fundo-escuro.png" alt="Grupo Teagá" />
         </a>
         <span className="v-titulo">{titulo}</span>
-        <span className="b-direita">{titulo !== 'Entrar' && <BotaoConta />}</span>
+        <span className="b-direita">
+          {titulo !== 'Entrar' && titulo !== 'Assistente' && <BotaoAssistente />}
+          {titulo !== 'Entrar' && <BotaoConta />}
+        </span>
       </div>
       {comBusca && <CampoBusca q={q} />}
     </header>
@@ -1229,109 +1239,119 @@ function TelaItem({ id }: { id: number }) {
 
   return (
     <main className="v-item">
-      <div className="v-item-palco">
-        <Palco item={item} />
-      </div>
+      {/* no computador: galeria à esquerda (fica parada) e título, código, ações e especificações à direita */}
+      <div className="v-item-grade">
+        <div className="v-item-palco">
+          <Palco item={item} />
+        </div>
 
-      <div className="v-pagina v-item-corpo">
-        <nav className="v-trilha" aria-label="Onde este item está">
-          <a href={linkDaBusca({ empresa: item.empresa })}>{item.empresa_nome}</a>
-          {item.area && item.area !== item.marca && <a href={linkDaBusca({ empresa: item.empresa, area: item.area })}>{item.area}</a>}
-          {item.marca && item.marca !== item.empresa_nome && <a href={linkDaBusca({ marca: item.marca })}>{item.marca}</a>}
-        </nav>
-        <h1>{nomeLegivel(item.nome)}</h1>
-        {item.codigo && (
-          <button className="v-codigo" onClick={copiarCodigo} aria-label={`Copiar o código ${item.codigo}`}>
-            <span>{item.codigo}</span>
-            <small>Copiar</small>
-          </button>
-        )}
-        {item.codigo_catalogo && (
-          <p className="v-nota">
-            Código do catálogo {item.marca}: <code>{item.codigo_catalogo}</code>
-          </p>
-        )}
-        {item.empresa === 'autho' && <FaixaEstoque codigo={item.codigo} />}
-        {item.etiqueta && <p className="v-etiqueta">{item.etiqueta}</p>}
+        <div className="v-pagina v-item-corpo">
+          <nav className="v-trilha" aria-label="Onde este item está">
+            <a href={linkDaBusca({ empresa: item.empresa })}>{item.empresa_nome}</a>
+            {item.area && item.area !== item.marca && <a href={linkDaBusca({ empresa: item.empresa, area: item.area })}>{item.area}</a>}
+            {item.marca && item.marca !== item.empresa_nome && <a href={linkDaBusca({ marca: item.marca })}>{item.marca}</a>}
+          </nav>
+          <h1>{nomeLegivel(item.nome)}</h1>
+          {item.codigo && (
+            <button className="v-codigo" onClick={copiarCodigo} aria-label={`Copiar o código ${item.codigo}`}>
+              <span>{item.codigo}</span>
+              <small>Copiar</small>
+            </button>
+          )}
+          {item.codigo_catalogo && (
+            <p className="v-nota">
+              Código do catálogo {item.marca}: <code>{item.codigo_catalogo}</code>
+            </p>
+          )}
+          {item.empresa === 'autho' && <FaixaEstoque codigo={item.codigo} />}
+          <AtalhoDoAssistente codigo={item.codigo} nome={nomeLegivel(item.nome)} />
+          {item.etiqueta && <p className="v-etiqueta">{item.etiqueta}</p>}
 
-        {item.destaques.length > 0 && (
-          <div className="v-destaques">
-            {item.destaques.map(([valor, rotulo]) => (
-              <div key={valor + rotulo}>
-                <b>{valor}</b>
-                <span>{rotulo}</span>
-              </div>
-            ))}
+          {/* celular: barra fixa embaixo, ao alcance do polegar; computador: botões na coluna, logo abaixo do título */}
+          <div className="v-barra">
+            {material && (
+              <a className="v-botao" href={material} target="_blank" rel="noopener noreferrer">
+                {rotuloMaterial}
+              </a>
+            )}
+            <button className="v-botao destaque" onClick={() => enviarAoCliente(item, avisar)}>
+              Enviar ao cliente
+            </button>
           </div>
-        )}
 
-        {item.descricao && <p className="v-descricao">{item.descricao}</p>}
-
-        {item.imagens.length > 0 && (
-          <button className="v-link-apresentacao" onClick={() => definirApresentando(true)}>
-            <span aria-hidden="true">⛶</span> Mostrar em tela cheia ao cliente
-          </button>
-        )}
-
-        {item.beneficios.length > 0 && (
-          <section>
-            <h2 className="v-secao">Por que escolher</h2>
-            <ul className="v-beneficios">
-              {item.beneficios.map((b) => (
-                <li key={b}>{b}</li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {(item.especificacoes.length > 0 || item.familia) && (
-          <section>
-            <h2 className="v-secao">Especificações</h2>
-            <dl className="v-specs">
-              {item.codigo && (
-                <div>
-                  <dt>Código</dt>
-                  <dd className="v-mono">{item.codigo}</dd>
-                </div>
-              )}
-              {item.marca && (
-                <div>
-                  <dt>Marca</dt>
-                  <dd>{item.marca}</dd>
-                </div>
-              )}
-              {item.familia && (
-                <div>
-                  <dt>Família</dt>
-                  <dd>{item.familia}</dd>
-                </div>
-              )}
-              {item.especificacoes.map(([rotulo, valor]) => (
-                <div key={rotulo}>
-                  <dt>{rotulo}</dt>
-                  <dd>{valor}</dd>
+          {item.destaques.length > 0 && (
+            <div className="v-destaques">
+              {item.destaques.map(([valor, rotulo]) => (
+                <div key={valor + rotulo}>
+                  <b>{valor}</b>
+                  <span>{rotulo}</span>
                 </div>
               ))}
-            </dl>
-          </section>
-        )}
+            </div>
+          )}
 
-        {item.datasheet_e_busca && (
-          <p className="v-nota">O datasheet abre na busca do site do fabricante, já filtrada por este código.</p>
-        )}
+          {item.descricao && <p className="v-descricao">{item.descricao}</p>}
 
-        <Relacionados item={item} />
+          {item.imagens.length > 0 && (
+            <button className="v-link-apresentacao" onClick={() => definirApresentando(true)}>
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Mostrar em tela cheia ao cliente
+            </button>
+          )}
+
+          {item.beneficios.length > 0 && (
+            <section>
+              <h2 className="v-secao">Por que escolher</h2>
+              <ul className="v-beneficios">
+                {item.beneficios.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {(item.especificacoes.length > 0 || item.familia) && (
+            <section>
+              <h2 className="v-secao">Especificações</h2>
+              <dl className="v-specs">
+                {item.codigo && (
+                  <div>
+                    <dt>Código</dt>
+                    <dd className="v-mono">{item.codigo}</dd>
+                  </div>
+                )}
+                {item.marca && (
+                  <div>
+                    <dt>Marca</dt>
+                    <dd>{item.marca}</dd>
+                  </div>
+                )}
+                {item.familia && (
+                  <div>
+                    <dt>Família</dt>
+                    <dd>{item.familia}</dd>
+                  </div>
+                )}
+                {item.especificacoes.map(([rotulo, valor]) => (
+                  <div key={rotulo}>
+                    <dt>{rotulo}</dt>
+                    <dd>{valor}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+
+          {item.datasheet_e_busca && (
+            <p className="v-nota">O datasheet abre na busca do site do fabricante, já filtrada por este código.</p>
+          )}
+        </div>
       </div>
 
-      <div className="v-barra">
-        {material && (
-          <a className="v-botao" href={material} target="_blank" rel="noopener noreferrer">
-            {rotuloMaterial}
-          </a>
-        )}
-        <button className="v-botao destaque" onClick={() => enviarAoCliente(item, avisar)}>
-          Enviar ao cliente
-        </button>
+      <div className="v-pagina v-item-relacionados">
+        <Relacionados item={item} />
       </div>
       {aviso && (
         <p className="v-toast" role="status">
@@ -1349,11 +1369,14 @@ export function Vitrine() {
   const rota = useRota()
   const sessao = useSessao()
   const q = rota.tela === 'busca' ? rota.q : ''
-  const titulo = rota.tela === 'bolso' ? NOMES_DAS_ABAS[rota.aba] : rota.tela === 'entrar' ? 'Entrar' : 'Portfólio'
+  const perfil = sessao.estado === 'dentro' ? sessao.perfil : null
+  const grupo =
+    rota.tela === 'bolso' ? grupoDaTela(rota.aba, rota.codigo, perfil) : rota.tela === 'pedidos' || rota.tela === 'assistente' ? rota.tela : 'portfolio'
+  const titulo = rota.tela === 'entrar' ? 'Entrar' : NOMES_DOS_GRUPOS[grupo]
   // abas embaixo só para quem entrou; somem na ficha do produto, que tem a barra "Enviar ao cliente"
   const comAbas = sessao.estado === 'dentro' && rota.tela !== 'item' && rota.tela !== 'entrar'
   useEffect(() => {
-    if (rota.tela === 'bolso') document.title = `${titulo} — Grupo Teagá`
+    if (rota.tela === 'bolso' || rota.tela === 'pedidos' || rota.tela === 'assistente') document.title = `${titulo} — Grupo Teagá`
     else if (rota.tela !== 'item' && rota.tela !== 'empresa') document.title = 'Portfólio — Grupo Teagá'
   }, [rota, titulo])
   useEffect(() => {
@@ -1361,29 +1384,46 @@ export function Vitrine() {
   }, [comAbas])
   return (
     <>
-      <Topo q={q} comBusca={rota.tela === 'busca'} voltar={(rota.tela !== 'inicio' && rota.tela !== 'bolso') || (rota.tela === 'bolso' && temVolta(rota.aba, rota.codigo))} titulo={titulo} />
+      <Topo q={q} comBusca={rota.tela === 'busca'} voltar={(rota.tela !== 'inicio' && rota.tela !== 'bolso' && rota.tela !== 'assistente') || (rota.tela === 'bolso' && temVolta(rota.aba, rota.codigo))} titulo={titulo} />
       {rota.tela === 'entrar' && <TelaEntrar />}
       {rota.tela === 'bolso' && (
         <ComLogin key={rota.aba} aba={rota.aba}>
+          {!temVolta(rota.aba, rota.codigo) && <TrocaDoGrupo grupo={grupo} aba={rota.aba} caminho={rota.codigo} />}
           <Suspense fallback={<Carregando />}>
             {rota.aba === 'dre' && <TelaDre />}
             {rota.aba === 'orcamento' && <TelaOrcamento caminho={rota.codigo} />}
             {rota.aba === 'metas' && <TelaMetas />}
             {rota.aba === 'vendas' && <TelaVendas />}
-            {rota.aba === 'estoque' && <TelaEstoque codigo={rota.codigo} />}
+            {rota.aba === 'estoque' && <TelaEstoque codigo={rota.codigo} vista={perfil && (pedidosAParte(perfil) || perfil.assistente?.so_tecnico) ? 'chegar' : undefined} />}
             {rota.aba === 'comites' && <TelaComites caminho={rota.codigo} />}
             {rota.aba === 'inventario' && <TelaInventario caminho={rota.codigo} />}
           </Suspense>
         </ComLogin>
       )}
+      {rota.tela === 'pedidos' && (
+        <ComLogin aba="estoque">
+          <Suspense fallback={<Carregando />}>
+            <TelaEstoque vista="pedidos" />
+          </Suspense>
+        </ComLogin>
+      )}
+      {rota.tela === 'assistente' && (
+        <ComLoginDoAssistente>
+          <Suspense fallback={<Carregando />}>
+            <TelaAssistente />
+          </Suspense>
+        </ComLoginDoAssistente>
+      )}
       {rota.tela === 'inicio' && <TelaInicio />}
       {rota.tela === 'busca' && <TelaBusca q={rota.q} empresa={rota.empresa} marca={rota.marca} area={rota.area} familia={rota.familia} />}
       {rota.tela === 'item' && <TelaItem key={rota.id} id={rota.id} />}
       {rota.tela === 'empresa' && <TelaEmpresa key={rota.empresa} empresa={rota.empresa} />}
-      <footer className={`v-rodape${rota.tela === 'item' ? ' com-barra' : ''}`}>
-        Grupo Teagá · Inteligência aplicada; indústria conectada.
-      </footer>
-      {comAbas && <Abas atual={rota.tela === 'bolso' ? rota.aba : 'portfolio'} />}
+      {rota.tela !== 'assistente' && (
+        <footer className={`v-rodape${rota.tela === 'item' ? ' com-barra' : ''}`}>
+          Grupo Teagá · Inteligência aplicada; indústria conectada.
+        </footer>
+      )}
+      {comAbas && <Abas atual={grupo} />}
     </>
   )
 }

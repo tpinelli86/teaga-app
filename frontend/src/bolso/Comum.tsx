@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react'
+import './inventario.css'
 import { iniciais } from './formato'
-import { entrar, sair, useSessao, type Aba } from './sessao'
+import { Medidor } from './Graficos'
+import { entrar, sair, useSessao, type Aba, type Perfil } from './sessao'
 
 // ---------- Abas embaixo (só para quem entrou) ----------
 
@@ -60,35 +62,186 @@ export const NOMES_DAS_ABAS: Record<Aba | 'portfolio', string> = {
   inventario: 'Inventário',
 }
 
-// Ordem das abas embaixo: o Estoque logo depois do Portfólio (é o que o vendedor mais abre na rua); os Comitês no fim
-const ORDEM: Aba[] = ['estoque', 'dre', 'orcamento', 'metas', 'vendas', 'comites', 'inventario']
+// ---------- Abas por perfil (desenho aprovado em 18/12/2026) ----------
+// As telas continuam as mesmas (as do financeiro, liberadas por /app/bolso/eu/); as abas de baixo as agrupam:
+// - quem vê o financeiro (visão completa): Portfólio · Estoque · Vendas (+ Metas) · Resultado (DRE, Orçamento,
+//   Projetos) · Comitês; os pedidos de venda ficam dentro do Estoque, como antes;
+// - os demais: os pedidos de venda ganham a aba Pedidos; o vendedor tem "Minha meta" (meta e as vendas dele).
 
-export function Abas({ atual }: { atual: Aba | 'portfolio' }) {
+export type Grupo = 'portfolio' | 'estoque' | 'assistente' | 'pedidos' | 'meta' | 'vendas' | 'resultado' | 'comites' | 'inventario'
+
+export const NOMES_DOS_GRUPOS: Record<Grupo, string> = {
+  portfolio: 'Portfólio',
+  estoque: 'Estoque',
+  assistente: 'Assistente',
+  pedidos: 'Pedidos',
+  meta: 'Minha meta',
+  vendas: 'Vendas',
+  resultado: 'Resultado',
+  comites: 'Comitês',
+  inventario: 'Inventário',
+}
+
+const ICONES_DOS_GRUPOS: Record<Grupo, ReactNode> = {
+  portfolio: ICONES.portfolio,
+  estoque: ICONES.estoque,
+  assistente: <path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />,
+  pedidos: (
+    <>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M15 3v4h4M9 12h7M9 16h5" />
+    </>
+  ),
+  meta: ICONES.metas,
+  vendas: ICONES.vendas,
+  resultado: ICONES.dre,
+  comites: ICONES.comites,
+  inventario: ICONES.inventario,
+}
+
+type PerfilDasAbas = Pick<Perfil, 'abas' | 'vendas_proprias' | 'projetos' | 'assistente'>
+
+// Assistente numa aba para quem vende ou atende (vendedor, assistente de vendas, técnico); quem vê o Resultado
+// (Direção, gestor comercial) abre pelo botão do topo, para não passar de 5 abas.
+export function assistenteNaAba(perfil: PerfilDasAbas) {
+  return !!perfil.assistente?.ligado && !perfil.abas.includes('dre') && !perfil.abas.includes('orcamento')
+}
+
+export const RASCUNHO_DO_ASSISTENTE = 'assistente-pergunta'
+
+// Atalho da ficha do produto: abre o assistente já com a pergunta escrita
+export function perguntarAoAssistente(pergunta: string) {
+  try {
+    sessionStorage.setItem(RASCUNHO_DO_ASSISTENTE, pergunta)
+  } catch {
+    /* sem armazenamento: abre vazio */
+  }
+  window.location.hash = '#/assistente'
+}
+
+// pedidos de venda numa aba própria para quem não tem a visão completa (a DRE só vai para ela)
+export function pedidosAParte(perfil: PerfilDasAbas) {
+  // o técnico (só a parte técnica) não vê pedido de ninguém: a aba ficaria vazia
+  return perfil.abas.includes('estoque') && !perfil.abas.includes('dre') && !perfil.assistente?.so_tecnico
+}
+
+export function gruposDe(perfil: PerfilDasAbas): Grupo[] {
+  const tem = (a: Aba) => perfil.abas.includes(a)
+  const grupos: Grupo[] = ['portfolio']
+  if (tem('estoque')) grupos.push('estoque')
+  if (assistenteNaAba(perfil)) grupos.push('assistente')
+  if (pedidosAParte(perfil)) grupos.push('pedidos')
+  if (tem('metas') || tem('vendas')) grupos.push(perfil.vendas_proprias ? 'meta' : 'vendas')
+  if (tem('dre') || tem('orcamento')) grupos.push('resultado')
+  if (tem('comites')) grupos.push('comites')
+  if (tem('inventario')) grupos.push('inventario') // temporário
+  return grupos
+}
+
+// As partes de cada grupo, na ordem da troca no topo; só as que a pessoa vê
+export type Parte = { nome: string; link: string; aba: Aba; caminho?: (c?: string) => boolean }
+
+export function partesDe(grupo: Grupo, perfil: PerfilDasAbas): Parte[] {
+  const tem = (a: Aba) => perfil.abas.includes(a)
+  const projetos = (c?: string) => !!c?.startsWith('projetos')
+  const lista: Record<Grupo, (Parte | false)[]> = {
+    portfolio: [],
+    estoque: [tem('estoque') && { nome: 'Estoque', link: '#/estoque', aba: 'estoque' }],
+    assistente: [],
+    pedidos: [tem('estoque') && { nome: 'Pedidos', link: '#/pedidos', aba: 'estoque' }],
+    meta: [
+      tem('metas') && { nome: 'Meta', link: '#/metas', aba: 'metas' },
+      tem('vendas') && { nome: 'Minhas vendas', link: '#/vendas', aba: 'vendas' },
+    ],
+    vendas: [
+      tem('vendas') && { nome: 'Vendas', link: '#/vendas', aba: 'vendas' },
+      tem('metas') && { nome: 'Metas', link: '#/metas', aba: 'metas' },
+    ],
+    resultado: [
+      tem('dre') && { nome: 'DRE', link: '#/dre', aba: 'dre' },
+      tem('orcamento') && { nome: 'Orçamento', link: '#/orcamento', aba: 'orcamento', caminho: (c) => !projetos(c) },
+      tem('orcamento') && perfil.projetos && { nome: 'Projetos', link: '#/orcamento/projetos', aba: 'orcamento', caminho: projetos },
+    ],
+    comites: [tem('comites') && { nome: 'Comitês', link: '#/comites', aba: 'comites' }],
+    inventario: [tem('inventario') && { nome: 'Inventário', link: '#/inventario', aba: 'inventario' }],
+  }
+  return lista[grupo].filter((p): p is Parte => !!p)
+}
+
+// Em que grupo está a tela aberta (para acender a aba e escrever o título)
+export function grupoDaTela(
+  tela: Aba | 'pedidos' | 'assistente',
+  caminho: string | undefined,
+  perfil: PerfilDasAbas | null,
+): Grupo {
+  if (tela === 'pedidos' || tela === 'assistente') return tela
+  if (tela === 'estoque') return perfil && pedidosAParte(perfil) && caminho?.startsWith('pedido/') ? 'pedidos' : 'estoque'
+  if (tela === 'dre' || tela === 'orcamento') return 'resultado'
+  if (tela === 'metas' || tela === 'vendas') return perfil?.vendas_proprias ? 'meta' : 'vendas'
+  return tela === 'inventario' ? 'inventario' : 'comites'
+}
+
+export function Abas({ atual }: { atual: Grupo }) {
   const sessao = useSessao()
   if (sessao.estado !== 'dentro') return null
-  const todas: (Aba | 'portfolio')[] = ['portfolio', ...ORDEM.filter((a) => sessao.perfil.abas.includes(a))]
-  // oito abas não cabem em 375 px: para quem já tem sete, o inventário fica no cartão da abertura e no menu da conta
-  const abas = todas.length > 7 ? todas.filter((a) => a !== 'inventario') : todas
+  const grupos = gruposDe(sessao.perfil)
   return (
-    <nav className="b-abas" aria-label="Partes do app" style={{ gridTemplateColumns: `repeat(${abas.length}, 1fr)` }}>
-      {abas.map((aba) => (
-        <a
-          key={aba}
-          href={aba === 'portfolio' ? '#/' : `#/${aba}`}
-          className={`b-aba${aba === atual ? ' ativa' : ''}`}
-          aria-current={aba === atual ? 'page' : undefined}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            {ICONES[aba]}
-          </svg>
-          {NOMES_DAS_ABAS[aba]}
-        </a>
-      ))}
+    <nav className="b-abas" aria-label="Partes do app" style={{ gridTemplateColumns: `repeat(${grupos.length}, 1fr)` }}>
+      {grupos.map((g) => {
+        const destino =
+          g === 'portfolio' ? '#/' : g === 'assistente' ? '#/assistente' : (partesDe(g, sessao.perfil)[0]?.link ?? '#/')
+        return (
+          <a
+            key={g}
+            href={destino}
+            className={`b-aba${g === atual ? ' ativa' : ''}`}
+            aria-current={g === atual ? 'page' : undefined}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              {ICONES_DOS_GRUPOS[g]}
+            </svg>
+            {NOMES_DOS_GRUPOS[g]}
+          </a>
+        )
+      })}
     </nav>
   )
 }
 
+// Troca entre as partes do grupo, no topo da tela (só quando o grupo tem mais de uma parte para a pessoa)
+export function TrocaDoGrupo({ grupo, aba, caminho }: { grupo: Grupo; aba: Aba; caminho?: string }) {
+  const sessao = useSessao()
+  if (sessao.estado !== 'dentro') return null
+  const partes = partesDe(grupo, sessao.perfil)
+  if (partes.length < 2) return null
+  const atual = partes.find((p) => p.aba === aba && (!p.caminho || p.caminho(caminho))) ?? partes[0]
+  return (
+    <div className="v-pagina b-tela b-tela-topo">
+      <Segmentado
+        valor={atual.link}
+        aoMudar={(link) => {
+          window.location.hash = link
+        }}
+        opcoes={partes.map((p) => ({ valor: p.link, nome: p.nome }))}
+      />
+    </div>
+  )
+}
+
 // ---------- Entrar / conta no topo ----------
+
+// Botão do assistente no topo, para quem o tem liberado mas sem aba (Direção, gestor comercial)
+export function BotaoAssistente() {
+  const sessao = useSessao()
+  if (sessao.estado !== 'dentro' || !sessao.perfil.assistente?.ligado || assistenteNaAba(sessao.perfil)) return null
+  return (
+    <a className="b-topo-assistente" href="#/assistente" aria-label="Assistente">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {ICONES_DOS_GRUPOS.assistente}
+      </svg>
+    </a>
+  )
+}
 
 export function BotaoConta() {
   const sessao = useSessao()
@@ -212,6 +365,31 @@ export function ComLogin({ aba, children }: { aba: Aba; children: ReactNode }) {
   return <>{children}</>
 }
 
+// A aba Assistente não é uma leitura do financeiro: quem a libera é o campo `assistente` do /eu (papel no financeiro);
+// o Vendas confere de novo a cada mensagem.
+export function ComLoginDoAssistente({ children }: { children: ReactNode }) {
+  const sessao = useSessao()
+  if (sessao.estado === 'carregando') return <Carregando />
+  if (sessao.estado !== 'dentro') return <TelaEntrar />
+  if (!sessao.perfil.assistente?.ligado) return <Aviso texto="Seu perfil no financeiro não tem acesso ao assistente." />
+  return <>{children}</>
+}
+
+// "Perguntar ao assistente" na ficha do produto, para quem tem o assistente
+export function AtalhoDoAssistente({ codigo, nome }: { codigo?: string; nome: string }) {
+  const sessao = useSessao()
+  if (sessao.estado !== 'dentro' || !sessao.perfil.assistente?.ligado) return null
+  const produto = codigo ? `${codigo} (${nome})` : nome
+  const pergunta = sessao.perfil.assistente.so_tecnico
+    ? `Sobre o ${produto}: `
+    : `Preço, estoque e prazo do ${produto} para o cliente `
+  return (
+    <button type="button" className="b-faixa-link b-atalho-assistente" onClick={() => perguntarAoAssistente(pergunta)}>
+      Perguntar ao assistente ›
+    </button>
+  )
+}
+
 // ---------- Peças das telas ----------
 
 export function Carregando() {
@@ -242,13 +420,63 @@ export function Aviso({ texto, tentar }: { texto: string; tentar?: () => void })
 
 export type Tom = 'bom' | 'ruim' | undefined
 
-export function Kpi({ rotulo, valor, nota, tom }: { rotulo: string; valor: string; nota?: string; tom?: Tom }) {
+// Cartão de número (guia de UX, igual ao Vendas): rótulo pequeno, número grande, linha de contexto e, quando há
+// meta, o medidor fino (barra = quanto foi, traço verde = onde deveria estar). "heroi": o número da tela, em azul.
+export function Kpi({
+  rotulo,
+  valor,
+  nota,
+  tom,
+  medidor,
+  heroi,
+  children,
+}: {
+  rotulo: string
+  valor: string
+  nota?: ReactNode
+  tom?: Tom
+  medidor?: { fracao: number | null; marca?: number | null; estouro?: boolean }
+  heroi?: boolean
+  children?: ReactNode
+}) {
   return (
-    <div className="b-kpi">
+    <div className={`b-kpi${heroi ? ' heroi' : ''}`}>
       <span className="b-rotulo">{rotulo}</span>
       <b>{valor}</b>
+      {medidor && <Medidor {...medidor} claro={heroi} />}
       {nota && <span className={`b-kpi-nota${tom ? ` ${tom}` : ''}`}>{nota}</span>}
+      {children}
     </div>
+  )
+}
+
+// Bloco branco com título (h2) e, opcional, uma linha de explicação e ações à direita.
+export function Bloco({
+  titulo,
+  sub,
+  acoes,
+  className,
+  children,
+}: {
+  titulo?: ReactNode
+  sub?: ReactNode
+  acoes?: ReactNode
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <section className={`b-cartao${className ? ` ${className}` : ''}`}>
+      {(titulo || acoes) && (
+        <header className="b-cartao-cab">
+          <div>
+            {titulo && <h2>{titulo}</h2>}
+            {sub && <p>{sub}</p>}
+          </div>
+          {acoes}
+        </header>
+      )}
+      {children}
+    </section>
   )
 }
 
@@ -362,17 +590,6 @@ export function Chip({
   )
 }
 
-// Barra de quanto foi usado; a marca verde é onde deveria estar.
-export function Barra({ fracao, marca, estouro }: { fracao: number | null; marca?: number | null; estouro?: boolean }) {
-  const largura = Math.max(0, Math.min(1, fracao ?? 0)) * 100
-  return (
-    <div className={`b-barra${estouro ? ' estouro' : ''}`}>
-      <i style={{ width: `${largura}%` }} />
-      {marca !== undefined && marca !== null && <span style={{ left: `${Math.min(1, marca) * 100}%` }} />}
-    </div>
-  )
-}
-
 // De quando é o dado e qual budget vale: uma linha pequena, sem tirar espaço dos números.
 export function Origem({ partes }: { partes: (string | null | undefined | false)[] }) {
   const texto = partes.filter(Boolean).join(' · ')
@@ -387,17 +604,15 @@ export function Lista({ itens, total }: { itens: { nome: string; valor: string }
   if (!itens.length) return <p className="v-nota">Nada neste recorte.</p>
   const maior = Math.max(...itens.map((i) => Math.abs(Number(i.valor))), 1)
   return (
-    <ul className="b-lista">
+    <ul className="b-rank">
       {itens.map((i) => (
         <li key={i.nome}>
-          <div className="b-lista-cab">
-            <span>{i.nome}</span>
-            <span className="b-num">
-              {Number(i.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}
-              {total ? <small> · {Math.round((Number(i.valor) / total) * 100)}%</small> : null}
-            </span>
-          </div>
-          <Barra fracao={Math.abs(Number(i.valor)) / maior} />
+          <span className="b-rank-nome">{i.nome}</span>
+          <Medidor fracao={Math.abs(Number(i.valor)) / maior} />
+          <span className="b-rank-valor b-num">
+            {Number(i.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}
+            {total ? <small>{Math.round((Number(i.valor) / total) * 100)}%</small> : null}
+          </span>
         </li>
       ))}
     </ul>

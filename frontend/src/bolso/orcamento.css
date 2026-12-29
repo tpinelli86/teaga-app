@@ -1,0 +1,127 @@
+/* Orçamento (Orcamento.tsx). Pergunta da tela: "onde estamos gastando acima do orçado?" — herói gasto × orçado, o mês
+   a mês em colunas com o orçado como traço, e áreas e linhas da DRE em linhas compactas, lado a lado no computador. */
+
+.o-legenda {
+  margin: -4px 0 8px;
+}
+
+.o-chave-comprometido {
+  background: var(--c-real-claro);
+}
+
+.o-chave-marca {
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--c-meta);
+}
+
+/* ---------- linhas compactas: nome · % / medidor / gasto de orçado · comprometido ---------- */
+.o-linhas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.o-linhas > li {
+  border-top: 1px solid var(--linha-suave);
+}
+
+.o-linhas > li:first-child {
+  border-top: 0;
+}
+
+.o-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 12px;
+  align-items: baseline;
+  width: 100%;
+  padding: 9px 6px;
+  border-radius: 6px;
+  color: var(--texto);
+  font-size: 0.9rem;
+}
+
+.o-linha:not(:disabled):hover,
+.o-linha:focus-visible {
+  background: var(--linha-suave);
+}
+
+.o-linha-nome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.o-linha-pct {
+  text-align: right;
+  font-weight: 500;
+}
+
+.o-acima {
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--erro-fundo);
+  color: var(--erro);
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.o-linha-valores {
+  font-size: 0.78rem;
+  color: var(--suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.o-linha-comprometido {
+  text-align: right;
+}
+
+/* ---------- medidor com o comprometido em azul claro ---------- */
+.o-medidor {
+  position: relative;
+  display: block;
+  grid-column: 1 / -1;
+  align-self: center;
+  height: 6px;
+  margin: 2px 0;
+  border-radius: 999px;
+  background: var(--c-trilho);
+}
+
+.o-medidor > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+}
+
+.o-medidor > i.gasto {
+  background: var(--c-real);
+}
+
+.o-medidor > i.comprometido {
+  background: var(--c-real-claro);
+}
+
+.o-medidor.estouro > i.gasto {
+  background: var(--erro);
+}
+
+.o-medidor > b {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--c-meta);
+  box-shadow: 0 0 0 1px var(--cartao);
+}
+
+@media (max-width: 760px) {
+  .o-linha {
+    padding: 10px 0;
+  }
+}

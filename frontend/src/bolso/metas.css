@@ -1,0 +1,194 @@
+/* Metas (Metas.tsx). Guia: docs/ux/GUIA.md. Peças comuns em tema.css e graficos.css; aqui só o que é desta tela. */
+
+/* ano + de quando é o dado, numa linha só */
+.mt-faixa {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.mt-faixa .b-origem {
+  margin: 0;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+/* o nome do recorte está no rótulo do herói; o h1 fica para leitores de tela */
+.mt .g-sr {
+  margin: 0;
+}
+
+.mt-recado {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.mt-recado.ruim {
+  font-weight: 400;
+}
+
+.mt-pilha {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  align-content: start;
+}
+
+.mt-nota {
+  margin: 12px 0 0;
+  font-size: 0.82rem;
+}
+
+/* ---------- uma meta por linha ---------- */
+.mt-lista {
+  gap: 0;
+}
+
+.mt-lista > li {
+  padding: 0;
+  border-bottom: 1px solid var(--linha-suave);
+}
+
+.mt-lista > li:last-child {
+  border-bottom: 0;
+}
+
+.b-lista-botao.mt-linha {
+  grid-template-columns: minmax(0, 1.15fr) minmax(70px, 1fr) auto 12px;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 56px;
+  padding: 8px 0;
+  color: var(--texto);
+  font: inherit;
+  border-radius: 8px;
+}
+
+.b-lista-botao.mt-linha:disabled {
+  grid-template-columns: minmax(0, 1.15fr) minmax(70px, 1fr) auto;
+  opacity: 1;
+}
+
+.b-lista-botao.mt-linha:not(:disabled):hover {
+  background: var(--linha-suave);
+}
+
+.mt-linha-nome,
+.mt-linha-valor {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.mt-linha-nome strong {
+  font-size: 0.95rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mt-linha small {
+  font-size: 0.78rem;
+  color: var(--suave);
+  white-space: nowrap;
+}
+
+.mt-linha-valor {
+  justify-items: end;
+  text-align: right;
+  min-width: 6.5em;
+}
+
+.mt-linha-valor b {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.mt-linha-seta {
+  color: var(--suave);
+  font-size: 1.1rem;
+}
+
+@media (max-width: 760px) {
+  /* celular: nome e % em cima, medidor na largura toda, valores embaixo */
+  .b-lista-botao.mt-linha,
+  .b-lista-botao.mt-linha:disabled {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 10px 0;
+  }
+
+  .mt-linha-nome,
+  .mt-linha-valor {
+    display: contents;
+  }
+
+  .mt-linha-nome strong {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .mt-linha-valor b {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .mt-linha > .g-medidor {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin: 4px 0;
+  }
+
+  .mt-linha-nome small {
+    grid-row: 3;
+    grid-column: 1;
+  }
+
+  .mt-linha-valor small {
+    grid-row: 3;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .mt-linha-seta {
+    display: none;
+  }
+}
+
+/* ---------- dentro da janela da empresa (640 px): herói em cima, três cartões embaixo ---------- */
+.mt-na-folha {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mt-na-folha .b-kpis.mt-kpis:has(.heroi) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mt-na-folha .b-kpis.mt-kpis > .b-kpi.heroi {
+  grid-column: 1 / -1;
+}
+
+.mt-na-folha .b-kpi {
+  padding: 12px 14px;
+  box-shadow: none;
+}
+
+.mt-na-folha .b-kpi:not(.heroi) b {
+  font-size: 1.2rem;
+}
+
+.mt-subtitulo {
+  margin: 6px 0 0;
+  font-size: 1.08rem;
+  font-weight: 500;
+}
+
+@media (max-width: 480px) {
+  .mt-na-folha .b-kpis.mt-kpis:has(.heroi) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

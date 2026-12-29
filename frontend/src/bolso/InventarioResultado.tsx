@@ -14,11 +14,11 @@ export function TelaResultado() {
   const { dados, erro, recarregar } = useInventario<Resultado>('resultado/')
   const [parte, definirParte] = useState<Parte>('diferencas')
   const [falha, definirFalha] = useState('')
-  if (!dados && !erro) return <main className="v-pagina b-tela"><Carregando /></main>
+  if (!dados && !erro) return <main className="v-pagina b-tela b-inv"><Carregando /></main>
   // sem inventário carregado, só a parte das cargas faz sentido
   if (!dados)
     return (
-      <main className="v-pagina b-tela">
+      <main className="v-pagina b-tela b-inv">
         <p className="b-recado">{erro}</p>
         <Cargas aoMudar={recarregar} />
       </main>
@@ -34,7 +34,7 @@ export function TelaResultado() {
   const semOmie = dados.produtos.filter((p) => p.sem_omie && p.contado)
 
   return (
-    <main className="v-pagina b-tela">
+    <main className="v-pagina b-tela b-inv">
       <h1 className="b-titulo">{dados.inventario.nome}</h1>
       {!dados.inventario.aberto && <p className="b-recado">Inventário encerrado.</p>}
       {(erro || falha) && <p className="b-recado ruim">{erro || falha}</p>}

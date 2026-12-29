@@ -65,7 +65,7 @@ function TelaLocais({ responsavel }: { responsavel: boolean }) {
     return [...grupos].sort(([a], [b]) => Number(a.startsWith('Outros')) - Number(b.startsWith('Outros')) || a.localeCompare(b))
   }, [dados])
 
-  if (!dados) return <main className="v-pagina b-tela">{erro ? <Aviso texto={erro} tentar={recarregar} /> : <Carregando />}</main>
+  if (!dados) return <main className="v-pagina b-tela b-inv">{erro ? <Aviso texto={erro} tentar={recarregar} /> : <Carregando />}</main>
 
   const minhas = dados.locais.filter((l) => Object.values(l.rodadas).includes('minha'))
   const conferir = dados.locais.filter((l) => l.rodadas[3] === 'livre')
@@ -91,7 +91,7 @@ function TelaLocais({ responsavel }: { responsavel: boolean }) {
   )
 
   return (
-    <main className="v-pagina b-tela">
+    <main className="v-pagina b-tela b-inv">
       <h1 className="b-titulo">{dados.nome ?? 'Inventário'}</h1>
       {responsavel && (
         <a className="v-botao secundario" href="#/inventario/resultado">
@@ -296,7 +296,7 @@ function TelaContagem({ id }: { id: number }) {
     [enviar, id, recarregar],
   )
 
-  if (!dados) return <main className="v-pagina b-tela">{erro ? <Aviso texto={erro} tentar={recarregar} /> : <Carregando />}</main>
+  if (!dados) return <main className="v-pagina b-tela b-inv">{erro ? <Aviso texto={erro} tentar={recarregar} /> : <Carregando />}</main>
 
   const valorDe = (i: ItemContado) => digitados[i.id] ?? (i.quantidade === null ? '' : String(i.quantidade).replace('.', ','))
   const faltam = dados.itens.filter((i) => !VALIDA.test(valorDe(i)))
@@ -321,7 +321,7 @@ function TelaContagem({ id }: { id: number }) {
   }
 
   return (
-    <main className="v-pagina b-tela b-inv-contagem">
+    <main className="v-pagina b-tela b-inv">
       <div className="b-inv-topo">
         <div>
           <h1 className="b-titulo">{dados.local}</h1>

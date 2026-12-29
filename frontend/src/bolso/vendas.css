@@ -1,0 +1,340 @@
+/* Vendas (Vendas.tsx). Guia: docs/ux/GUIA.md. Peças comuns em tema.css e graficos.css; aqui só o que é desta tela. */
+
+/* ---------- controles: empresa + mês + partes numa faixa só no computador ---------- */
+.vd-controles {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.vd-faixa {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.vd-faixa .b-filtros {
+  flex: none;
+  max-width: 100%;
+}
+
+.vd-faixa .b-mes {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+
+.vd-faixa .b-mes strong {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+@media (min-width: 961px) {
+  .vd-controles {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px 28px;
+    border-bottom: 1px solid var(--borda);
+  }
+
+  .vd-faixa {
+    flex: none;
+    flex-wrap: nowrap;
+    padding-bottom: 8px;
+  }
+
+  .vd-faixa .b-mes {
+    flex: none;
+  }
+
+  .vd-controles .b-partes {
+    flex: 1 1 auto;
+    min-width: 0;
+    border-bottom: 0;
+  }
+}
+
+/* ---------- resumo ---------- */
+.vd-kpi-pe {
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+@media (min-width: 820px) {
+  /* herói + os cartões menores numa linha só, sejam 3 ou 4 */
+  .b-kpis.vd-kpis:has(.heroi) {
+    grid-template-columns: minmax(0, 1.7fr);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 820px) and (max-width: 1180px) {
+  .b-kpis.vd-kpis .b-kpi b {
+    font-size: 1.35rem;
+  }
+
+  .b-kpis.vd-kpis .b-kpi.heroi b {
+    font-size: 2rem;
+  }
+}
+
+.vd-pilha {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  align-content: start;
+}
+
+.vd-versoes li {
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--linha-suave);
+}
+
+.vd-versoes li:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.vd-versoes li:first-child {
+  padding-top: 0;
+}
+
+.vd-aviso {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+/* ---------- grade de blocos iguais (detalhes, semanas, ano) ---------- */
+.vd-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 961px) {
+  .vd-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* faturado por dia: no celular, rótulo dia sim, dia não, para não encavalar */
+@media (max-width: 760px) {
+  .vd-dias .g-coluna:nth-of-type(even) .g-mes {
+    visibility: hidden;
+  }
+
+  .vd-dias .g-mes {
+    overflow: visible;
+  }
+}
+
+/* ---------- carteira ---------- */
+.vd-carteira {
+  display: grid;
+  gap: 14px;
+}
+
+.vd-carteira-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 40px;
+}
+
+.vd-carteira-topo > div {
+  display: grid;
+  gap: 2px;
+}
+
+.vd-numero {
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.vd-numero.menor {
+  font-size: 1.6rem;
+}
+
+.vd-carteira .g-segmentos {
+  height: 12px;
+}
+
+.vd-partes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  font-size: 0.88rem;
+}
+
+.vd-partes li {
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  align-items: baseline;
+  gap: 0 8px;
+}
+
+.vd-partes li > span {
+  color: var(--suave);
+}
+
+.vd-partes b {
+  font-weight: 700;
+}
+
+.vd-partes small {
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+.vd-chave {
+  display: inline-block;
+  align-self: center;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c-real);
+}
+
+.vd-chave.alerta {
+  background: var(--erro);
+}
+
+.vd-chave.claro {
+  background: var(--c-trilho);
+  box-shadow: inset 0 0 0 1px #c6cfe8;
+}
+
+/* maiores pedidos: tabela no computador, duas linhas por pedido no celular */
+.vd-pedidos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.vd-pedidos > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--linha-suave);
+}
+
+.vd-pedidos > li:last-child {
+  border-bottom: 0;
+}
+
+.vd-pedidos strong {
+  min-width: 0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vd-pedidos-cab {
+  display: none !important;
+}
+
+.vd-pedido-dados {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--suave);
+}
+
+.vd-pedido-dados i {
+  font-style: normal;
+}
+
+.vd-pedido-dados > span + span::before {
+  content: ' · ';
+}
+
+.vd-pedido-saldo {
+  grid-row: 1;
+  grid-column: 2;
+  font-weight: 500;
+  text-align: right;
+}
+
+@media (min-width: 761px) {
+  .vd-pedidos > li {
+    grid-template-columns: minmax(0, 2fr) 5em minmax(0, 1.3fr) 5.5em 8.5em;
+    align-items: center;
+    gap: 0 12px;
+    min-height: 38px;
+    padding: 6px 0;
+  }
+
+  .vd-pedidos > li.vd-pedidos-cab {
+    display: grid !important;
+    min-height: 0;
+    padding: 0 0 8px;
+    border-bottom: 1px solid var(--borda);
+    font-size: 0.8rem;
+    color: var(--suave);
+  }
+
+  .vd-pedidos-cab > span:last-child,
+  .vd-pedidos-cab > span:nth-child(4) {
+    text-align: right;
+  }
+
+  .vd-pedido-dados {
+    display: contents;
+  }
+
+  .vd-pedido-dados > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.86rem;
+    color: var(--suave);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vd-pedido-dados > span:last-child {
+    text-align: right;
+  }
+
+  .vd-pedido-dados > span + span::before {
+    content: none;
+  }
+
+  .vd-pedido-dados i {
+    display: none;
+  }
+
+  .vd-pedido-saldo {
+    grid-row: auto;
+    grid-column: auto;
+  }
+}
+
+/* ---------- ano ---------- */
+.vd-tabela th,
+.vd-tabela td {
+  padding: 7px 12px;
+}
+
+.vd-tabela td:first-child {
+  color: var(--suave);
+}
+
+/* nada dentro da faixa de controles empurra a tela para o lado */
+.vd-controles > * {
+  min-width: 0;
+}

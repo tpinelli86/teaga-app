@@ -1,0 +1,131 @@
+/* Faixa de estoque na ficha do produto do portfólio (FaixaEstoque.tsx), só para quem entrou. Prefixo f-.
+   Cartão neutro: o verde é só o marcador de "tem estoque"; o texto é sempre azul. */
+
+.f-faixa {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--cartao);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--texto);
+}
+
+.f-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.f-saldo,
+.f-chega {
+  margin: 0;
+}
+
+.f-saldo {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  min-width: 0;
+}
+
+.f-saldo b {
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.f-saldo span,
+.f-chega {
+  color: var(--texto-2);
+}
+
+.f-chega {
+  padding-left: 17px;
+}
+
+.f-ponto {
+  flex: none;
+  align-self: center;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--texto);
+}
+
+.f-ponto.verde {
+  background: var(--verde);
+}
+
+.f-ponto.azul {
+  background: #2e5bdb;
+}
+
+.f-ponto.vermelho {
+  background: #b42318;
+}
+
+.f-ponto.ambar {
+  background: #d9a400;
+}
+
+.f-ponto.vazio {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--texto-2);
+}
+
+.f-link {
+  white-space: nowrap;
+  text-underline-offset: 2px;
+}
+
+.f-pedidos {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--borda-suave);
+  display: grid;
+  gap: 4px;
+}
+
+.f-pedidos li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.f-cliente {
+  flex: 1 1 8em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--texto-2);
+}
+
+.f-quando {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.f-quando.atrasado {
+  color: #b42318;
+  font-weight: 500;
+}
+
+@media (prefers-color-scheme: dark) {
+  .f-ponto.vermelho {
+    background: #ff8a7a;
+  }
+
+  .f-quando.atrasado {
+    color: #ff8a7a;
+  }
+}

@@ -13,8 +13,8 @@ Pedido do Thomaz: contar o estoque pelo app, às cegas, com duas contagens por l
 - Acesso: login Microsoft do app, com lista própria de e-mails (`Pessoa`), porque quem conta pode não ter cadastro no
   financeiro. É a única área com permissão decidida aqui, e a única em que o app grava (só no banco dele). O servidor
   confirma o token no Supabase (`/auth/v1/user`) e guarda a resposta por 2 minutos na memória.
-- O botão aparece só para os liberados: cartão na abertura, aba embaixo (quem já tem sete abas usa o cartão ou o menu
-  da conta).
+- O botão aparece só para os liberados: cartão na abertura, aba embaixo (grupo `inventario`, a última) e menu da
+  conta.
 - Contar (`#/inventario`): área → local → 1ª ou 2ª contagem. Vazio não é zero: só conclui com tudo preenchido. Cada
   número é salvo sozinho; sem sinal, fica no aparelho e vai depois. Produto fora da lista: código ou descrição.
 - Às cegas no servidor: a resposta a quem conta não traz saldo, a outra contagem, quem contou nem o que a outra pessoa
@@ -27,7 +27,7 @@ Pedido do Thomaz: contar o estoque pelo app, às cegas, com duas contagens por l
 - O código casa com o Omie exato, depois sem pontuação, depois sem os zeros à esquerda que o Excel tira.
 - Nada é gravado no Omie: sai uma planilha com a aba "Ajustes no Omie" para aprovar e lançar fora do app.
 
-**Verificado (local)**: 81 testes (26 do inventário), ruff, `tsc -b`, build e oxlint. Ponta a ponta com a planilha real
+**Verificado (local)**: 123 testes (26 do inventário), ruff, `tsc -b`, build e oxlint. Ponta a ponta com a planilha real
 num banco temporário e login falso: carga da lista em 1 s e do saldo (70.478 produtos) em 4 s, servidor em até 118 MB;
 contagem com queda de rede e recarga da página; telas em 375 px sem rolagem lateral, com 944 itens. O login Microsoft
 de verdade e o envio da planilha pela tela só dá para conferir depois de publicar.
@@ -41,6 +41,114 @@ de verdade e o envio da planilha pela tela só dá para conferir depois de publi
 **Falta**
 - Lançar os ajustes no Omie (fora do app, com aprovação) e, terminado o inventário, retirar a função.
 - Limite: recarregar o app sem sinal não abre a contagem até a rede voltar; o que foi digitado continua guardado.
+## Entrega 6: redesenho das telas no padrão do Vendas (18/12/2026)
+
+O mesmo padrão do Vendas da Autho (PRs #30 e #31 do `tpinelli86/vendas`), para os três sistemas ficarem coerentes.
+PR #1, mesclado e publicado no Render em 18/12/2026 (commit 69e0dc3). Só apresentação: leituras, endereços,
+permissões e regras são os mesmos. Guia em `docs/ux/GUIA.md`; capturas de antes e depois do portfólio em
+`docs/ux/telas/`.
+
+- Base comum em `frontend/src/tema.css` (vem depois de `vitrine.css` e `bolso.css`):
+  - tokens do Vendas;
+  - letra de 15 px no computador e 16 px no celular;
+  - rótulos sem caixa alta;
+  - cartões com raio de 14 px;
+  - no computador (≥ 961 px, com login), menu lateral azul e topo branco com o título da tela;
+  - no celular, barra azul embaixo;
+  - nunca texto verde sobre branco ("bom" é texto azul com ▲ verde).
+- Peças comuns:
+  - `Kpi`, com medidor (barra e traço verde da meta) e cartão `heroi`;
+  - `Bloco` e `Lista`, esta em linhas nome · barra · valor;
+  - `bolso/Graficos.tsx`: `GraficoColunas` (meta como traço, previsão como ponto, alerta com palavra, dica e
+    "Ver como tabela"), `Medidor` e `Segmentos`.
+  - Cada tela tem o próprio CSS (`dre.css`, `orcamento.css`, `projetos.css`, `vendas.css`, `metas.css`,
+    `estoque.css`, `faixa.css`, `comites.css`, `assistente.css`).
+- Telas repensadas:
+  - DRE: budget, desvio e variação na tabela, e maiores desvios ao lado.
+  - Orçamento: gráfico mensal com o orçado como traço; áreas e linhas lado a lado.
+  - Projetos: gasto ÷ faturado só quando os dois contam desde o mesmo ano.
+  - Vendas: herói do mês e gráfico do ano; a carteira em barra segmentada.
+  - Metas: herói contra a meta e gráfico mensal.
+  - Estoque: chegadas por semana e tabela; barras de composição no produto e nos pedidos.
+  - Comitês: ranking por desvio; previsto × realizado em gráfico.
+  - Assistente: no desenho do chat do Vendas.
+  - Portfólio: ficha do item em duas colunas no computador.
+- Comportamento novo, só de apresentação:
+  - tocar num mês do gráfico de Vendas abre o mês;
+  - no Assistente, a lista de conversas é lida ao abrir e Enter envia no teclado físico.
+- CSS sem uso removido: cerca de 100 seletores de `bolso.css` e `vitrine.css`, o componente `Barra` e o token
+  `--verde-texto`.
+
+**Verificado**: `tsc -b`, oxlint e build; portfólio em 1366 e 390 px com o build servido pelo Django local (banco
+local); produção servindo o tema novo depois da publicação.
+
+**Falta**
+- Conferir com login as telas com login: DRE, Orçamento, Projetos, Vendas, Metas, Estoque, Pedidos, Comitês e
+  Assistente. Foram feitas pelo código; localmente o login fica desligado porque o `.env` não tem
+  `SUPABASE_URL`/`SUPABASE_CHAVE_PUBLICA` nem `FINANCEIRO_URL`. Os pontos mais prováveis de ajuste são a largura das
+  tabelas no computador e a altura do Assistente.
+- Confirmar com o financeiro a conta da carteira em Vendas (em dia = total − previsão vencida − sem previsão).
+- DRE em 12 meses sem gráfico mensal: a leitura `app/bolso/dre/` só traz o total dos 12 meses por linha. Para o
+  gráfico, o financeiro precisa mandar a série por mês (real e budget).
+
+## Entrega 5.3: aba Assistente (18/12/2026)
+
+Porta para o assistente do Vendas (o único). `api/vendas/<caminho>` em `modules/bolso/vendas.py` repassa ao Vendas com
+o token da própria pessoa e `X-Canal: app`, sem chave deste app. Passam só `assistente/mensagens/` (POST, texto até
+8000, arquivo até 15 MB, multipart remontado) e as leituras `assistente/estado|conversas|conversas/<id>|pdf-pedido/`.
+Nada fica guardado aqui: a conversa fica no Vendas e aparece na tela de lá com o canal "app".
+
+- Quem vê: o campo `assistente {ligado, so_tecnico}` do `/api/app/bolso/eu/` (Financeiro, commit f81f9d5, papel
+  Técnico). Sem esse campo publicado, nada aparece.
+- Vendedor, assistente de vendas e técnico: aba Assistente. Direção e gestor comercial (vêem o Resultado): botão no
+  topo, para não passar de 5 abas.
+- Técnico: sem aba Pedidos, sem anexo, estoque sem a troca para pedidos.
+- Ficha do produto: "Perguntar ao assistente" abre a conversa com a pergunta escrita.
+- "Abrir a precificação" (ação do Vendas) não abre tela aqui: avisa que a precificação fica no Vendas. O PDF do pedido
+  abre pelo link temporário.
+- Variável nova: `VENDAS_URL` (https://vendas-autho.onrender.com, já no render.yaml).
+- Verificado: pytest (85), ruff, tsc, oxlint, build; navegador em 375 px com dados simulados (vendedor, Direção,
+  técnico). Falta: testar com o login real depois que o Vendas (PR 32) e o Financeiro (f81f9d5) forem publicados.
+
+## Entrega 5.1: abas por perfil (18/12/2026)
+
+Desenho aprovado pelo Thomaz em 18/12/2026: https://claude.ai/artifact/1xRbPXoiyVJL5MRJdeLH3V ("5 abas, desde que os
+dados sejam os mesmos e estejam todos lá"). Só o app mudou: as telas e as leituras são as mesmas; as abas de baixo as
+agrupam, a partir do que o financeiro já devolve em `/app/bolso/eu/` (`frontend/src/bolso/Comum.tsx`: `gruposDe`,
+`partesDe`, `TrocaDoGrupo`).
+
+- Visão completa (Direção, Controladoria, Gerência): Portfólio · Estoque · Vendas · Resultado · Comitês (eram 7).
+  Vendas tem "Vendas | Metas" no topo; Resultado tem "DRE | Orçamento | Projetos" (o "Gastos | Projetos" de dentro do
+  Orçamento virou a terceira parte). Os pedidos de venda continuam dentro do Estoque, como antes.
+- Os demais: os pedidos de venda saem do Estoque para a aba Pedidos (`#/pedidos`; o pedido abre em
+  `#/estoque/pedido/<n>`, que acende Pedidos). O vendedor (só os números dele) tem "Minha meta" com "Meta | Minhas
+  vendas"; vendedor fica Portfólio · Estoque · Pedidos · Minha meta. Gestor comercial: Portfólio · Estoque · Pedidos ·
+  Vendas · Resultado. Gestor de área: Portfólio · Vendas · Resultado.
+- Links antigos (`#/dre`, `#/orcamento`, `#/metas`, `#/vendas`, `#/estoque/...`, `#/orcamento/projetos/<e>/<c>`)
+  continuam abrindo; a troca no topo some no detalhe (produto, pedido, projeto, comitê).
+
+**Verificado (local)**: `tsc -b`, build e oxlint; telas em 375 px com um servidor falso que só devolve o perfil
+(as leituras dão "sem dados"): vendedor (4 abas, "Meta | Minhas vendas", Estoque sem a troca, Pedidos) e Direção
+(5 abas, "DRE | Orçamento | Projetos", "Vendas | Metas", Estoque com "Estoque e a chegar | Pedidos de venda"). Não
+conferido com dados reais nem com o login de verdade.
+
+## Entrega 5.2: consulta técnica para o assistente do Vendas (18/12/2026)
+
+Decisão do Thomaz em 18/12/2026: um só assistente, o do Vendas (guarda as conversas, WhatsApp depois); o técnico daqui
+vira ferramenta dele. `POST /api/assistente/consulta-tecnica/` com `Authorization: Bearer <CHAVE_CONSULTA_TECNICA>`
+(chave de serviço: no WhatsApp não há login da pessoa; o JWT da pessoa não abre a rota) e
+`{"pergunta", "contexto"?, "marca"? ("lenze"|"omron"), "email"?}` → `{"resposta", "fontes": [{titulo, documento,
+pagina, marca}], "uso": {entrada, saida}}`. O técnico roda sem a ferramenta de estoque (o Vendas tem a dele) e sem
+falar de preço; nada é guardado aqui. Sem a chave ou sem o Claude ligado: 503.
+
+**Verificado (local)**: 69 testes (novos: chave exigida, JWT recusado, corpo inválido, sem estoque, fontes e uso),
+ruff. **Para publicar**: `CHAVE_CONSULTA_TECNICA` no Render do `teaga-app` e a mesma no `vendas-autho`, com
+`URL_DO_APP`.
+
+**Próximas (mesmo desenho)**: aba Assistente (porta do assistente do Vendas, que está sendo consolidado em outra
+sessão no Vendas), cotações do Vendas em Pedidos e comissão estimada na Minha meta (repasse ao Vendas, primeira vez
+com POST); papel técnico no financeiro (sessão própria, aguardando). Contrato em
+`~/Library/Application Support/Claude/side-session-notes/local_c7b270dd-89bc-4acd-82fc-1be8703eff51/contrato-assistente-consolidado.md`.
 
 ## Entrega 4: comitês de Projetos e de S&OP (29/11/2026)
 
