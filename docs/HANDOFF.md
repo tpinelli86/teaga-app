@@ -1,5 +1,47 @@
 # Handoff — App do Grupo Teagá
 
+## Inventário de estoque da Autho VP (29/12/2026, função temporária)
+
+Pedido do Thomaz: contar o estoque pelo app, às cegas, com duas contagens por local feitas por pessoas diferentes.
+
+**Decisões do Thomaz (29/12/2026)**
+- Contam-se todos os 2.307 itens da planilha, inclusive os 944 em TEMPORARIO.
+- Qualquer e-mail liberado pode ser o 1º ou o 2º contador de qualquer local, nunca os dois no mesmo local.
+- Estoque da Autho VP (o da CO foi transferido para a VP). A "QTD FINAL" da planilha não é usada.
+
+**Implementado** (`backend/modules/inventario`, `frontend/src/bolso/Inventario*.tsx`, `inventarioApi.ts`)
+- Acesso: login Microsoft do app, com lista própria de e-mails (`Pessoa`), porque quem conta pode não ter cadastro no
+  financeiro. É a única área com permissão decidida aqui, e a única em que o app grava (só no banco dele). O servidor
+  confirma o token no Supabase (`/auth/v1/user`) e guarda a resposta por 2 minutos na memória.
+- O botão aparece só para os liberados: cartão na abertura, aba embaixo (quem já tem sete abas usa o cartão ou o menu
+  da conta).
+- Contar (`#/inventario`): área → local → 1ª ou 2ª contagem. Vazio não é zero: só conclui com tudo preenchido. Cada
+  número é salvo sozinho; sem sinal, fica no aparelho e vai depois. Produto fora da lista: código ou descrição.
+- Às cegas no servidor: a resposta a quem conta não traz saldo, a outra contagem, quem contou nem o que a outra pessoa
+  incluiu fora da lista. O responsável vê os resultados, então não faz a 1ª nem a 2ª, só a conferência.
+- Conferência: aparece quando as duas contagens de um local terminam e algum item difere; só esses itens, sem os
+  valores, e por quem não contou o local. Vale o valor da conferência; se não bate com nenhuma das duas, fica marcado.
+- Resultado (`#/inventario/resultado`, só o responsável): diferenças, desvios contra o Omie, saldo do Omie sem
+  contagem, contado sem cadastro no Omie, reabrir ou apagar contagem, liberar e-mails, encerrar e baixar a planilha.
+- Oito localizações com erro de digitação foram juntadas à certa (`LOCAIS_CORRIGIDOS` em `planilhas.py`): 154 locais.
+- O código casa com o Omie exato, depois sem pontuação, depois sem os zeros à esquerda que o Excel tira.
+- Nada é gravado no Omie: sai uma planilha com a aba "Ajustes no Omie" para aprovar e lançar fora do app.
+
+**Verificado (local)**: 81 testes (26 do inventário), ruff, `tsc -b`, build e oxlint. Ponta a ponta com a planilha real
+num banco temporário e login falso: carga da lista em 1 s e do saldo (70.478 produtos) em 4 s, servidor em até 118 MB;
+contagem com queda de rede e recarga da página; telas em 375 px sem rolagem lateral, com 944 itens. O login Microsoft
+de verdade e o envio da planilha pela tela só dá para conferir depois de publicar.
+
+**Para publicar**
+1. Publicar o app (a migração `inventario.0001_inicial` roda no início). Nada muda no financeiro nem no Render.
+2. No `/admin/` → Pessoas liberadas: criar os responsáveis, marcando "responsável".
+3. O responsável entra no app → Inventário → Resultado e cargas → Cargas: carrega a planilha e libera os e-mails.
+4. Parar entradas e saídas do estoque, contar, e no fim carregar o relatório de posição de estoque da Autho VP.
+
+**Falta**
+- Lançar os ajustes no Omie (fora do app, com aprovação) e, terminado o inventário, retirar a função.
+- Limite: recarregar o app sem sinal não abre a contagem até a rede voltar; o que foi digitado continua guardado.
+
 ## Entrega 4: comitês de Projetos e de S&OP (29/11/2026)
 
 Desenho aprovado pelo Thomaz em 29/11/2026: https://claude.ai/artifact/7Ez5Sfv3jDVsfAMpCnVo7S. Só leitura e só o que foi

@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "modules.core",
     "modules.vitrine",
     "modules.bolso",
+    "modules.inventario",
 ]
 
 MIDDLEWARE = [

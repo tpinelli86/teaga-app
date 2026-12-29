@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
 // O endereço e a chave pública vêm do servidor do app (/api/bolso/configuracao/) e são feitos para ficar no navegador.
 // O token da pessoa vai junto em cada leitura; quem decide o que ela vê é o financeiro (abas em /app/bolso/eu/).
 
-export type Aba = 'dre' | 'orcamento' | 'metas' | 'vendas' | 'estoque' | 'comites'
+export type Aba = 'dre' | 'orcamento' | 'metas' | 'vendas' | 'estoque' | 'comites' | 'inventario'
 
 export type Perfil = {
   nome: string
@@ -16,6 +16,7 @@ export type Perfil = {
   comites?: { projetos: boolean; sop: boolean } // quais comitês fechados vê (Etapa 4)
   anos: number[] // anos orçamentários do financeiro, do mais recente
   ano_padrao: number
+  inventario?: { responsavel: boolean; nome: string | null } // inventário de estoque (temporário): lista própria do app
 }
 
 export type Sessao =
@@ -48,7 +49,43 @@ export function useSessao(): Sessao {
   )
 }
 
+// O inventário tem lista própria de liberados: quem conta pode não ter cadastro no financeiro.
+async function lerInventario(): Promise<Perfil | null> {
+  try {
+    const r = await fetch('/api/inventario/eu/', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+    if (!r.ok) return null
+    const eu = await r.json()
+    if (!eu.liberado) return null
+    return {
+      nome: eu.nome || eu.email,
+      email: eu.email,
+      abas: ['inventario'],
+      vendas_proprias: false,
+      projetos: false,
+      anos: [],
+      ano_padrao: new Date().getFullYear(),
+      inventario: { responsavel: eu.responsavel, nome: eu.inventario },
+    }
+  } catch {
+    return null
+  }
+}
+
 async function carregarPerfil() {
+  const lendo = lerInventario()
+  // na tela do inventário, não espera o financeiro (que pode estar acordando) para deixar a pessoa contar
+  if (window.location.hash.startsWith('#/inventario')) {
+    const so = await lendo
+    if (so) mudar({ estado: 'dentro', perfil: so })
+  }
+  await carregarDoFinanceiro(lendo)
+}
+
+async function carregarDoFinanceiro(lendo: Promise<Perfil | null>) {
+  const recusar = async (nova: Sessao) => {
+    const so = await lendo
+    mudar(so ? { estado: 'dentro', perfil: so } : nova)
+  }
   try {
     const r = await fetch('/api/financeiro/app/bolso/eu/', {
       headers: { Authorization: `Bearer ${token}` },
@@ -57,15 +94,18 @@ async function carregarPerfil() {
     const corpo = await r.json().catch(() => ({}))
     if (r.ok) {
       const perfil = corpo as Perfil
+      const so = await lendo
+      if (so) perfil.inventario = so.inventario
+      if (so) perfil.abas = [...perfil.abas, 'inventario']
       if (perfil.abas.length) mudar({ estado: 'dentro', perfil })
-      else mudar({ estado: 'sem_acesso', email: perfil.email, mensagem: 'Seu perfil no financeiro ainda não tem nenhuma destas telas.' })
+      else await recusar({ estado: 'sem_acesso', email: perfil.email, mensagem: 'Seu perfil no financeiro ainda não tem nenhuma destas telas.' })
     } else if (r.status === 401 || r.status === 403) {
-      mudar({ estado: 'sem_acesso', mensagem: corpo.detail || 'Você entrou com a Microsoft, mas ainda não tem acesso ao financeiro.' })
+      await recusar({ estado: 'sem_acesso', mensagem: corpo.detail || 'Você entrou com a Microsoft, mas ainda não tem acesso ao financeiro.' })
     } else {
-      mudar({ estado: 'sem_acesso', mensagem: corpo.detail || 'O financeiro não respondeu. Tente de novo em instantes.' })
+      await recusar({ estado: 'sem_acesso', mensagem: corpo.detail || 'O financeiro não respondeu. Tente de novo em instantes.' })
     }
   } catch {
-    mudar({ estado: 'sem_acesso', mensagem: 'Sem conexão com o financeiro. Confira o sinal e tente de novo.' })
+    await recusar({ estado: 'sem_acesso', mensagem: 'Sem conexão com o financeiro. Confira o sinal e tente de novo.' })
   }
 }
 

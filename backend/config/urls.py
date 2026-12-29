@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 
 from modules.bolso import views as bolso
 from modules.core.views import saude
@@ -23,4 +23,6 @@ urlpatterns = [
     # Financeiro no bolso (com login Microsoft): só repassa leituras ao financeiro, com o token da pessoa.
     path("api/bolso/configuracao/", bolso.configuracao, name="bolso-configuracao"),
     path("api/financeiro/<path:caminho>", bolso.repassar, name="bolso-repassar"),
+    # Inventário de estoque (temporário): login Microsoft e lista própria de liberados; grava só no banco deste app.
+    path("api/inventario/", include("modules.inventario.urls")),
 ]

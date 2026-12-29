@@ -12,7 +12,7 @@ import {
   type ResumoItem,
   type Video,
 } from './api'
-import { Abas, BotaoConta, ComLogin, NOMES_DAS_ABAS, TelaEntrar } from '../bolso/Comum'
+import { Abas, BotaoConta, CartaoInventario, ComLogin, NOMES_DAS_ABAS, TelaEntrar } from '../bolso/Comum'
 import { FaixaEstoque } from '../bolso/FaixaEstoque'
 import { useSessao, type Aba } from '../bolso/sessao'
 import { carregarParte } from './versao'
@@ -24,6 +24,7 @@ const TelaMetas = lazy(carregarParte(() => import('../bolso/Metas').then((m) => 
 const TelaVendas = lazy(carregarParte(() => import('../bolso/Vendas').then((m) => ({ default: m.TelaVendas }))))
 const TelaEstoque = lazy(carregarParte(() => import('../bolso/Estoque').then((m) => ({ default: m.TelaEstoque }))))
 const TelaComites = lazy(carregarParte(() => import('../bolso/Comites').then((m) => ({ default: m.TelaComites }))))
+const TelaInventario = lazy(carregarParte(() => import('../bolso/Inventario').then((m) => ({ default: m.TelaInventario }))))
 
 // Portfólio do grupo, aberto (sem login). Feito para o vendedor abrir na frente do cliente: busca grande na entrada,
 // empresas e áreas com foto, ficha do produto que abre no vídeo (ou na foto), código que se copia com um toque e a
@@ -52,7 +53,7 @@ type Rota =
   | { tela: 'bolso'; aba: Aba; codigo?: string } // Financeiro no bolso: telas com login Microsoft
   | { tela: 'entrar' }
 
-const ABAS_DO_BOLSO: Aba[] = ['dre', 'orcamento', 'metas', 'vendas', 'estoque', 'comites']
+const ABAS_DO_BOLSO: Aba[] = ['dre', 'orcamento', 'metas', 'vendas', 'estoque', 'comites', 'inventario']
 
 function lerRota(): Rota {
   const hash = window.location.hash.replace(/^#\/?/, '')
@@ -61,7 +62,7 @@ function lerRota(): Rota {
   if (partes[0] === 'item' && Number(partes[1])) return { tela: 'item', id: Number(partes[1]) }
   if (partes[0] === 'empresa' && EMPRESAS.includes(partes[1] as Empresa)) return { tela: 'empresa', empresa: partes[1] as Empresa }
   // com caminho depois da aba: produto do estoque, comitê (#/comites/projetos/12/345) e projeto (#/orcamento/projetos/BS/BES1925)
-  if (['estoque', 'comites', 'orcamento'].includes(partes[0]) && partes[1])
+  if (['estoque', 'comites', 'orcamento', 'inventario'].includes(partes[0]) && partes[1])
     return { tela: 'bolso', aba: partes[0] as Aba, codigo: decodeURIComponent(partes.slice(1).join('/')) }
   if (ABAS_DO_BOLSO.includes(partes[0] as Aba)) return { tela: 'bolso', aba: partes[0] as Aba }
   if (partes[0] === 'entrar') return { tela: 'entrar' }
@@ -690,6 +691,7 @@ function TelaInicio() {
 
   return (
     <>
+      <CartaoInventario />
       {!erro && <BlocoDoGrupo grupo={dados?.grupo} />}
 
       <section className="v-hero">
@@ -1370,6 +1372,7 @@ export function Vitrine() {
             {rota.aba === 'vendas' && <TelaVendas />}
             {rota.aba === 'estoque' && <TelaEstoque codigo={rota.codigo} />}
             {rota.aba === 'comites' && <TelaComites caminho={rota.codigo} />}
+            {rota.aba === 'inventario' && <TelaInventario caminho={rota.codigo} />}
           </Suspense>
         </ComLogin>
       )}

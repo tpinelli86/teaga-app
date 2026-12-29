@@ -41,6 +41,12 @@ const ICONES: Record<Aba | 'portfolio', ReactNode> = {
       <path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M12 15.5A6 6 0 0 1 22 20" />
     </>
   ),
+  inventario: (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 2.5h6v3H9zM8.5 13l2.5 2.5 4.5-5" />
+    </>
+  ),
 }
 
 export const NOMES_DAS_ABAS: Record<Aba | 'portfolio', string> = {
@@ -51,15 +57,18 @@ export const NOMES_DAS_ABAS: Record<Aba | 'portfolio', string> = {
   vendas: 'Vendas',
   estoque: 'Estoque',
   comites: 'Comitês',
+  inventario: 'Inventário',
 }
 
 // Ordem das abas embaixo: o Estoque logo depois do Portfólio (é o que o vendedor mais abre na rua); os Comitês no fim
-const ORDEM: Aba[] = ['estoque', 'dre', 'orcamento', 'metas', 'vendas', 'comites']
+const ORDEM: Aba[] = ['estoque', 'dre', 'orcamento', 'metas', 'vendas', 'comites', 'inventario']
 
 export function Abas({ atual }: { atual: Aba | 'portfolio' }) {
   const sessao = useSessao()
   if (sessao.estado !== 'dentro') return null
-  const abas: (Aba | 'portfolio')[] = ['portfolio', ...ORDEM.filter((a) => sessao.perfil.abas.includes(a))]
+  const todas: (Aba | 'portfolio')[] = ['portfolio', ...ORDEM.filter((a) => sessao.perfil.abas.includes(a))]
+  // oito abas não cabem em 375 px: para quem já tem sete, o inventário fica no cartão da abertura e no menu da conta
+  const abas = todas.length > 7 ? todas.filter((a) => a !== 'inventario') : todas
   return (
     <nav className="b-abas" aria-label="Partes do app" style={{ gridTemplateColumns: `repeat(${abas.length}, 1fr)` }}>
       {abas.map((aba) => (
@@ -105,6 +114,11 @@ export function BotaoConta() {
         <div className="b-conta-menu" role="menu">
           <strong>{sessao.perfil.nome}</strong>
           <span>{sessao.perfil.email}</span>
+          {sessao.perfil.abas.includes('inventario') && (
+            <a role="menuitem" className="v-botao secundario" href="#/inventario" onClick={() => definirAberto(false)}>
+              Inventário
+            </a>
+          )}
           <button
             role="menuitem"
             className="v-botao secundario"
@@ -171,12 +185,30 @@ export function TelaEntrar() {
   )
 }
 
+// Cartão do inventário na abertura do portfólio: só para quem está liberado.
+export function CartaoInventario() {
+  const sessao = useSessao()
+  if (sessao.estado !== 'dentro' || !sessao.perfil.abas.includes('inventario')) return null
+  return (
+    <a className="b-inv-cartao" href="#/inventario">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {ICONES.inventario}
+      </svg>
+      <span>
+        <strong>Inventário</strong>
+        <small>{sessao.perfil.inventario?.nome ?? 'Ainda sem lista carregada'}</small>
+      </span>
+      <span aria-hidden="true">›</span>
+    </a>
+  )
+}
+
 // Telas com login: sem sessão, leva para o "Entrar"; sem a aba no perfil, explica.
 export function ComLogin({ aba, children }: { aba: Aba; children: ReactNode }) {
   const sessao = useSessao()
   if (sessao.estado === 'carregando') return <Carregando />
   if (sessao.estado !== 'dentro') return <TelaEntrar />
-  if (!sessao.perfil.abas.includes(aba)) return <Aviso texto="Seu perfil no financeiro não tem acesso a esta tela." />
+  if (!sessao.perfil.abas.includes(aba)) return <Aviso texto={aba === 'inventario' ? 'Sua conta não está liberada para o inventário. Peça ao responsável.' : 'Seu perfil no financeiro não tem acesso a esta tela.'} />
   return <>{children}</>
 }
 
